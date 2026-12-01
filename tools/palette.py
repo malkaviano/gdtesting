@@ -1,0 +1,126 @@
+"""Color palettes and weapon skins for pixel-art character sprite generation."""
+
+T = (0, 0, 0, 0)
+
+PAL = {
+    # Ground shadow
+    "shd_in":    (14, 18, 32, 95),
+    "shd_out":   (14, 18, 32, 48),
+
+    # Selective Outlines (hue-shifted darks)
+    "out_hair":  (44, 22, 28, 255),
+    "out_skin":  (68, 36, 36, 255),
+    "out_cloth": (22, 34, 58, 255),
+    "out_dark":  (22, 24, 38, 255),
+    "out_boot":  (38, 22, 20, 255),
+
+    # Hair (warm chestnut-auburn with golden specular & plum shadow)
+    "hair_hi":   (220, 142, 78, 255),
+    "hair_mid":  (172, 92, 50, 255),
+    "hair_shd":  (122, 56, 40, 255),
+    "hair_deep": (82, 36, 34, 255),
+
+    # Skin (warm peach with rosy shadow)
+    "skin_hi":   (255, 226, 198, 255),
+    "skin_mid":  (242, 196, 160, 255),
+    "skin_shd":  (204, 148, 118, 255),
+    "skin_far":  (176, 120, 96, 255),
+
+    # Eyes & facial details
+    "eye_dark":  (26, 30, 54, 255),
+    "eye_iris":  (62, 96, 156, 255),
+    "eye_white": (250, 250, 255, 255),
+    "blush":     (234, 156, 138, 255),
+
+    # Collar / Cuffs (warm cream)
+    "cream_hi":  (248, 240, 222, 255),
+    "cream_shd": (198, 184, 162, 255),
+
+    # Tunic (cerulean adventurer tunic)
+    "tunic_hi":  (98, 184, 224, 255),
+    "tunic_mid": (58, 138, 188, 255),
+    "tunic_shd": (36, 92, 144, 255),
+    "tunic_far": (28, 68, 112, 255),
+
+    # Belt & Brass Buckle
+    "belt_mid":  (102, 60, 40, 255),
+    "belt_shd":  (66, 38, 28, 255),
+    "gold_hi":   (246, 210, 96, 255),
+    "gold_shd":  (188, 138, 48, 255),
+
+    # Trousers (dark slate-indigo)
+    "pant_hi":   (86, 98, 132, 255),
+    "pant_mid":  (60, 68, 100, 255),
+    "pant_shd":  (40, 46, 72, 255),
+
+    # Boots (sturdy warm leather)
+    "boot_hi":   (164, 104, 66, 255),
+    "boot_mid":  (122, 72, 44, 255),
+    "boot_shd":  (82, 46, 32, 255),
+    "sole":      (48, 30, 26, 255),
+}
+
+WEAPON_SKINS = {
+    "steel_longsword_1h": {
+        "grip_class": "1h",
+        "out_metal": (28, 34, 52, 255),
+        "blade_edge": (244, 248, 255, 255),
+        "blade_hi": (204, 218, 236, 255),
+        "blade_mid": (148, 166, 194, 255),
+        "blade_shd": (92, 108, 140, 255),
+        "guard_hi": (246, 210, 96, 255),
+        "guard_mid": (196, 146, 52, 255),
+        "guard_shd": (132, 86, 34, 255),
+        "out_gold": (68, 42, 20, 255),
+        "grip_mid": (112, 64, 42, 255),
+        "grip_shd": (70, 38, 26, 255),
+        "slash_hi": (252, 254, 255, 255),
+        "slash_mid": (166, 224, 252, 230),
+        "slash_tail": (90, 162, 226, 130),
+        "slash_ghost": (150, 212, 248, 95),
+    },
+    "steel_greatsword_2h": {
+        "grip_class": "2h",
+        "out_metal": (26, 32, 50, 255),
+        "blade_edge": (246, 250, 255, 255),
+        "blade_hi": (206, 220, 238, 255),
+        "blade_mid": (144, 162, 192, 255),
+        "blade_shd": (86, 102, 134, 255),
+        "guard_hi": (246, 210, 96, 255),
+        "guard_mid": (196, 146, 52, 255),
+        "guard_shd": (132, 86, 34, 255),
+        "out_gold": (68, 42, 20, 255),
+        "grip_hi": (146, 62, 58, 255),
+        "grip_mid": (108, 44, 44, 255),
+        "grip_shd": (68, 28, 32, 255),
+        "slash_hi": (255, 253, 246, 255),
+        "slash_mid": (182, 226, 252, 238),
+        "slash_tail": (96, 162, 228, 140),
+        "slash_ghost": (156, 212, 248, 100),
+    },
+    # Light hunting crossbow. Steel prod matches the longsword; wood matches the boots.
+    "ash_crossbow": {
+        "grip_class": "xbow",
+        "out_metal": (28, 34, 52, 255),
+        "out_wood": (48, 28, 22, 255),
+        "prod_edge": (244, 248, 255, 255),
+        "prod_hi": (204, 218, 236, 255),
+        "prod_mid": (148, 166, 194, 255),
+        "prod_shd": (92, 108, 140, 255),
+        "wood_hi": (176, 116, 72, 255),
+        "wood_mid": (134, 82, 48, 255),
+        "wood_shd": (92, 54, 34, 255),
+        "wood_deep": (58, 32, 24, 255),
+        "brass_hi": (246, 210, 96, 255),
+        "brass_shd": (168, 112, 40, 255),
+        "string": (248, 240, 222, 255),
+        "string_hi": (255, 252, 244, 255),
+        "bolt_shaft": (196, 150, 96, 255),
+        "bolt_shd": (140, 96, 58, 255),
+        "fletch": (248, 240, 222, 255),
+        "fletch_shd": (186, 170, 148, 255),
+        "spark": (255, 248, 220, 255),
+        "spark_mid": (255, 196, 96, 220),
+        "streak": (255, 228, 170, 150),
+    },
+}
