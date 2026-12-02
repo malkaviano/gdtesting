@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Generates the 10x4 (640x256 px) 64x64-cell RGBA spritesheet and SpriteFrames (.tres)
+Generates the 19x4 (1216x256 px) 64x64-cell RGBA spritesheet and SpriteFrames (.tres)
 for the 2H Greatsword moveset, plus diagnostic zoom previews in the artifact scratch dir.
 
 Layout (64x64 cells, foot pivot at local y=30 -> canvas y=46):
@@ -20,6 +20,7 @@ Columns:
   7: Attack Heavy Extension / Follow-through
   8: Attack Heavy Settle
   9: Attack Recovery
+  10..18: Whirlwind brace and eight 45-degree steps
 """
 
 import base64
@@ -33,7 +34,8 @@ from weapons import draw_2h_greatsword, greatsword_rear_hand, draw_slash_smear
 
 
 DEFAULT_SKIN_NAME = "steel_greatsword_2h"
-SHEET_COLS = 10
+WHIRLWIND_COL = 10
+SHEET_COLS = WHIRLWIND_COL + 9
 ATTACK_SPEED = 12.0
 ATTACK_DURATIONS = (1.1, 1.4, 0.7, 1.1, 1.0, 1.1)
 
@@ -493,8 +495,64 @@ def make_up_frame(col, skin):
     return c.img
 
 
+# Blade direction, lead grip, and body view at each eighth of the turn.
+# Right profiles are drawn in left-facing local space and mirrored as a layer.
+SPIN_POSES = (
+    ("left", (7, 18), "right"),
+    ("down_right", (21, 20), "down"),
+    ("down", (16, 22), "down"),
+    ("down_left", (10, 20), "down"),
+    ("left", (7, 18), "left"),
+    ("up_left", (10, 14), "up"),
+    ("up", (15, 13), "up"),
+    ("up_right", (21, 14), "up"),
+)
+
+
+def make_whirlwind_frame(row, step, skin):
+    # Begin in the facing's guard quadrant, then arc back to it.
+    phase = ((3, 4, 4, 7)[row] + step) % 8
+    orientation, lead, view = SPIN_POSES[phase]
+    c = Canvas()
+    cp.draw_shadow(c, wide=1)
+    trail = Canvas()
+    if step:
+        angle = phase * 45
+        sweep = min(135, step * 45)
+        draw_slash_smear(trail, (16, 18), 29, 25, angle - sweep, sweep, 5, skin)
+        draw_slash_smear(trail, (16, 18), 24, 20, angle - sweep - 18, sweep, 2, skin, "trail")
+    # Keep the far half of the sweep behind the silhouette.
+    waist_y = c.oy + 18
+    c.img.alpha_composite(trail.img.crop((0, 0, 64, waist_y)))
+    body = Canvas()
+    legs, torso, head = {
+        "down": (cp.draw_legs_down, cp.draw_torso_down, cp.draw_head_down),
+        "left": (cp.draw_legs_left, cp.draw_torso_left, cp.draw_head_left),
+        "right": (cp.draw_legs_left, cp.draw_torso_left, cp.draw_head_left),
+        "up": (cp.draw_legs_up, cp.draw_torso_up, cp.draw_head_up),
+    }[view]
+    bob = phase % 2
+    legs(body, "windup" if step == 0 else (1 if bob else 2))
+    rear = greatsword_rear_hand(*lead, orientation)
+    if view != "up":
+        torso(body, dy=bob)
+    shoulders = (12, 16) if view in ("left", "right") else (9, 21)
+    grips = sorted((lead, rear))
+    for shoulder, grip in zip(shoulders, grips):
+        cp.draw_arm_to_hand(body, (shoulder, 17 + bob), grip, is_front=view != "up", draw_hand=False)
+    _draw_2h_sword_and_hands(body, lead, orientation, skin, rear_tone="mid")
+    if view == "up":
+        torso(body, dy=bob)
+        _draw_up_left_shoulder_tucked(body, dy=bob)
+    head(body, dy=bob, hair_bounce=-bob)
+    silhouette = body.img.transpose(Image.Transpose.FLIP_LEFT_RIGHT) if view == "right" else body.img
+    c.composite_layer(silhouette)
+    c.img.alpha_composite(trail.img.crop((0, waist_y, 64, 64)), (0, waist_y))
+    return c.img.transpose(Image.Transpose.FLIP_LEFT_RIGHT) if row == 2 else c.img
+
+
 def _write_sprite_frames(path: Path):
-    """Write Godot 4 SpriteFrames resource for the 10x4 2H Greatsword atlas."""
+    """Write Godot 4 SpriteFrames resource for the 2H Greatsword atlas."""
     directions = ("down", "left", "right", "up")
     load_steps = 1 + len(directions) * SHEET_COLS + 1
     lines = [
@@ -547,6 +605,19 @@ def _write_sprite_frames(path: Path):
             "}"
         )
 
+    for direction in directions:
+        poses = [frame(direction, WHIRLWIND_COL, 1.6)]
+        poses.extend(frame(direction, col) for col in range(WHIRLWIND_COL + 1, SHEET_COLS))
+        poses.append(frame(direction, 9, 1.4))
+        anims.append(
+            "{\n"
+            f'"frames": [{", ".join(poses)}],\n'
+            '"loop": false,\n'
+            f'"name": &"whirlwind_{direction}",\n'
+            '"speed": 24.0\n'
+            "}"
+        )
+
     lines.append("[resource]")
     lines.append("animations = [" + ", ".join(anims) + "]")
     lines.append("")
@@ -580,7 +651,7 @@ def _draw_checker_bg(w, h, tile):
 def _save_diagnostic_previews(atlas: Image.Image, atlas_path: Path):
     ARTIFACT_SCRATCH.mkdir(parents=True, exist_ok=True)
 
-    # 1. Full 10x4 grid scaled 3x
+    # 1. Full atlas grid scaled 3x
     scale = 3
     pw, ph = atlas.width * scale, atlas.height * scale
     full, draw = _draw_checker_bg(pw, ph, 8 * scale)
@@ -647,8 +718,11 @@ def build_atlas(out_dir=SPRITES_DIR, skin_name=DEFAULT_SKIN_NAME):
         make_up_frame,
     ]
     for row, fn in enumerate(builders):
-        for col in range(SHEET_COLS):
+        for col in range(WHIRLWIND_COL):
             atlas.paste(fn(col, skin), (col * 64, row * 64))
+
+        for col in range(WHIRLWIND_COL, SHEET_COLS):
+            atlas.paste(make_whirlwind_frame(row, col - WHIRLWIND_COL, skin), (col * 64, row * 64))
 
     atlas_path = out_dir / "character_2h_greatsword_64x64.png"
     atlas.save(atlas_path)

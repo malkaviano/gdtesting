@@ -16,8 +16,9 @@ Managed in pure simulation by [PlayerControllerState.cs](../simulation/GdTesting
 ## Input & Attack Behavior
 
 - **Movement:** `ui_left` / `ui_right` / `ui_up` / `ui_down` with WASD fallback (`DefaultMoveSpeed = 90.0f`), normalized diagonals, cardinal facing lock.
-- **Attack trigger:** `Space`, `J`, or Left Mouse Button when `HasWeapon && !IsAttacking`.
-- **Movement lock:** While `IsAttacking == true`, velocity is clamped to `(0, 0)` until `AnimatedSprite2D.AnimationFinished` completes the `attack_{facing}` animation and returns to `idle_{facing}`. Switching stances (`1`–`4`) cancels any ongoing attack.
+- **Primary attack.** `Space`, `J`, or Left Mouse Button when `HasWeapon && !IsAttacking`.
+- **Secondary attack.** Right-click with the 2H greatsword equipped to play `whirlwind_{facing}`, a 360-degree spin. Other stances have no secondary attack yet.
+- **Movement lock.** While `IsAttacking == true`, velocity is clamped to `(0, 0)` until `AnimatedSprite2D.AnimationFinished` completes the active attack animation and returns to `idle_{facing}`. Switching stances (`1`–`4`) cancels any ongoing attack.
 
 ## Agreed Combat Design Direction (Upcoming Mechanics)
 

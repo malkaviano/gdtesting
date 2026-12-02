@@ -24,6 +24,7 @@ Godot 4 pixel-art spritesheet conventions, `SpriteFrames` animation layout, and 
 | `idle_{dir}` | 1 | `5.0` | `true` | `{dir}` in `down`, `left`, `right`, `up` |
 | `walk_{dir}` | 4 | `8.0` | `true` | Walk cycle across 4 columns |
 | `attack_{dir}` | 5 or 6 | `12.0` | `false` | `5` frames for 1H longsword & crossbow; `6` frames for 2H greatsword |
+| `whirlwind_{dir}` | 10 | `24.0` | `false` | 2H greatsword brace, eight rotation steps, then recovery |
 | `bolt_{dir}` | 1 | `5.0` | `true` | Stored in `bolt_xbow_frames.tres` |
 
 ## Generator Pipeline (`tools/`)
@@ -33,6 +34,6 @@ Godot 4 pixel-art spritesheet conventions, `SpriteFrames` animation layout, and 
 - **Entry generators:**
   - `generate_atlas.py` (root) → `assets/sprites/character_unarmed_32x32.png` (`128×128`) + `assets/sprites/character_sprite_frames.tres`
   - `tools/moveset_1h_sword.py` → `assets/sprites/character_1h_longsword_64x64.png` (`576×256`, `9×4`) + `assets/sprites/character_1h_longsword_frames.tres`
-  - `tools/moveset_2h_sword.py` → `assets/sprites/character_2h_greatsword_64x64.png` (`640×256`, `10×4`) + `assets/sprites/character_2h_greatsword_frames.tres`
+  - `tools/moveset_2h_sword.py` → `assets/sprites/character_2h_greatsword_64x64.png` (`1216×256`, `19×4`) + `assets/sprites/character_2h_greatsword_frames.tres`
   - `tools/moveset_xbow.py` → `assets/sprites/character_xbow_64x64.png` (`576×256`, `9×4`) + `assets/sprites/character_xbow_frames.tres`, plus `assets/sprites/bolt_xbow_16x16.png` (`64×16`) + `assets/sprites/bolt_xbow_frames.tres`
 - **Clean root rule:** Never write diagnostic zoom previews or temporary test PNGs into the Godot project root.

@@ -2,6 +2,12 @@ using System.Numerics;
 
 namespace GdTesting.Simulation;
 
+public enum AttackInput
+{
+    Primary,
+    Secondary,
+}
+
 /// <summary>
 /// Deterministic result of a single movement step.
 /// </summary>
@@ -20,10 +26,11 @@ public sealed class PlayerControllerState
     public float MoveSpeed { get; }
     public FacingDirection Facing { get; private set; }
     public WeaponStance Stance { get; private set; }
-    public bool IsAttacking { get; private set; }
+    private string? _activeAttack;
+    public bool IsAttacking => _activeAttack is not null;
     public bool HasWeapon => Stance.HasWeapon();
     public string CurrentIdleAnimation => $"idle_{Facing.ToAnimationSuffix()}";
-    public string CurrentAttackAnimation => $"attack_{Facing.ToAnimationSuffix()}";
+    public string CurrentAttackAnimation => _activeAttack ?? $"attack_{Facing.ToAnimationSuffix()}";
 
     /// <summary>
     /// Initializes a new player simulation state.
@@ -46,21 +53,26 @@ public sealed class PlayerControllerState
     public void SwitchStance(WeaponStance nextStance)
     {
         Stance = nextStance;
-        IsAttacking = false;
+        _activeAttack = null;
     }
 
     /// <summary>
     /// Starts an attack when armed and not already attacking.
     /// </summary>
-    public bool TryStartAttack()
+    public bool TryStartAttack(AttackInput input = AttackInput.Primary)
     {
         if (!HasWeapon || IsAttacking)
         {
             return false;
         }
 
-        IsAttacking = true;
-        return true;
+        _activeAttack = input switch
+        {
+            AttackInput.Primary => $"attack_{Facing.ToAnimationSuffix()}",
+            AttackInput.Secondary when Stance == WeaponStance.Greatsword2H => $"whirlwind_{Facing.ToAnimationSuffix()}",
+            _ => null,
+        };
+        return IsAttacking;
     }
 
     /// <summary>
@@ -73,7 +85,7 @@ public sealed class PlayerControllerState
             return false;
         }
 
-        IsAttacking = false;
+        _activeAttack = null;
         return true;
     }
 

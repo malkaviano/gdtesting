@@ -66,11 +66,17 @@ public partial class Player : CharacterBody2D
                     break;
             }
         }
-        else if (@event is InputEventMouseButton mouseEvent
-                 && mouseEvent.Pressed
-                 && mouseEvent.ButtonIndex == MouseButton.Left)
+        else if (@event is InputEventMouseButton { Pressed: true } mouseEvent)
         {
-            TryTriggerAttack();
+            switch (mouseEvent.ButtonIndex)
+            {
+                case MouseButton.Left:
+                    TryTriggerAttack();
+                    break;
+                case MouseButton.Right:
+                    TryTriggerAttack(AttackInput.Secondary);
+                    break;
+            }
         }
     }
 
@@ -108,9 +114,9 @@ public partial class Player : CharacterBody2D
     /// <summary>
     /// Triggers an attack animation if the player currently carries a weapon and is idle/moving.
     /// </summary>
-    public bool TryTriggerAttack()
+    public bool TryTriggerAttack(AttackInput input = AttackInput.Primary)
     {
-        if (!Simulation.TryStartAttack())
+        if (!Simulation.TryStartAttack(input))
         {
             return false;
         }
@@ -145,7 +151,7 @@ public partial class Player : CharacterBody2D
 
     private void OnAnimationFinished()
     {
-        if (_anim.Animation.ToString().StartsWith("attack_", StringComparison.Ordinal)
+        if (_anim.Animation == Simulation.CurrentAttackAnimation
             && Simulation.CompleteAttack())
         {
             _anim.Play(Simulation.CurrentIdleAnimation);

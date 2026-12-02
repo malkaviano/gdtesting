@@ -254,6 +254,7 @@ def greatsword_rear_hand(lead_x, lead_y, orientation):
         "left": (4, 0),
         "right": (-4, 0),
         "down": (0, -3),
+        "up": (0, 3),
     }
     dx, dy = offsets[orientation]
     return (int(lead_x) + dx, int(lead_y) + dy)
@@ -469,19 +470,20 @@ def draw_2h_greatsword(c, lead_x, lead_y, orientation, skin, draw_grip=True):
             else:
                 layer.p(bx, gy, skin["blade_edge"])
 
-    elif orientation == "down":
+    elif orientation in ("down", "up"):
+        step = 1 if orientation == "down" else -1
         if draw_grip:
             for k in range(0, 5):
-                layer.p(hx, hy - k, skin["grip_hi"] if k % 2 == 0 else skin["grip_mid"])
-                layer.p(hx + 1, hy - k, skin["grip_shd"])
-        layer.p(hx, hy - 5, skin["guard_hi"])
-        layer.p(hx + 1, hy - 5, skin["guard_shd"])
-        gx, gy = hx, hy + 2
+                layer.p(hx, hy - k * step, skin["grip_hi"] if k % 2 == 0 else skin["grip_mid"])
+                layer.p(hx + 1, hy - k * step, skin["grip_shd"])
+        layer.p(hx, hy - 5 * step, skin["guard_hi"])
+        layer.p(hx + 1, hy - 5 * step, skin["guard_shd"])
+        gx, gy = hx, hy + 2 * step
         for k in range(-3, 4):
             col = skin["guard_hi"] if k <= 0 else (skin["guard_mid"] if k <= 2 else skin["guard_shd"])
             layer.p(gx + k, gy, col)
         for i in range(1, 20):
-            by = gy + i
+            by = gy + i * step
             if i <= 14:
                 layer.p(gx - 1, by, skin["blade_edge"])
                 layer.p(gx, by, skin["blade_hi"])

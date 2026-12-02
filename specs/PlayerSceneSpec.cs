@@ -58,6 +58,26 @@ public sealed class PlayerSceneSpec
     }
 
     [TestCase]
+    public async Task RightClickPlaysWhirlwindAndReturnsToIdle()
+    {
+        ISceneRunner runner = ISceneRunner.Load(PlayerScenePath, autoFree: true);
+        await runner.AwaitIdleFrame();
+        var player = (Player)runner.Scene();
+        var anim = player.GetNode<AnimatedSprite2D>("AnimatedSprite2D");
+
+        await runner.SimulateMouseButtonPressed(MouseButton.Right).AwaitInputProcessed();
+        AssertBool(player.IsAttacking).IsTrue();
+        AssertString(anim.Animation.ToString()).IsEqual("whirlwind_down");
+
+        await runner.AwaitMillis(1000);
+        AssertBool(player.IsAttacking).IsFalse();
+        AssertString(anim.Animation.ToString()).IsEqual("idle_down");
+
+        await runner.SimulateMouseButtonPressed(MouseButton.Left).AwaitInputProcessed();
+        AssertString(anim.Animation.ToString()).IsEqual("attack_down");
+    }
+
+    [TestCase]
     public async Task SpaceTriggersAttackOnlyWhenArmed()
     {
         ISceneRunner runner = ISceneRunner.Load(PlayerScenePath, autoFree: true);

@@ -95,6 +95,31 @@ public sealed class PlayerControllerStateTests
         Assert.Equal(new Vector2(0.0f, 90.0f), afterAttack.Velocity);
     }
 
+    [Theory]
+    [InlineData(WeaponStance.Unarmed)]
+    [InlineData(WeaponStance.Longsword1H)]
+    [InlineData(WeaponStance.Crossbow)]
+    public void StancesWithoutSecondaryAttackIgnoreIt(WeaponStance stance)
+    {
+        var state = new PlayerControllerState(stance);
+        Assert.False(state.TryStartAttack(AttackInput.Secondary));
+        Assert.False(state.IsAttacking);
+    }
+
+    [Fact]
+    public void WhirlwindLocksFacingAndMovementUntilStanceChanges()
+    {
+        var state = new PlayerControllerState(initialFacing: FacingDirection.Left);
+        Assert.True(state.TryStartAttack(AttackInput.Secondary));
+        Assert.False(state.TryStartAttack());
+        Assert.Equal(new MovementStep(Vector2.Zero, FacingDirection.Left, "whirlwind_left"),
+            state.StepMovement(Vector2.UnitY));
+
+        state.SwitchStance(WeaponStance.Longsword1H);
+        Assert.True(state.TryStartAttack());
+        Assert.Equal("attack_left", state.CurrentAttackAnimation);
+    }
+
     [Fact]
     public void SwitchStanceCancelsActiveAttackAndUpdatesHasWeapon()
     {
