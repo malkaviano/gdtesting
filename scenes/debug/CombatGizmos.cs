@@ -64,18 +64,19 @@ public partial class CombatGizmos : Node2D
             DrawLine(_localBodyCenter + Vector2.Left * 2.0f, _localBodyCenter + Vector2.Right * 2.0f, centerColor, 1.0f);
             DrawLine(_localBodyCenter + Vector2.Up * 2.0f, _localBodyCenter + Vector2.Down * 2.0f, centerColor, 1.0f);
 
+            FacingDirection editorFacing = _pawn.GetNodeOrNull<PawnPreview>(nameof(PawnPreview))?.Facing ?? _pawn.InitialFacing;
             if (_pawn.ShowAllDirectionsInEditor)
             {
                 foreach (FacingDirection dir in Enum.GetValues<FacingDirection>())
                 {
-                    if (dir != _pawn.InitialFacing)
+                    if (dir != editorFacing)
                     {
                         DrawDirectionGizmos(dir, profile, emphasis: 0.50f, drawBodyCenterMoves: false);
                     }
                 }
             }
 
-            DrawDirectionGizmos(_pawn.InitialFacing, profile, emphasis: 1.0f, drawBodyCenterMoves: true);
+            DrawDirectionGizmos(editorFacing, profile, emphasis: 1.0f, drawBodyCenterMoves: true);
             return;
         }
 

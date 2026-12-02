@@ -2,49 +2,49 @@
 
 [ext_resource type="Texture2D" uid="uid://btsbprn7nvn62" path="res://assets/sprites/zombie_48x48.png" id="1_atlas"]
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_down_4"]
-atlas = ExtResource("1_atlas")
-region = Rect2(192, 0, 48, 48)
-
 [sub_resource type="AtlasTexture" id="AtlasTexture_down_5"]
 atlas = ExtResource("1_atlas")
 region = Rect2(240, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_down_4"]
+atlas = ExtResource("1_atlas")
+region = Rect2(192, 0, 48, 48)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_down_0"]
 atlas = ExtResource("1_atlas")
 region = Rect2(0, 0, 48, 48)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_left_4"]
-atlas = ExtResource("1_atlas")
-region = Rect2(192, 48, 48, 48)
-
 [sub_resource type="AtlasTexture" id="AtlasTexture_left_5"]
 atlas = ExtResource("1_atlas")
 region = Rect2(240, 48, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_left_4"]
+atlas = ExtResource("1_atlas")
+region = Rect2(192, 48, 48, 48)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_left_0"]
 atlas = ExtResource("1_atlas")
 region = Rect2(0, 48, 48, 48)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_right_4"]
-atlas = ExtResource("1_atlas")
-region = Rect2(192, 96, 48, 48)
-
 [sub_resource type="AtlasTexture" id="AtlasTexture_right_5"]
 atlas = ExtResource("1_atlas")
 region = Rect2(240, 96, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_right_4"]
+atlas = ExtResource("1_atlas")
+region = Rect2(192, 96, 48, 48)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_right_0"]
 atlas = ExtResource("1_atlas")
 region = Rect2(0, 96, 48, 48)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_up_4"]
-atlas = ExtResource("1_atlas")
-region = Rect2(192, 144, 48, 48)
-
 [sub_resource type="AtlasTexture" id="AtlasTexture_up_5"]
 atlas = ExtResource("1_atlas")
 region = Rect2(240, 144, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_up_4"]
+atlas = ExtResource("1_atlas")
+region = Rect2(192, 144, 48, 48)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_up_0"]
 atlas = ExtResource("1_atlas")
