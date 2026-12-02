@@ -2,6 +2,7 @@
 import math
 from pathlib import Path
 from PIL import Image, ImageDraw
+from symmetry import validate_mirrored_poses
 
 ROOT = Path(__file__).resolve().parents[1]
 INK = "#24222c"
@@ -73,7 +74,7 @@ def _draw_axe(img: Image.Image, d: ImageDraw.ImageDraw, hx: int, hy: int, mode: 
         "follow_left": (-10.0, 5.0, -1.0, False, False, 0.0, False),
         "idle_up": (2.0, -8.0, 1.0, True, False, 0.0, False),
         "windup_up": (4.0, -11.0, -1.0, False, False, 0.0, False),
-        "chop_up": (-3.0, -12.0, -1.0, False, True, 72.0, False),
+        "chop_up": (-3.0, -7.0, -1.0, False, True, 72.0, False),
         "follow_up": (-5.0, -10.0, -1.0, False, False, 0.0, False),
     }
 
@@ -135,8 +136,8 @@ def skeleton_frame(view: str, pose: int) -> Image.Image:
     bob = (0, -1, 0, -1, -1, 1, 1)[pose]
     stride = (0, 2, 0, -2, -1, 2, 2)[pose]
 
-    # Shadow anchored at y = 44..46.
-    d.ellipse((22, 43, 42, 48), fill=(14, 18, 32, 92))
+    # Shadow anchored at y = 44..46 (symmetric around x = 31.5).
+    d.ellipse((22, 43, 41, 48), fill=(14, 18, 32, 92))
 
     def bone_leg(x: int, top_y: int, foot_y: int, dark: bool = False) -> None:
         c = BONE_SHD if dark else BONE_MID
@@ -182,32 +183,43 @@ def skeleton_frame(view: str, pose: int) -> Image.Image:
         _draw_axe(img, d, ax1, ay1, mode)
     else:
         bone_leg(28, 36 + bob, 46 - max(0, stride), dark=back)
-        bone_leg(36, 36 + bob, 46 - max(0, -stride), dark=not back and stride > 0)
+        bone_leg(35, 36 + bob, 46 - max(0, -stride), dark=not back and stride > 0)
 
-        # Ribcage and pelvis.
-        d.rounded_rectangle((27, 27 + bob, 37, 36 + bob), radius=2, fill=BONE_MID, outline=INK)
+        # Ribcage and pelvis symmetric around x = 31.5.
+        d.rounded_rectangle((27, 27 + bob, 36, 36 + bob), radius=2, fill=BONE_MID, outline=INK)
         for ry in (29, 31, 33):
-            d.line((28, ry + bob, 36, ry + bob), fill=SOCKET)
-        d.rectangle((28, 36 + bob, 36, 39 + bob), fill=BONE_SHD, outline=INK)
+            d.line((28, ry + bob, 35, ry + bob), fill=SOCKET)
+        d.rectangle((28, 36 + bob, 35, 39 + bob), fill=BONE_SHD, outline=INK)
 
-        # Off-hand arm.
+        # Off-hand arm mirrored across x = 31.5 (compensating Pillow even-width bias).
         if back:
-            bone_arm(26, 28 + bob, 24, 34 + bob, dark=True)
+            bone_arm(25, 28 + bob, 22, 35 + bob, dark=True)
         else:
-            bone_arm(38, 28 + bob, 40, 35 + bob)
+            bone_arm(37, 28 + bob, 40, 35 + bob)
 
         # Axe arm + weapon.
         if back:
             if windup:
-                hx_arm, hy_arm, mode = 39, 23 + bob, "windup_up"
+                hx_arm, hy_arm, mirror_mode, mirror_y = 39, 23 + bob, "windup_down", 23 + bob
+                bone_arm(37, 28 + bob, hx_arm, hy_arm)
             elif chop:
-                hx_arm, hy_arm, mode = 35, 22 + bob, "chop_up"
+                hx_arm, hy_arm, mirror_mode, mirror_y = 33, 25 + bob, "chop_up", None
+                bone_arm(37, 28 + bob, hx_arm, hy_arm)
             elif follow:
-                hx_arm, hy_arm, mode = 34, 24 + bob, "follow_up"
+                hx_arm, hy_arm, mirror_mode, mirror_y = 32, 23 + bob, "follow_up", None
+                bone_arm(37, 28 + bob, hx_arm, hy_arm)
             else:
-                hx_arm, hy_arm, mode = 39, 31 + bob, "idle_up"
-            bone_arm(37, 28 + bob, hx_arm, hy_arm)
-            _draw_axe(img, d, hx_arm, hy_arm, mode)
+                hx_arm, hy_arm, mirror_mode, mirror_y = 39, 34 + bob, "idle_down", 34 + bob
+                bone_arm(37, 28 + bob, hx_arm, hy_arm)
+
+            if mirror_y is not None:
+                axe_layer = Image.new("RGBA", (64, 64))
+                ad = ImageDraw.Draw(axe_layer)
+                _draw_axe(axe_layer, ad, 63 - hx_arm, mirror_y, mirror_mode)
+                axe_layer = axe_layer.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+                img.alpha_composite(axe_layer)
+            else:
+                _draw_axe(img, d, hx_arm, hy_arm, mirror_mode)
         else:
             if windup:
                 hx_arm, hy_arm, mode = 24, 23 + bob, "windup_down"
@@ -220,17 +232,17 @@ def skeleton_frame(view: str, pose: int) -> Image.Image:
             bone_arm(26, 28 + bob, hx_arm, hy_arm)
             _draw_axe(img, d, hx_arm, hy_arm, mode)
 
-        # Skull.
-        d.ellipse((26, 15 + bob, 38, 26 + bob), fill=BONE_MID, outline=INK)
-        d.ellipse((28, 16 + bob, 36, 20 + bob), fill=BONE_HI)
+        # Skull symmetric around x = 31.5.
+        d.ellipse((26, 15 + bob, 37, 26 + bob), fill=BONE_MID, outline=INK)
+        d.ellipse((28, 16 + bob, 35, 20 + bob), fill=BONE_HI)
         if back:
-            d.line((32, 23 + bob, 32, 26 + bob), fill=BONE_SHD)
+            d.rectangle((31, 23 + bob, 32, 26 + bob), fill=BONE_SHD)
         else:
-            d.rectangle((29, 23 + bob, 35, 27 + bob), fill=BONE_MID, outline=INK)
-            d.rectangle((28, 20 + bob, 30, 22 + bob), fill=SOCKET)
-            d.rectangle((34, 20 + bob, 36, 22 + bob), fill=SOCKET)
-            d.point((32, 22 + bob), fill=SOCKET)
-            for tx in (30, 32, 34):
+            d.rectangle((29, 23 + bob, 34, 27 + bob), fill=BONE_MID, outline=INK)
+            d.rectangle((28, 20 + bob, 29, 22 + bob), fill=SOCKET)
+            d.rectangle((34, 20 + bob, 35, 22 + bob), fill=SOCKET)
+            d.rectangle((31, 22 + bob, 32, 22 + bob), fill=SOCKET)
+            for tx in (30, 33):
                 d.point((tx, 25 + bob), fill=SOCKET)
 
     return img
@@ -300,5 +312,6 @@ if __name__ == "__main__":
     for row, view in enumerate(DIRECTIONS):
         for pose in range(7):
             atlas.paste(skeleton_frame(view, pose), (pose * 64, row * 64))
+    validate_mirrored_poses(atlas, 64, 64, allow_mirrored_du_x=True, exact_du_y_cols=range(5))
     atlas.save(ROOT / "assets/sprites/skeleton_64x64.png")
     write_sprite_frames_tres(ROOT / "assets/sprites/skeleton_frames.tres")

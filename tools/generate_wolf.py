@@ -1,6 +1,7 @@
 """Draw the grey wolf's trot, crouch windup, and pounce-bite poses at 48x48 resolution."""
 from pathlib import Path
 from PIL import Image, ImageDraw
+from symmetry import validate_mirrored_poses
 
 ROOT = Path(__file__).resolve().parents[1]
 INK = "#26232c"
@@ -30,11 +31,11 @@ def wolf_frame(view: str, pose: int) -> Image.Image:
     stride = (0, 2, 0, -2, 0, 0)[pose]
     lunge_x = 2 if (side and crouch) else (-3 if (side and pounce) else 0)
 
-    # Ground shadow anchored around foot baseline y = 37.
+    # Ground shadow anchored around foot baseline y = 37 (symmetric around x = 23.5).
     if side:
-        d.ellipse((10 + lunge_x, 33, 39 + lunge_x, 39), fill=(27, 23, 36, 92))
+        d.ellipse((9 + lunge_x, 33, 38 + lunge_x, 39), fill=(27, 23, 36, 92))
     else:
-        d.ellipse((15, 33, 33, 39), fill=(27, 23, 36, 92))
+        d.ellipse((15, 33, 32, 39), fill=(27, 23, 36, 92))
 
     def leg(x: int, top_y: int, foot_y: int, dark: bool = False) -> None:
         fill = DEEP if dark else FUR
@@ -114,53 +115,66 @@ def wolf_frame(view: str, pose: int) -> Image.Image:
         d.point((hx - 2, hy - 2), fill=EYE)
         d.point((hx - 1, hy - 2), fill=INK)
     else:
-        # Lean torso for front (down) and back (up) views.
-        tx0, tx1 = 17, 31
+        # Lean torso for front (down) and back (up) views, symmetric around x = 23.5.
+        tx0, tx1 = 16, 31
         ty0, ty1 = 16 + bob, 31 + bob
         d.ellipse((tx0, ty0, tx1, ty1), fill=FUR, outline=INK)
-        d.ellipse((20, ty0 + 2, 28, ty1 - 3), fill=LIGHT if back else BELLY)
+        d.ellipse((19, ty0 + 2, 28, ty1 - 3), fill=LIGHT if back else BELLY)
 
-        # Hind/front grounded paws. Both hind paws stay planted in back view.
+        # Hind/front paws matching side-view grounded and airborne baselines.
         if back:
-            leg(20, 27 + bob, 37 - max(0, stride))
-            leg(28, 27 + bob, 37 - max(0, -stride))
+            leg(20, 27 + bob, 34 if pounce else 37 - max(0, stride))
+            leg(27, 27 + bob, 34 if pounce else 37 - max(0, -stride))
         else:
-            leg(20, 26 + bob, 35 + stride, dark=True)
-            leg(28, 26 + bob, 35 - stride, dark=True)
-            leg(21, 27 + bob, 37 - stride if not pounce else 35)
-            leg(27, 27 + bob, 37 + stride if not pounce else 35)
+            leg(19, 26 + bob, 32 if pounce else 35 - max(0, -stride), dark=True)
+            leg(28, 26 + bob, 32 if pounce else 35 - max(0, stride), dark=True)
+            leg(20, 27 + bob, 34 if pounce else 37 - max(0, stride))
+            leg(27, 27 + bob, 34 if pounce else 37 - max(0, -stride))
 
-        hy = (14 if back else 18) + bob + (2 if crouch else (1 if pounce and not back else 0))
-        # Pointed wolf ears.
-        d.polygon([(18, hy - 2), (17, hy - 9), (22, hy - 4)], fill=FUR, outline=INK)
-        d.polygon([(30, hy - 2), (31, hy - 9), (26, hy - 4)], fill=FUR, outline=INK)
+        # Unified head height across front and back so ear tips align vertically across all views.
+        hy = 15 + bob + (2 if crouch else 0)
+        # Symmetric pointed wolf ears around x = 23.5.
+        d.polygon([(18, hy - 2), (16, hy - 9), (22, hy - 4)], fill=FUR, outline=INK)
+        d.polygon([(29, hy - 2), (31, hy - 9), (25, hy - 4)], fill=FUR, outline=INK)
         if not back:
-            d.point((19, hy - 6), fill=EAR_INNER)
+            d.point((18, hy - 6), fill=EAR_INNER)
             d.point((29, hy - 6), fill=EAR_INNER)
 
         # Head.
-        d.ellipse((18, hy - 5, 30, hy + 5), fill=FUR, outline=INK)
+        d.ellipse((17, hy - 5, 30, hy + 5), fill=FUR, outline=INK)
 
         if back:
-            # Prominent bushy tail centered over the haunches.
-            d.polygon([(22, 25 + bob), (24, 19 + bob), (26, 25 + bob), (25, 31 + bob), (23, 31 + bob)], fill=DEEP, outline=INK)
+            # Prominent bushy tail centered on x = 23.5 over the haunches.
+            d.polygon(
+                [
+                    (22, 25 + bob),
+                    (23, 19 + bob),
+                    (24, 19 + bob),
+                    (25, 25 + bob),
+                    (24, 31 + bob),
+                    (23, 31 + bob),
+                ],
+                fill=DEEP,
+                outline=INK,
+            )
+            d.point((23, 21 + bob), fill=BELLY)
             d.point((24, 21 + bob), fill=BELLY)
             if pounce:
-                d.line([(20, hy - 8), (22, hy - 11)], fill=FANG)
-                d.line([(28, hy - 8), (26, hy - 11)], fill=FANG)
+                d.line([(19, hy - 8), (21, hy - 6)], fill=FANG)
+                d.line([(28, hy - 8), (26, hy - 6)], fill=FANG)
         else:
             # Cheek tufts and amber eyes.
-            d.line((19, hy + 1, 21, hy + 3), fill=BELLY)
+            d.line((18, hy + 1, 20, hy + 3), fill=BELLY)
             d.line((29, hy + 1, 27, hy + 3), fill=BELLY)
-            d.point((21, hy - 1), fill=EYE)
+            d.point((20, hy - 1), fill=EYE)
             d.point((27, hy - 1), fill=EYE)
             # Tapered snout.
-            d.polygon([(21, hy + 1), (27, hy + 1), (26, hy + 6), (22, hy + 6)], fill=LIGHT, outline=INK)
-            d.rectangle((23, hy + 4, 25, hy + 5), fill=INK)
+            d.polygon([(20, hy + 1), (27, hy + 1), (26, hy + 6), (21, hy + 6)], fill=LIGHT, outline=INK)
+            d.rectangle((22, hy + 4, 25, hy + 5), fill=INK)
             if pounce:
-                d.point((22, hy + 6), fill=FANG)
+                d.point((21, hy + 6), fill=FANG)
                 d.point((26, hy + 6), fill=FANG)
-                d.line([(20, hy + 7), (22, hy + 10)], fill=FANG)
+                d.line([(19, hy + 7), (21, hy + 10)], fill=FANG)
                 d.line([(28, hy + 7), (26, hy + 10)], fill=FANG)
 
     return image
@@ -169,9 +183,9 @@ def wolf_frame(view: str, pose: int) -> Image.Image:
 def write_sprite_frames_tres(path: Path) -> None:
     """Write Godot 4 SpriteFrames resource matching wolf_48x48.png."""
     lines = [
-        '[gd_resource type="SpriteFrames" format=3]',
+        '[gd_resource type="SpriteFrames" format=3 uid="uid://bb00hh0sy3yjh"]',
         "",
-        '[ext_resource type="Texture2D" path="res://assets/sprites/wolf_48x48.png" id="1_atlas"]',
+        '[ext_resource type="Texture2D" uid="uid://df5uc7b6mo37m" path="res://assets/sprites/wolf_48x48.png" id="1_atlas"]',
         "",
     ]
     for row, direction in enumerate(DIRECTIONS):
@@ -230,5 +244,6 @@ if __name__ == "__main__":
     for row, view in enumerate(DIRECTIONS):
         for pose in range(6):
             atlas.paste(wolf_frame(view, pose), (pose * 48, row * 48))
+    validate_mirrored_poses(atlas, 48, 48, require_uniform_y_across_all_views=True)
     atlas.save(ROOT / "assets/sprites/wolf_48x48.png")
     write_sprite_frames_tres(ROOT / "assets/sprites/wolf_frames.tres")

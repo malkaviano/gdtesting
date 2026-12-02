@@ -23,6 +23,7 @@ from PIL import Image, ImageDraw
 from palette import T, PAL, WEAPON_SKINS
 from canvas import Canvas
 import character_parts as cp
+from symmetry import validate_mirrored_poses
 from weapons import draw_crossbow, draw_quarrel
 
 
@@ -41,7 +42,7 @@ BACKSTEP_POSES = ((3, "windup", 0), (4, "lunge", -1), (2, "follow", 1))
 # Right-handed shoulder. The stock sits flush with that side of the torso.
 # Front view: character's right is the viewer's left. Back view flips it.
 DOWN_AX = 12
-UP_AX = 20
+UP_AX = 19
 
 
 def _walk_params(frame_idx):
@@ -112,7 +113,7 @@ def make_down_frame(col):
         cp.draw_shadow(c, dx=0, dy=0, wide=1 if col in (1, 3) else 0)
         cp.draw_legs_down(c, col, dx=0, dy=0)
         cp.draw_torso_down(c, dx=0, dy=bob, hip_shift=hip_shift)
-        _down_hold(c, DOWN_AX + sway, 18 + bob, bob, 0, "cocked", "nocked", stock_len=3)
+        _down_hold(c, DOWN_AX + sway, 17 + bob, bob, 0, "cocked", "nocked", stock_len=3)
         cp.draw_head_down(c, dx=0, dy=bob, hair_bounce=hair_bounce)
         return c.img
 
@@ -245,7 +246,7 @@ def _up_behind(c, ax, ay, bob, dx, state, bolt):
     """Crossbow and both grips, drawn before the body so the back covers them."""
     left_grip = (ax - 2, ay + 2)
     right_grip = (ax + 1, ay + 2)
-    draw_crossbow(c, ax, ay, "up", SKIN, state=state, bolt=bolt, stock_len=4)
+    draw_crossbow(c, ax, ay, "up", SKIN, state=state, bolt=bolt, stock_len=3)
     cp.draw_arm_to_hand(
         c, (dx + 8, 17 + bob), left_grip, is_front=False, skin_tone="mid",
         outline_sleeve=False, draw_hand=False,
@@ -272,7 +273,7 @@ def make_up_frame(col):
     if col < 4:
         bob, hair_bounce, _hip, sway = _walk_params(col)
         cp.draw_shadow(c, dx=0, dy=0, wide=1 if col in (1, 3) else 0)
-        _up_behind(c, UP_AX + sway, 14 + bob, bob, 0, "cocked", "nocked")
+        _up_behind(c, UP_AX - sway, 16 + bob, bob, 0, "cocked", "nocked")
         cp.draw_legs_up(c, col, dx=0, dy=0)
         cp.draw_torso_up(c, dx=0, dy=bob)
         cp.draw_head_up(c, dx=0, dy=bob, hair_bounce=hair_bounce)
@@ -333,9 +334,9 @@ def _write_sprite_frames(path: Path):
     # ext_resource + one AtlasTexture per cell + the SpriteFrames resource itself.
     load_steps = 1 + len(directions) * SHEET_COLS + 1
     lines = [
-        f'[gd_resource type="SpriteFrames" load_steps={load_steps} format=3]',
+        f'[gd_resource type="SpriteFrames" load_steps={load_steps} format=3 uid="uid://ofgeyvu56sjy"]',
         "",
-        '[ext_resource type="Texture2D" path="res://assets/sprites/character_xbow_64x64.png" id="1_atlas"]',
+        '[ext_resource type="Texture2D" uid="uid://c3ewf0ksofdko" path="res://assets/sprites/character_xbow_64x64.png" id="1_atlas"]',
         "",
     ]
     for row, direction in enumerate(directions):
@@ -506,9 +507,9 @@ def _build_bolt_sheet(out_dir: Path):
     frames_path = out_dir / "bolt_xbow_frames.tres"
     load_steps = 1 + len(directions) + 1
     lines = [
-        f'[gd_resource type="SpriteFrames" load_steps={load_steps} format=3]',
+        f'[gd_resource type="SpriteFrames" load_steps={load_steps} format=3 uid="uid://cg637cro63kg0"]',
         "",
-        '[ext_resource type="Texture2D" path="res://assets/sprites/bolt_xbow_16x16.png" id="1_bolt"]',
+        '[ext_resource type="Texture2D" uid="uid://bsxy1mgfnmdsh" path="res://assets/sprites/bolt_xbow_16x16.png" id="1_bolt"]',
         "",
     ]
     for i, direction in enumerate(directions):
@@ -543,12 +544,14 @@ def build_atlas(out_dir=SPRITES_DIR, skin_name=DEFAULT_SKIN_NAME, include_bolt=F
         for col in range(SHEET_COLS):
             atlas.paste(fn(col), (col * 64, row * 64))
 
+    validate_mirrored_poses(atlas, 64, 64, allow_mirrored_du_x=True, du_cols=range(4))
     atlas_path = out_dir / "character_xbow_64x64.png"
     atlas.save(atlas_path)
     frames_path = out_dir / "character_xbow_frames.tres"
     _write_sprite_frames(frames_path)
     clipped = _check_cells(atlas)
-    _save_previews(atlas, atlas_path)
+    if ARTIFACT_SCRATCH.exists():
+        _save_previews(atlas, atlas_path)
     print(f"Saved {atlas_path} ({atlas.size}, {atlas.mode})")
     print(f"Saved {frames_path}")
     if include_bolt:

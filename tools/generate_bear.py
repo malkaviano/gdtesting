@@ -1,6 +1,7 @@
 """Draw the brown bear's four walking, raised-paw, and swiping poses at native resolution."""
 from pathlib import Path
 from PIL import Image, ImageDraw
+from symmetry import validate_mirrored_poses
 
 ROOT = Path(__file__).resolve().parents[1]
 INK = "#36252c"
@@ -23,7 +24,7 @@ def bear_frame(view, pose):
     strike = pose == 5
     bob = (0, -1, 0, -1, -3, 1)[pose]
     stride = (0, 2, 0, -2, 0, 0)[pose]
-    d.ellipse((9 if side else 15, 44, 56 if side else 49, 51), fill=(27, 23, 36, 92))
+    d.ellipse((9 if side else 15, 44, 56 if side else 48, 51), fill=(27, 23, 36, 92))
 
     def oval(box, color, outline=None):
         d.ellipse(box, fill=color, outline=outline)
@@ -36,9 +37,9 @@ def bear_frame(view, pose):
                 d.point((x+toe, y-1), fill=CLAW)
 
     # Hind legs sit behind the belly. Alternating planted feet carry the weight.
-    paw(42 if side else 22, 46-stride, True)
+    paw(42 if side else 22, 46 - (stride if side else max(0, -stride)), True)
     if not (back and (lifted or strike)):
-        paw(21 if side else 41, 45+stride, True)
+        paw(21 if side else 41, (45 + stride) if side else (45 - max(0, stride)), True)
     if side:
         oval((14, 17+bob, 54, 43+bob), FUR, INK)
         oval((12, 13+bob, 39, 41+bob), FUR, INK)
@@ -65,14 +66,14 @@ def bear_frame(view, pose):
             paw(14 if lifted else 7, 32 if lifted else 42)
     else:
         if back and (lifted or strike):
-            paw(48 if lifted else 39, 26 if lifted else 18)
+            paw(46 if lifted else 39, 26 if lifted else 18)
         oval((15, 13+bob, 48, 44+bob), FUR, INK)
         oval((20, 15+bob, 43, 35+bob), LIGHT)
-        paw(22, 49-stride)
+        paw(22, 49 - max(0, stride))
         if back or not (lifted or strike):
-            paw(41, 49+stride)
-        hy = (20 if back else 27) + bob
-        for x in (23, 39):
+            paw(41, 49 - max(0, -stride))
+        hy = (23 if back else 27) + bob
+        for x in (24, 40):
             oval((x-4, hy-10, x+3, hy-3), LIGHT, INK)
             oval((x-2, hy-8, x+1, hy-4), DEEP)
         oval((19, hy-6, 44, hy+10), FUR, INK)
@@ -112,9 +113,9 @@ DIRECTIONS = ("down", "left", "right", "up")
 def write_sprite_frames_tres(path: Path) -> None:
     """Write Godot 4 SpriteFrames resource matching brown_bear_64x64.png."""
     lines = [
-        '[gd_resource type="SpriteFrames" format=3]',
+        '[gd_resource type="SpriteFrames" format=3 uid="uid://cchl5cshouhob"]',
         "",
-        '[ext_resource type="Texture2D" path="res://assets/sprites/brown_bear_64x64.png" id="1_atlas"]',
+        '[ext_resource type="Texture2D" uid="uid://busjf6jkxbjo2" path="res://assets/sprites/brown_bear_64x64.png" id="1_atlas"]',
         "",
     ]
     for row, direction in enumerate(DIRECTIONS):
@@ -173,5 +174,6 @@ if __name__ == "__main__":
     for row, view in enumerate(DIRECTIONS):
         for pose in range(6):
             atlas.paste(bear_frame(view, pose), (pose*64, row*64))
+    validate_mirrored_poses(atlas, 64, 64, exact_du_y_cols=range(5))
     atlas.save(ROOT / "assets/sprites/brown_bear_64x64.png")
     write_sprite_frames_tres(ROOT / "assets/sprites/brown_bear_frames.tres")

@@ -30,6 +30,7 @@ from PIL import Image, ImageDraw
 from palette import T, PAL, WEAPON_SKINS
 from canvas import Canvas
 import character_parts as cp
+from symmetry import validate_mirrored_poses
 from weapons import draw_2h_greatsword, greatsword_rear_hand, draw_slash_smear
 
 
@@ -93,11 +94,10 @@ def _draw_up_left_shoulder_tucked(c, dx=0, dy=0, raised=False):
         c.p(x0 + 8, yt + 3, PAL["out_cloth"])
     else:
         # Left shoulder cap curving forward-inward without hanging loosely
-        c.vline(x0 + 7, yt + 2, yt + 4, PAL["out_cloth"])
-        c.rect(x0 + 8, yt + 2, x0 + 9, yt + 4, PAL["tunic_mid"])
-        c.p(x0 + 10, yt + 2, PAL["tunic_mid"])
+        c.vline(x0 + 8, yt + 2, yt + 4, PAL["out_cloth"])
+        c.rect(x0 + 9, yt + 2, x0 + 10, yt + 4, PAL["tunic_mid"])
         c.p(x0 + 10, yt + 3, PAL["tunic_shd"])
-        c.hline(x0 + 8, x0 + 9, yt + 5, PAL["out_cloth"])
+        c.p(x0 + 9, yt + 5, PAL["out_cloth"])
 
 
 def make_down_frame(col, skin):
@@ -363,7 +363,7 @@ def make_up_frame(col, skin):
 
     if col < 4:
         bob, hair_bounce, _, sway = _walk_params(col)
-        lead = (22, 21 + bob + sway)
+        lead = (20, 21 + bob + sway)
         rear = greatsword_rear_hand(lead[0], lead[1], "down_right")
 
         cp.draw_shadow(c, dx=0, dy=0, wide=1 if col in (1, 3) else 0)
@@ -556,9 +556,9 @@ def _write_sprite_frames(path: Path):
     directions = ("down", "left", "right", "up")
     load_steps = 1 + len(directions) * SHEET_COLS + 1
     lines = [
-        f'[gd_resource type="SpriteFrames" load_steps={load_steps} format=3]',
+        f'[gd_resource type="SpriteFrames" load_steps={load_steps} format=3 uid="uid://c1y3hp0t5dejr"]',
         "",
-        '[ext_resource type="Texture2D" path="res://assets/sprites/character_2h_greatsword_64x64.png" id="1_atlas"]',
+        '[ext_resource type="Texture2D" uid="uid://bjto0kg7rb5fk" path="res://assets/sprites/character_2h_greatsword_64x64.png" id="1_atlas"]',
         "",
     ]
     for row, direction in enumerate(directions):
@@ -724,11 +724,13 @@ def build_atlas(out_dir=SPRITES_DIR, skin_name=DEFAULT_SKIN_NAME):
         for col in range(WHIRLWIND_COL, SHEET_COLS):
             atlas.paste(make_whirlwind_frame(row, col - WHIRLWIND_COL, skin), (col * 64, row * 64))
 
+    validate_mirrored_poses(atlas, 64, 64, allow_mirrored_du_x=True, du_cols=range(4))
     atlas_path = out_dir / "character_2h_greatsword_64x64.png"
     atlas.save(atlas_path)
     frames_path = out_dir / "character_2h_greatsword_frames.tres"
     _write_sprite_frames(frames_path)
-    _save_diagnostic_previews(atlas, atlas_path)
+    if ARTIFACT_SCRATCH.exists():
+        _save_diagnostic_previews(atlas, atlas_path)
     empty, clipped = _check_cells(atlas)
     print(f"Saved {atlas_path} ({atlas.size}, {atlas.mode})")
     print(f"Saved {frames_path}")

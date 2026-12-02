@@ -1,6 +1,7 @@
 """Draw the shambling zombie (arms-forward walk, grab & head-bob bite) at 48x48 resolution."""
 from pathlib import Path
 from PIL import Image, ImageDraw
+from symmetry import validate_mirrored_poses
 
 ROOT = Path(__file__).resolve().parents[1]
 INK = "#1d221c"
@@ -35,12 +36,12 @@ def zombie_frame(view: str, pose: int) -> Image.Image:
     head_shift_x = (2 if grab_back else (-3 if bite_fwd else 0)) if side else 0
     head_shift_y = (-1 if grab_back else (2 if bite_fwd else 0))
 
-    # Ground shadow anchored around foot baseline y = 37.
-    d.ellipse((15, 34, 33, 39), fill=(20, 24, 32, 92))
+    # Ground shadow anchored around foot baseline y = 37 (symmetric around x = 23.5).
+    d.ellipse((15, 34, 32, 39), fill=(20, 24, 32, 92))
 
     def leg(x: int, top_y: int, foot_y: int, dark: bool = False) -> None:
         c = CLOTH_DEEP if dark else PANT
-        d.rectangle((x - 1, top_y, x + 2, foot_y - 2), fill=c, outline=INK)
+        d.rectangle((x - 1, top_y, x + 1, foot_y - 2), fill=c, outline=INK)
         d.rectangle((x - 2, foot_y - 2, x + 2, foot_y), fill=BOOT, outline=INK)
 
     def arm(x0: int, y0: int, x1: int, y1: int, sleeve: bool = True, dark: bool = False) -> None:
@@ -79,42 +80,42 @@ def zombie_frame(view: str, pose: int) -> Image.Image:
         # Near arm always extended forward (-X) in zombie shamble/grab.
         arm(23, 23 + bob, 12 if not (grab_back or bite_fwd) else 10, 23 + bob)
     else:
-        # Legs.
+        # Legs symmetric around x = 23.5.
         leg(20, 28 + bob, 37 - max(0, stride), dark=back)
         leg(27, 28 + bob, 37 - max(0, -stride), dark=not back and stride > 0)
 
         # Back arms reach forward (-Y -> upward in up view, subtly behind shoulders).
         if back:
-            arm(17, 22 + bob, 16, 14 + bob, dark=True)
-            arm(31, 22 + bob, 32, 14 + bob, dark=True)
+            arm(17, 22 + bob, 17, 14 + bob, dark=True)
+            arm(30, 22 + bob, 30, 14 + bob, dark=True)
 
-        # Tattered shirt torso.
-        d.rounded_rectangle((18, 19 + bob, 30, 30 + bob), radius=2, fill=CLOTH_MID, outline=INK)
-        d.rectangle((19, 27 + bob, 29, 30 + bob), fill=CLOTH_DEEP)
+        # Tattered shirt torso symmetric around x = 23.5.
+        d.rounded_rectangle((18, 19 + bob, 29, 30 + bob), radius=2, fill=CLOTH_MID, outline=INK)
+        d.rectangle((19, 27 + bob, 28, 30 + bob), fill=CLOTH_DEEP)
 
         # Head with forward/back lean in pose 4/5.
-        hx = 24
         hy = 13 + bob + head_shift_y
-        d.ellipse((hx - 6, hy - 5, hx + 6, hy + 5), fill=SKIN_MID, outline=INK)
-        d.ellipse((hx - 4, hy - 4, hx + 4, hy - 1), fill=SKIN_HI)
+        d.ellipse((18, hy - 5, 29, hy + 5), fill=SKIN_MID, outline=INK)
+        d.ellipse((20, hy - 4, 27, hy - 1), fill=SKIN_HI)
 
         if back:
-            d.rectangle((hx - 4, hy + 1, hx + 4, hy + 4), fill=SKIN_SHD)
+            d.rectangle((20, hy + 1, 27, hy + 4), fill=SKIN_SHD)
         else:
-            d.point((hx - 3, hy), fill=EYE)
-            d.point((hx + 3, hy), fill=EYE)
+            d.point((21, hy), fill=EYE)
+            d.point((26, hy), fill=EYE)
             if grab_back or bite_fwd:
-                d.rectangle((hx - 3, hy + 2, hx + 3, hy + 5), fill=BLOOD, outline=INK)
-                d.point((hx - 2, hy + 2), fill=TOOTH)
-                d.point((hx + 2, hy + 2), fill=TOOTH)
-                d.point((hx, hy + 4), fill=TOOTH)
+                d.rectangle((21, hy + 2, 26, hy + 5), fill=BLOOD, outline=INK)
+                d.point((22, hy + 2), fill=TOOTH)
+                d.point((25, hy + 2), fill=TOOTH)
+                d.point((23, hy + 4), fill=TOOTH)
+                d.point((24, hy + 4), fill=TOOTH)
             else:
-                d.line((hx - 2, hy + 3, hx + 2, hy + 3), fill=INK)
+                d.line((21, hy + 3, 26, hy + 3), fill=INK)
 
             # Front arms extended forward toward viewer (+Y) to grab/shamble.
             arm_y1 = 27 + bob if not (grab_back or bite_fwd) else 28 + bob
             arm(17, 21 + bob, 19, arm_y1)
-            arm(31, 21 + bob, 29, arm_y1)
+            arm(30, 21 + bob, 28, arm_y1)
 
     return img
 
@@ -122,9 +123,9 @@ def zombie_frame(view: str, pose: int) -> Image.Image:
 def write_sprite_frames_tres(path: Path) -> None:
     """Write Godot 4 SpriteFrames resource matching zombie_48x48.png."""
     lines = [
-        '[gd_resource type="SpriteFrames" format=3]',
+        '[gd_resource type="SpriteFrames" format=3 uid="uid://bi7famaurhtng"]',
         "",
-        '[ext_resource type="Texture2D" path="res://assets/sprites/zombie_48x48.png" id="1_atlas"]',
+        '[ext_resource type="Texture2D" uid="uid://btsbprn7nvn62" path="res://assets/sprites/zombie_48x48.png" id="1_atlas"]',
         "",
     ]
     for row, direction in enumerate(DIRECTIONS):
@@ -184,5 +185,6 @@ if __name__ == "__main__":
     for row, view in enumerate(DIRECTIONS):
         for pose in range(6):
             atlas.paste(zombie_frame(view, pose), (pose * 48, row * 48))
+    validate_mirrored_poses(atlas, 48, 48)
     atlas.save(ROOT / "assets/sprites/zombie_48x48.png")
     write_sprite_frames_tres(ROOT / "assets/sprites/zombie_frames.tres")

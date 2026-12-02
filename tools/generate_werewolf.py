@@ -1,6 +1,7 @@
 """Draw the towering bipedal werewolf (prowl, slash, rend, pounce) at 64x64 resolution."""
 from pathlib import Path
 from PIL import Image, ImageDraw
+from symmetry import validate_mirrored_poses
 
 ROOT = Path(__file__).resolve().parents[1]
 INK = "#1b1724"
@@ -133,9 +134,11 @@ def werewolf_frame(view: str, pose: int) -> Image.Image:
                     d.line([(ox, y_sl), (ox, y_sl + 12)], fill=SLASH, width=1)
         elif pose in (8, 9):
             # Pounce crouch & forward lunge.
-            y_arm = 38 + bob if pose == 8 else (20 + bob if back else 41 + bob)
-            claw_arm(22, 26 + bob, 18, y_arm)
-            claw_arm(42, 26 + bob, 46, y_arm)
+            y_arm = 38 + bob if pose == 8 else (12 + bob if back else 41 + bob)
+            left_x1 = 19 if (back and pose == 9) else 18
+            right_x1 = 47 if (back and pose == 9) else 46
+            claw_arm(22, 26 + bob, left_x1, y_arm)
+            claw_arm(42, 26 + bob, right_x1, y_arm)
         else:
             claw_arm(22, 26 + bob, 18, 37 + bob, dark=back)
             claw_arm(42, 26 + bob, 46, 37 + bob, dark=back)
@@ -163,9 +166,9 @@ def werewolf_frame(view: str, pose: int) -> Image.Image:
 def write_sprite_frames_tres(path: Path) -> None:
     """Write Godot 4 SpriteFrames resource matching werewolf_64x64.png."""
     lines = [
-        '[gd_resource type="SpriteFrames" format=3]',
+        '[gd_resource type="SpriteFrames" format=3 uid="uid://dc1ddh1hagkaw"]',
         "",
-        '[ext_resource type="Texture2D" path="res://assets/sprites/werewolf_64x64.png" id="1_atlas"]',
+        '[ext_resource type="Texture2D" uid="uid://dcbleor24wj60" path="res://assets/sprites/werewolf_64x64.png" id="1_atlas"]',
         "",
     ]
     for row, direction in enumerate(DIRECTIONS):
@@ -228,5 +231,6 @@ if __name__ == "__main__":
     for row, view in enumerate(DIRECTIONS):
         for pose in range(10):
             atlas.paste(werewolf_frame(view, pose), (pose * 64, row * 64))
+    validate_mirrored_poses(atlas, 64, 64)
     atlas.save(ROOT / "assets/sprites/werewolf_64x64.png")
     write_sprite_frames_tres(ROOT / "assets/sprites/werewolf_frames.tres")

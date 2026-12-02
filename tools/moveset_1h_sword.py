@@ -29,6 +29,7 @@ from PIL import Image, ImageDraw
 from palette import T, PAL, WEAPON_SKINS
 from canvas import Canvas
 import character_parts as cp
+from symmetry import validate_mirrored_poses
 from weapons import draw_1h_longsword, draw_slash_smear
 
 
@@ -484,9 +485,11 @@ def build_atlas(out_dir=SPRITES_DIR, skin_name=DEFAULT_SKIN_NAME):
         for pose in range(4):
             atlas.paste(make_thrust_frame(direction, pose, skin), ((9 + pose) * 64, row * 64))
 
+    validate_mirrored_poses(atlas, 64, 64, allow_mirrored_du_x=True, du_cols=range(4))
     atlas_path = out_dir / "character_1h_longsword_64x64.png"
     atlas.save(atlas_path)
-    _save_diagnostic_previews(atlas, atlas_path)
+    if ARTIFACT_SCRATCH.exists():
+        _save_diagnostic_previews(atlas, atlas_path)
     print(f"Saved {atlas_path} ({atlas.size}, {atlas.mode})")
 
 

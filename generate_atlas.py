@@ -10,8 +10,12 @@ Layout (rows = directions, cols = animation frames):
   Row 3: Up    (Norte / Costas) - [Idle, StepL, Pass, StepR]
 """
 
+import sys
 from pathlib import Path
 from PIL import Image, ImageDraw
+
+sys.path.insert(0, str(Path(__file__).parent / "tools"))
+from symmetry import validate_mirrored_poses
 
 T = (0, 0, 0, 0)
 
@@ -892,6 +896,7 @@ def build_atlas(out_dir: Path):
         for col in range(4):
             atlas.paste(fn(col), (col * 32, row * 32))
 
+    validate_mirrored_poses(atlas, 32, 32)
     atlas_path = out_dir / "character_unarmed_32x32.png"
     atlas.save(atlas_path)
     print(f"Saved {atlas_path} ({atlas.size})")
