@@ -37,7 +37,8 @@ def bear_frame(view, pose):
 
     # Hind legs sit behind the belly. Alternating planted feet carry the weight.
     paw(42 if side else 22, 46-stride, True)
-    paw(21 if side else 41, 45+stride, True)
+    if not (back and (lifted or strike)):
+        paw(21 if side else 41, 45+stride, True)
     if side:
         oval((14, 17+bob, 54, 43+bob), FUR, INK)
         oval((12, 13+bob, 39, 41+bob), FUR, INK)
@@ -63,10 +64,12 @@ def bear_frame(view, pose):
         if lifted or strike:
             paw(14 if lifted else 7, 32 if lifted else 42)
     else:
+        if back and (lifted or strike):
+            paw(48 if lifted else 39, 26 if lifted else 18)
         oval((15, 13+bob, 48, 44+bob), FUR, INK)
         oval((20, 15+bob, 43, 35+bob), LIGHT)
         paw(22, 49-stride)
-        if not (lifted or strike):
+        if back or not (lifted or strike):
             paw(41, 49+stride)
         hy = (20 if back else 27) + bob
         for x in (23, 39):
@@ -88,8 +91,8 @@ def bear_frame(view, pose):
             oval((25, hy+3, 38, hy+11), SNOUT, INK)
             d.polygon([(28, hy+4), (35, hy+4), (32, hy+7), (30, hy+7)], fill=INK)
             d.point((31, hy+9), fill=DEEP)
-        if lifted or strike:
-            paw(46 if lifted else 39, (26 if back else 32) if lifted else (18 if back else 52))
+        if not back and (lifted or strike):
+            paw(46 if lifted else 39, 32 if lifted else 52)
     if strike:
         # Three tapered ivory claw marks extend the paw silhouette for the contact pose.
         for i in range(3):
