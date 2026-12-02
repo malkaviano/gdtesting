@@ -119,6 +119,7 @@ public sealed class PlayerSceneSpec
         await runner.AwaitIdleFrame();
 
         var world = runner.Scene();
+        world.GetNodeOrNull("Spider")?.Free();
         var player = world.GetNode<Pawn>("Player");
         var controller = (PlayerController)player.Controller!;
 
@@ -154,6 +155,7 @@ public sealed class PlayerSceneSpec
         await runner.AwaitIdleFrame();
 
         var world = runner.Scene();
+        world.GetNodeOrNull("Spider")?.Free();
         var player = world.GetNode<Pawn>("Player");
         var controller = (PlayerController)player.Controller!;
         controller.SelectSlot(2);

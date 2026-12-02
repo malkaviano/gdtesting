@@ -11,4 +11,5 @@ public enum WeaponKind
     Greatsword2H = 3,
     BearClaws = 4,
     WolfBite = 5,
+    SpiderVenom = 6,
 }

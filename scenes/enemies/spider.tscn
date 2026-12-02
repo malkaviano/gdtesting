@@ -1,0 +1,32 @@
+[gd_scene format=3 uid="uid://vbn6detet5n5"]
+
+[ext_resource type="Script" uid="uid://722um2qibq5w" path="res://scenes/pawns/Pawn.cs" id="1_pawn"]
+[ext_resource type="Script" uid="uid://byf5ssamoprkn" path="res://scenes/enemies/ChaseAndStrikeController.cs" id="2_controller"]
+[ext_resource type="Resource" path="res://assets/weapons/spider_venom.tres" id="3_spider_venom"]
+[ext_resource type="SpriteFrames" path="res://assets/sprites/spider_frames.tres" id="4_spider_frames"]
+
+[sub_resource type="CircleShape2D" id="SpiderBody"]
+
+[node name="Spider" type="CharacterBody2D" unique_id=1136345904]
+texture_filter = 1
+collision_layer = 2
+motion_mode = 1
+script = ExtResource("1_pawn")
+Faction = 1
+MoveSpeed = 42.0
+MaxHealth = 2
+InitialWeapon = ExtResource("3_spider_venom")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1366888765]
+sprite_frames = ExtResource("4_spider_frames")
+animation = &"idle_down"
+autoplay = "idle_down"
+offset = Vector2(0, -10)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1119035915]
+position = Vector2(0, -10)
+shape = SubResource("SpiderBody")
+
+[node name="Controller" type="Node" parent="." unique_id=1254662441]
+script = ExtResource("2_controller")
+EngagementRange = 90.0

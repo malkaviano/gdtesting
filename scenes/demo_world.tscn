@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/brown_bear.tscn" id="2_bear"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/wolf.tscn" id="3_wolf"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/spider.tscn" id="4_spider"]
 
 [node name="DemoWorld" type="Node2D"]
 y_sort_enabled = true
@@ -15,3 +16,6 @@ position = Vector2(270, 96)
 
 [node name="Wolf" parent="." instance=ExtResource("3_wolf")]
 position = Vector2(55, 110)
+
+[node name="Spider" parent="." instance=ExtResource("4_spider")]
+position = Vector2(245, 34)

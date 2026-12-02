@@ -10,7 +10,8 @@ namespace GdTesting.Simulation.Pawns;
 public readonly record struct PawnIntent(
     Vector2 MoveDirection,
     AttackInput? Attack = null,
-    FacingDirection? DesiredFacing = null);
+    FacingDirection? DesiredFacing = null,
+    Vector2? AimDirection = null);
 
 /// <summary>
 /// Deterministic result of stepping a <see cref="PawnState"/> forward by one simulation frame.
@@ -20,7 +21,8 @@ public readonly record struct PawnStep(
     FacingDirection Facing,
     string AnimationName,
     AttackEffect? TriggeredEffect = null,
-    bool AttackStarted = false);
+    bool AttackStarted = false,
+    Vector2? AimDirection = null);
 
 /// <summary>
 /// Pure simulation state machine for any combat pawn (movement, facing, health, weapon, and attack clock).
@@ -33,6 +35,7 @@ public sealed class PawnState
     private AttackMove? _activeAttack;
     private double _attackElapsed;
     private bool _effectTriggered;
+    private Vector2? _activeAttackAim;
 
     public float MoveSpeed { get; }
     public FacingDirection Facing { get; private set; }
@@ -115,6 +118,7 @@ public sealed class PawnState
         _activeAttack = move;
         _attackElapsed = 0.0;
         _effectTriggered = false;
+        _activeAttackAim = null;
         return true;
     }
 
@@ -145,6 +149,9 @@ public sealed class PawnState
             if (intent.Attack is { } attackInput && TryStartAttack(attackInput))
             {
                 attackStarted = true;
+                _activeAttackAim = intent.AimDirection is { } aim && aim != Vector2.Zero
+                    ? Vector2.Normalize(aim)
+                    : null;
             }
         }
 
@@ -155,20 +162,22 @@ public sealed class PawnState
             _attackElapsed += deltaSeconds;
 
             AttackEffect? triggered = null;
+            Vector2? triggeredAim = null;
             if (!_effectTriggered && attack.Effect is { } effect && _attackElapsed >= effect.TriggerTimeSeconds)
             {
                 _effectTriggered = true;
                 triggered = effect;
+                triggeredAim = _activeAttackAim;
             }
 
             if (_attackElapsed >= attack.DurationSeconds)
             {
                 FacingDirection finishedFacing = Facing;
                 ClearActiveAttack();
-                return new PawnStep(velocity, finishedFacing, CurrentIdleAnimation, triggered, attackStarted);
+                return new PawnStep(velocity, finishedFacing, CurrentIdleAnimation, triggered, attackStarted, triggeredAim);
             }
 
-            return new PawnStep(velocity, Facing, attack.GetAnimationName(Facing), triggered, attackStarted);
+            return new PawnStep(velocity, Facing, attack.GetAnimationName(Facing), triggered, attackStarted, triggeredAim);
         }
 
         Vector2 direction = intent.MoveDirection.LengthSquared() > 1.0f
@@ -196,5 +205,6 @@ public sealed class PawnState
         _activeAttack = null;
         _attackElapsed = 0.0;
         _effectTriggered = false;
+        _activeAttackAim = null;
     }
 }

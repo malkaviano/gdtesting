@@ -1,0 +1,24 @@
+using GdTesting.Simulation.Combat;
+
+namespace GdTesting.Simulation.Weapons;
+
+/// <summary>
+/// Ranged venom spit attack used by spider-type pawns.
+/// </summary>
+public sealed class SpiderVenomWeapon : Weapon
+{
+    public static readonly ProjectileSpec VenomSpec = new(
+        Speed: 135.0f,
+        LifetimeSeconds: 2.0,
+        Damage: 1,
+        Knockback: 0.0f);
+
+    private static readonly AttackMove SpitMove = new(
+        "attack",
+        1.20,
+        AttackMotion.None,
+        new ProjectileShotEffect(0.35, VenomSpec));
+
+    public override WeaponKind Kind => WeaponKind.SpiderVenom;
+    public override AttackMove? PrimaryAttack => SpitMove;
+}

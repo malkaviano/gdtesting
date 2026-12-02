@@ -74,6 +74,7 @@ public sealed class WolfSceneSpec
 
         var world = runner.Scene();
         world.GetNodeOrNull("BrownBear")?.Free();
+        world.GetNodeOrNull("Spider")?.Free();
         var player = world.GetNode<Pawn>("Player");
         var wolf = world.GetNode<Pawn>("Wolf");
         wolf.Position = player.Position + new Vector2(spawnOffsetX, spawnOffsetY);
@@ -94,6 +95,7 @@ public sealed class WolfSceneSpec
 
         var world = runner.Scene();
         world.GetNodeOrNull("BrownBear")?.Free();
+        world.GetNodeOrNull("Spider")?.Free();
         var player = world.GetNode<Pawn>("Player");
         var wolf = world.GetNode<Pawn>("Wolf");
         var controller = (PlayerController)player.Controller!;

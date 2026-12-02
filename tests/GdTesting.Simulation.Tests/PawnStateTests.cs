@@ -258,4 +258,30 @@ public sealed class PawnStateTests
         Assert.Equal(expectedX, travel.X, precision: 3);
         Assert.Equal(expectedY, travel.Y, precision: 3);
     }
+
+    [Fact]
+    public void SpiderVenomLocksAimDirectionAndFiresOnceAtTriggerTime()
+    {
+        var spider = new PawnState(new SpiderVenomWeapon(), FacingDirection.Down, moveSpeed: 42.0f, maxHealth: 2);
+        var aim = Vector2.Normalize(new Vector2(60.0f, -50.0f));
+
+        PawnStep start = spider.Step(new PawnIntent(Vector2.Zero, AttackInput.Primary, FacingDirection.Right, aim), 0.10);
+        Assert.True(start.AttackStarted);
+        Assert.Null(start.TriggeredEffect);
+        Assert.Null(start.AimDirection);
+
+        Assert.Null(spider.Step(default, 0.20).TriggeredEffect);
+
+        PawnStep fire = spider.Step(default, 0.06);
+        var shot = Assert.IsType<ProjectileShotEffect>(fire.TriggeredEffect);
+        Assert.Equal(135.0f, shot.Projectile.Speed);
+        Assert.Equal(aim, fire.AimDirection);
+
+        Assert.Null(spider.Step(default, 0.40).TriggeredEffect);
+        Assert.True(spider.IsAttacking);
+
+        PawnStep finish = spider.Step(default, 0.50);
+        Assert.False(spider.IsAttacking);
+        Assert.Equal("idle_right", finish.AnimationName);
+    }
 }

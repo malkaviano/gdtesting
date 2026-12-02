@@ -18,15 +18,27 @@ public partial class Projectile : AnimatedSprite2D
     private Node? _source;
 
     /// <summary>
-    /// Launches the projectile along <paramref name="facing"/> against <paramref name="targetMask"/>.
+    /// Launches the projectile along an arbitrary <paramref name="direction"/> using <paramref name="spriteFacing"/>
+    /// for animation selection against <paramref name="targetMask"/>.
     /// </summary>
-    public void Launch(FacingDirection facing, ProjectileSpec spec, uint targetMask, Node? source = null)
+    public void Launch(
+        System.Numerics.Vector2 direction,
+        FacingDirection spriteFacing,
+        ProjectileSpec spec,
+        uint targetMask,
+        Node? source = null)
     {
-        _flight = new ProjectileFlight(facing, spec);
+        _flight = new ProjectileFlight(direction, spec);
         _targetMask = targetMask;
         _source = source;
-        Play($"{AnimationPrefix}_{facing.ToAnimationSuffix()}");
+        Play($"{AnimationPrefix}_{spriteFacing.ToAnimationSuffix()}");
     }
+
+    /// <summary>
+    /// Launches the projectile along cardinal <paramref name="facing"/> against <paramref name="targetMask"/>.
+    /// </summary>
+    public void Launch(FacingDirection facing, ProjectileSpec spec, uint targetMask, Node? source = null) =>
+        Launch(facing.ToUnitVector(), facing, spec, targetMask, source);
 
     public override void _PhysicsProcess(double delta)
     {
@@ -49,7 +61,7 @@ public partial class Projectile : AnimatedSprite2D
         if (hit.TryGetValue("collider", out Variant collider)
             && collider.AsGodotObject() is IDamageable target)
         {
-            System.Numerics.Vector2 dir = _flight.Facing.ToUnitVector();
+            System.Numerics.Vector2 dir = _flight.Direction;
             Vector2 knockback = new Vector2(dir.X, dir.Y) * _flight.Spec.Knockback;
             target.ReceiveHit(new HitInfo(_flight.Spec.Damage, knockback, _source));
             QueueFree();

@@ -10,21 +10,36 @@ public sealed class ProjectileFlight
     private readonly Vector2 _velocity;
     private double _age;
 
+    public Vector2 Direction { get; }
     public FacingDirection Facing { get; }
     public ProjectileSpec Spec { get; }
     public bool HasExpired => _age >= Spec.LifetimeSeconds;
 
     /// <summary>
-    /// Initializes a projectile flight along <paramref name="facing"/> using <paramref name="spec"/>.
+    /// Initializes a projectile flight along an arbitrary non-zero <paramref name="direction"/>.
     /// </summary>
-    public ProjectileFlight(FacingDirection facing, ProjectileSpec spec)
+    public ProjectileFlight(Vector2 direction, ProjectileSpec spec)
     {
+        if (direction == Vector2.Zero)
+        {
+            throw new ArgumentOutOfRangeException(nameof(direction), direction, "Projectile direction cannot be zero.");
+        }
+
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(spec.Speed);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(spec.LifetimeSeconds);
 
-        Facing = facing;
+        Direction = Vector2.Normalize(direction);
+        Facing = FacingDirectionExtensions.FromVector(Direction);
         Spec = spec;
-        _velocity = facing.ToUnitVector() * spec.Speed;
+        _velocity = Direction * spec.Speed;
+    }
+
+    /// <summary>
+    /// Initializes a projectile flight along cardinal <paramref name="facing"/> using <paramref name="spec"/>.
+    /// </summary>
+    public ProjectileFlight(FacingDirection facing, ProjectileSpec spec)
+        : this(facing.ToUnitVector(), spec)
+    {
     }
 
     /// <summary>

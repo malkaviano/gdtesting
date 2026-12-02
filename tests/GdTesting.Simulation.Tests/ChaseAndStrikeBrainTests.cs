@@ -25,6 +25,12 @@ public sealed class ChaseAndStrikeBrainTests
         PawnIntent strike = brain.Decide(new Vector2(-36.0f, 0.0f), surfaceDistance: 0.08f);
         Assert.Equal(AttackInput.Primary, strike.Attack);
         Assert.Equal(FacingDirection.Left, strike.DesiredFacing);
+        Assert.Equal(-Vector2.UnitX, strike.AimDirection);
+
+        PawnIntent diagonal = brain.Decide(new Vector2(3.0f, -4.0f), surfaceDistance: 5.0f);
+        Assert.Equal(AttackInput.Primary, diagonal.Attack);
+        Assert.Equal(FacingDirection.Up, diagonal.DesiredFacing);
+        Assert.Equal(new Vector2(0.6f, -0.8f), diagonal.AimDirection);
 
         PawnStep start = bear.Step(strike, 0.2);
         Assert.Equal(Vector2.Zero, start.Velocity);

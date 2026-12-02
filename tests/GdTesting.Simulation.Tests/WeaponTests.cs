@@ -90,4 +90,19 @@ public sealed class WeaponTests
         Assert.Equal(6.0f, bite.Knockback);
         Assert.Null(weapon.SecondaryAttack);
     }
+
+    [Fact]
+    public void SpiderVenomDefinesRangedVenomSpit()
+    {
+        Weapon weapon = WeaponCatalog.Create(WeaponKind.SpiderVenom);
+
+        Assert.IsType<SpiderVenomWeapon>(weapon);
+        Assert.Equal(1.20, weapon.PrimaryAttack!.DurationSeconds);
+        var shot = Assert.IsType<ProjectileShotEffect>(weapon.PrimaryAttack.Effect);
+        Assert.Equal(0.35, shot.TriggerTimeSeconds);
+        Assert.Equal(135.0f, shot.Projectile.Speed);
+        Assert.Equal(2.0, shot.Projectile.LifetimeSeconds);
+        Assert.Equal(1, shot.Projectile.Damage);
+        Assert.Null(weapon.SecondaryAttack);
+    }
 }

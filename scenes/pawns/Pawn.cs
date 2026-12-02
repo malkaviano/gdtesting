@@ -37,7 +37,7 @@ public partial class Pawn : CharacterBody2D, IDamageable
     public WeaponProfile? InitialWeapon { get; set; }
 
     private AnimatedSprite2D _anim = null!;
-    private CollisionShape2D? _collisionShape;
+    private Vector2 _localBodyCenter;
     private double _flashTime;
 
     public PawnState Simulation { get; private set; } = new();
@@ -50,12 +50,12 @@ public partial class Pawn : CharacterBody2D, IDamageable
     public bool IsAttacking => Simulation.IsAttacking;
     public bool CanAttack => Simulation.CanAttack;
     public PawnController? Controller { get; private set; }
-    public Vector2 BodyCenter => _collisionShape?.GlobalPosition ?? GlobalPosition + Vector2.Up * MeleeOriginHeight;
+    public Vector2 BodyCenter => ToGlobal(_localBodyCenter);
 
     public override void _Ready()
     {
         _anim = GetNode<AnimatedSprite2D>("AnimatedSprite2D");
-        _collisionShape = GetNodeOrNull<CollisionShape2D>("CollisionShape2D");
+        _localBodyCenter = ResolveLocalBodyCenter();
         AddToGroup(GroupName);
 
         uint factionLayer = PhysicsLayers.ForFaction(Faction);
@@ -111,7 +111,7 @@ public partial class Pawn : CharacterBody2D, IDamageable
         }
         else if (step.TriggeredEffect is ProjectileShotEffect shot)
         {
-            SpawnProjectile(shot);
+            SpawnProjectile(shot, step.AimDirection);
         }
 
         if (step.AttackStarted || _anim.Animation != step.AnimationName)
@@ -213,7 +213,32 @@ public partial class Pawn : CharacterBody2D, IDamageable
         }
     }
 
-    private void SpawnProjectile(ProjectileShotEffect shot)
+    private Vector2 ResolveLocalBodyCenter()
+    {
+        if (GetNodeOrNull<CollisionShape2D>("CollisionShape2D") is { } shape)
+        {
+            return shape.Position;
+        }
+
+        if (GetNodeOrNull<CollisionPolygon2D>("CollisionPolygon2D") is { Polygon.Length: > 0 } polygon)
+        {
+            Vector2 first = polygon.Transform * polygon.Polygon[0];
+            Vector2 min = first;
+            Vector2 max = first;
+            for (int i = 1; i < polygon.Polygon.Length; i++)
+            {
+                Vector2 vertex = polygon.Transform * polygon.Polygon[i];
+                min = new Vector2(Mathf.Min(min.X, vertex.X), Mathf.Min(min.Y, vertex.Y));
+                max = new Vector2(Mathf.Max(max.X, vertex.X), Mathf.Max(max.Y, vertex.Y));
+            }
+
+            return (min + max) * 0.5f;
+        }
+
+        return Vector2.Up * MeleeOriginHeight;
+    }
+
+    private void SpawnProjectile(ProjectileShotEffect shot, System.Numerics.Vector2? aimDirection)
     {
         PackedScene? scene = EquippedProfile?.ProjectileScene;
         if (scene is null)
@@ -223,8 +248,19 @@ public partial class Pawn : CharacterBody2D, IDamageable
 
         var projectile = scene.Instantiate<Projectile>();
         uint targetMask = PhysicsLayers.HostileMaskFor(Faction);
+        Vector2 cardinalMuzzle = ToGlobal(EquippedProfile!.GetMuzzleOffset(Facing));
+
+        if (aimDirection is { } aim && aim != System.Numerics.Vector2.Zero)
+        {
+            float muzzleRadius = (cardinalMuzzle - BodyCenter).Length();
+            projectile.Launch(aim, Facing, shot.Projectile, targetMask, this);
+            AddSibling(projectile);
+            projectile.GlobalPosition = BodyCenter + new Vector2(aim.X, aim.Y) * muzzleRadius;
+            return;
+        }
+
         projectile.Launch(Facing, shot.Projectile, targetMask, this);
         AddSibling(projectile);
-        projectile.GlobalPosition = ToGlobal(EquippedProfile!.GetMuzzleOffset(Facing));
+        projectile.GlobalPosition = cardinalMuzzle;
     }
 }

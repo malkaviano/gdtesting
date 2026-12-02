@@ -24,6 +24,7 @@ public sealed class BrownBearSceneSpec
 
         var world = runner.Scene();
         world.GetNodeOrNull("Wolf")?.Free();
+        world.GetNodeOrNull("Spider")?.Free();
         var bear = world.GetNode<Pawn>("BrownBear");
         var player = world.GetNode<Pawn>("Player");
         var controller = (PlayerController)player.Controller!;
@@ -59,6 +60,7 @@ public sealed class BrownBearSceneSpec
 
         var world = runner.Scene();
         world.GetNodeOrNull("Wolf")?.Free();
+        world.GetNodeOrNull("Spider")?.Free();
         var player = world.GetNode<Pawn>("Player");
         var bear = world.GetNode<Pawn>("BrownBear");
         bear.Position = player.Position + Vector2.Right * 28;
@@ -89,6 +91,7 @@ public sealed class BrownBearSceneSpec
 
         var world = runner.Scene();
         world.GetNodeOrNull("Wolf")?.Free();
+        world.GetNodeOrNull("Spider")?.Free();
         var player = world.GetNode<Pawn>("Player");
         var bear = world.GetNode<Pawn>("BrownBear");
         bear.Position = player.Position + new Vector2(spawnOffsetX, spawnOffsetY);
@@ -117,6 +120,7 @@ public sealed class BrownBearSceneSpec
 
             var world = runner.Scene();
             world.GetNodeOrNull("Wolf")?.Free();
+            world.GetNodeOrNull("Spider")?.Free();
             var player = world.GetNode<Pawn>("Player");
             var bear = world.GetNode<Pawn>("BrownBear");
             var controller = (PlayerController)player.Controller!;

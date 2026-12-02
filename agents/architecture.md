@@ -9,7 +9,7 @@ Overview of the C# (`net10.0`) and Godot `4.7.2` Mono project structure, boundar
    - Uses `System.Numerics.Vector2` and deterministic domain types:
      - Core enums & helpers: `FacingDirection`, `Faction`.
      - Combat (`Combat/`): `HealthState`, `AttackInput`, `AttackMotion`, `AttackMove`, `AttackEffect` (`MeleeStrikeEffect`, `ProjectileShotEffect`), `ProjectileSpec`, `ProjectileFlight`.
-     - Weapons (`Weapons/`): `WeaponKind`, abstract `Weapon`, concrete subclasses (`UnarmedWeapon`, `LongswordWeapon`, `GreatswordWeapon`, `CrossbowWeapon`, `BearClawsWeapon`, `WolfBiteWeapon`), and `WeaponCatalog`.
+     - Weapons (`Weapons/`): `WeaponKind`, abstract `Weapon`, concrete subclasses (`UnarmedWeapon`, `LongswordWeapon`, `GreatswordWeapon`, `CrossbowWeapon`, `BearClawsWeapon`, `WolfBiteWeapon`, `SpiderVenomWeapon`), and `WeaponCatalog`.
      - Pawns (`Pawns/`): `PawnState`, `PawnIntent`, `PawnStep` with simulation-owned attack clocks (in seconds).
      - AI (`AI/`): `ChaseAndStrikeBrain`.
    - Excluded from Godot resource scanning via `simulation/.gdignore` and excluded from `GdTesting.csproj` compilation.
@@ -18,7 +18,7 @@ Overview of the C# (`net10.0`) and Godot `4.7.2` Mono project structure, boundar
    - Thin `Godot.Node` adapters compiled inside `GdTesting.csproj` (referencing `GdTesting.Simulation`):
      - Combat contracts (`scenes/combat/`): `PhysicsLayers`, `HitInfo`, `IDamageable`, and `SurfaceTrace` (forward trace + traceback for surface-to-surface gap measurement and front-surface melee origins).
      - Weapon resources (`scenes/weapons/` + `assets/weapons/*.tres`): `WeaponProfile` (`[GlobalClass] Resource`) binding each `WeaponKind` to its `SpriteFrames`, optional `ProjectileScene`, and directional muzzle offsets.
-     - Pawns & Controllers (`scenes/pawns/`, `scenes/player/`, `scenes/enemies/`): `Pawn` (`CharacterBody2D, IDamageable`) executes movement, animation, melee overlaps, projectile spawning, damage, and knockback; child `PawnController` nodes (`PlayerController`, `ChaseAndStrikeController`) supply `PawnIntent` and loadouts.
+     - Pawns & Controllers (`scenes/pawns/`, `scenes/player/`, `scenes/enemies/`): `Pawn` (`CharacterBody2D, IDamageable`) executes movement, animation, melee overlaps, projectile spawning (cardinal or aimed), damage, and knockback while resolving `BodyCenter` from either `CollisionShape2D` or `CollisionPolygon2D`; child `PawnController` nodes (`PlayerController`, `ChaseAndStrikeController`) supply `PawnIntent` and loadouts.
      - Projectiles (`scenes/projectiles/`): `Projectile` (`AnimatedSprite2D`) driven by `ProjectileFlight` and `IDamageable`.
 
 3. **Assets (`assets/sprites/`, `assets/weapons/`)**
@@ -39,7 +39,8 @@ Overview of the C# (`net10.0`) and Godot `4.7.2` Mono project structure, boundar
 - **Renderer & features:** `4.7`, `C#`, `Forward Plus`
 - **Player pawn (`scenes/player/player.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Player`, `y_sort_enabled = true`, `texture_filter = 1`, `motion_mode = 1`), `AnimatedSprite2D` offset `(0, -14)`, `CapsuleShape2D` (radius 8 px, height 26 px, centered at `(0, -12)`), and child `PlayerController`.
 - **Brown bear pawn (`scenes/enemies/brown_bear.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Enemy`, `motion_mode = 1`), `AnimatedSprite2D` offset `(0, -17)`, `CapsuleShape2D` (radius 17 px, height 48 px, rotated 90° at `(-3, -16)`), and child `ChaseAndStrikeController`.
-- **Wolf pawn (`scenes/enemies/wolf.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Enemy`, `MoveSpeed = 52.0`, `MaxHealth = 2`, `motion_mode = 1`), `AnimatedSprite2D` offset `(0, -13)`, `CapsuleShape2D` (radius 10 px, height 28 px, rotated 90° at `(0, -10)`), and child `ChaseAndStrikeController` (`EngagementRange = 18.0`).
+- **Wolf pawn (`scenes/enemies/wolf.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Enemy`, `MoveSpeed = 52.0`, `MaxHealth = 2`, `motion_mode = 1`), `AnimatedSprite2D` offset `(0, -13)`, `CollisionPolygon2D` body collider, and child `ChaseAndStrikeController` (`EngagementRange = 18.0`).
+- **Spider pawn (`scenes/enemies/spider.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Enemy`, `MoveSpeed = 42.0`, `MaxHealth = 2`, `motion_mode = 1`), top-down `AnimatedSprite2D` offset `(0, -10)`, `CircleShape2D` (`radius = 10.0` at `(0, -10)`), and child `ChaseAndStrikeController` (`EngagementRange = 90.0`).
 
 ## Ignore Boundaries
 

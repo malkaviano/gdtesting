@@ -36,11 +36,12 @@ public sealed class ChaseAndStrikeBrain
         ArgumentOutOfRangeException.ThrowIfNegative(distance);
 
         FacingDirection facing = FacingDirectionExtensions.FromVector(toTarget);
+        Vector2 aim = Vector2.Normalize(toTarget);
         if (distance > EngagementRange)
         {
-            return new PawnIntent(Vector2.Normalize(toTarget), null, facing);
+            return new PawnIntent(aim, null, facing);
         }
 
-        return new PawnIntent(Vector2.Zero, AttackInput.Primary, facing);
+        return new PawnIntent(Vector2.Zero, AttackInput.Primary, facing, aim);
     }
 }

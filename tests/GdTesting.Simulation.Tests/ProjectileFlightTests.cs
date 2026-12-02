@@ -24,4 +24,17 @@ public sealed class ProjectileFlightTests
         Assert.True(flight.HasExpired);
         Assert.Equal(Vector2.Zero, flight.Advance(1.0));
     }
+
+    [Fact]
+    public void ArbitraryDirectionNormalizesVelocityAndResolvesFacing()
+    {
+        var flight = new ProjectileFlight(new Vector2(3.0f, -4.0f), SpiderVenomWeapon.VenomSpec);
+
+        Assert.Equal(FacingDirection.Up, flight.Facing);
+        Assert.Equal(new Vector2(0.6f, -0.8f), flight.Direction);
+
+        Vector2 step = flight.Advance(1.0);
+        Assert.Equal(81.0f, step.X, precision: 3);
+        Assert.Equal(-108.0f, step.Y, precision: 3);
+    }
 }
