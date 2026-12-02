@@ -23,7 +23,7 @@ Godot 4 pixel-art spritesheet conventions, `SpriteFrames` animation layout, and 
 | --- | --- | --- | --- | --- |
 | `idle_{dir}` | 1 | `5.0` | `true` | `{dir}` in `down`, `left`, `right`, `up` |
 | `walk_{dir}` | 4 | `8.0` | `true` | Walk cycle across 4 columns |
-| `attack_{dir}` | 5 or 6 | `12.0` | `false` | `5` frames for 1H longsword & crossbow; `6` frames for 2H greatsword |
+| `attack_{dir}` | 3, 5, or 6 | `10.0` or `12.0` | `false` | `5` frames for 1H longsword & crossbow; `6` frames for 2H greatsword; `3` poses (`4 → 5 → 0`) @ `10.0` fps (`1.10 s`) for brown bear |
 | `thrust_{dir}` | 5 | `20.0` | `false` | 1H longsword chamber, push-off, held extension, retraction, and guard |
 | `whirlwind_{dir}` | 10 | `24.0` | `false` | 2H greatsword brace, eight rotation steps, then recovery |
 | `backstep_shot_{dir}` | 6 | `20.0` | `false` | Crossbow crouch, backstep, plant, fire, recoil, and reload |
@@ -38,4 +38,5 @@ Godot 4 pixel-art spritesheet conventions, `SpriteFrames` animation layout, and 
   - `tools/moveset_1h_sword.py` → `assets/sprites/character_1h_longsword_64x64.png` (`832×256`, `13×4`) + `assets/sprites/character_1h_longsword_frames.tres`
   - `tools/moveset_2h_sword.py` → `assets/sprites/character_2h_greatsword_64x64.png` (`1216×256`, `19×4`) + `assets/sprites/character_2h_greatsword_frames.tres`
   - `tools/moveset_xbow.py` → `assets/sprites/character_xbow_64x64.png` (`768×256`, `12×4`) + `assets/sprites/character_xbow_frames.tres`, plus `assets/sprites/bolt_xbow_16x16.png` (`64×16`) + `assets/sprites/bolt_xbow_frames.tres`
+  - `tools/generate_bear.py` → `assets/sprites/brown_bear_64x64.png` (`384×256`, `6×4`) + `assets/sprites/brown_bear_frames.tres` (`walk_{dir}` @ `7.0` fps)
 - **Clean root rule:** Never write diagnostic zoom previews or temporary test PNGs into the Godot project root.

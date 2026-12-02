@@ -103,9 +103,72 @@ def bear_frame(view, pose):
     return image
 
 
+DIRECTIONS = ("down", "left", "right", "up")
+
+
+def write_sprite_frames_tres(path: Path) -> None:
+    """Write Godot 4 SpriteFrames resource matching brown_bear_64x64.png."""
+    lines = [
+        '[gd_resource type="SpriteFrames" format=3]',
+        "",
+        '[ext_resource type="Texture2D" path="res://assets/sprites/brown_bear_64x64.png" id="1_atlas"]',
+        "",
+    ]
+    for row, direction in enumerate(DIRECTIONS):
+        for col in range(6):
+            lines.extend([
+                f'[sub_resource type="AtlasTexture" id="AtlasTexture_{direction}_{col}"]',
+                'atlas = ExtResource("1_atlas")',
+                f"region = Rect2({col * 64}, {row * 64}, 64, 64)",
+                "",
+            ])
+
+    animations = []
+    for direction in DIRECTIONS:
+        animations.append(
+            "{\n"
+            f'"frames": [{{\n"duration": 1.0,\n"texture": SubResource("AtlasTexture_{direction}_0")\n}}],\n'
+            '"loop": 1,\n'
+            f'"name": &"idle_{direction}",\n'
+            '"speed": 5.0\n'
+            "}"
+        )
+        walk_frames = ", ".join(
+            f'{{\n"duration": 1.0,\n"texture": SubResource("AtlasTexture_{direction}_{col}")\n}}'
+            for col in range(4)
+        )
+        animations.append(
+            "{\n"
+            f'"frames": [{walk_frames}],\n'
+            '"loop": 1,\n'
+            f'"name": &"walk_{direction}",\n'
+            '"speed": 7.0\n'
+            "}"
+        )
+        attack_specs = ((4, 4.0), (5, 1.7), (0, 5.3))
+        attack_frames = ", ".join(
+            f'{{\n"duration": {dur},\n"texture": SubResource("AtlasTexture_{direction}_{col}")\n}}'
+            for col, dur in attack_specs
+        )
+        animations.append(
+            "{\n"
+            f'"frames": [{attack_frames}],\n'
+            '"loop": 0,\n'
+            f'"name": &"attack_{direction}",\n'
+            '"speed": 10.0\n'
+            "}"
+        )
+
+    lines.append("[resource]")
+    lines.append(f"animations = [{', '.join(animations)}]")
+    lines.append("")
+    path.write_text("\n".join(lines), encoding="utf-8")
+
+
 if __name__ == "__main__":
     atlas = Image.new("RGBA", (6*64, 4*64))
-    for row, view in enumerate(("down", "left", "right", "up")):
+    for row, view in enumerate(DIRECTIONS):
         for pose in range(6):
             atlas.paste(bear_frame(view, pose), (pose*64, row*64))
     atlas.save(ROOT / "assets/sprites/brown_bear_64x64.png")
+    write_sprite_frames_tres(ROOT / "assets/sprites/brown_bear_frames.tres")

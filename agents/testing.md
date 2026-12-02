@@ -7,21 +7,21 @@ Testing architecture, commands, and conventions for C# gameplay code and Godot 4
 1. **Pure Simulation (`simulation/GdTesting.Simulation/` → `tests/GdTesting.Simulation.Tests/`, xUnit)**
    - Targets pure `.NET` (`net10.0`) with **zero** `GodotSharp` or Godot engine dependencies (use `System.Numerics.Vector2`, pure C# types).
    - Both `simulation/` and `tests/` contain `.gdignore` so Godot skips them during resource scanning.
-   - Put all deterministic gameplay rules here: movement math, facing resolution, stances, attack state machines, projectiles, damage, timers, and cooldowns.
+   - Put all deterministic gameplay rules here: movement math, facing resolution, weapon movesets (`Weapon` subclasses), attack clocks in seconds (`PawnState`), projectiles (`ProjectileFlight`), health (`HealthState`), and AI policies (`ChaseAndStrikeBrain`).
 
 2. **Scene Integration Specs (`specs/`, GdUnit4 in `GdTesting.csproj`)**
    - Runs inside a real headless Godot runtime via `gdUnit4.api`, `gdUnit4.test.adapter`, and `ISceneRunner.Load(...)`.
-   - Use for Godot wiring only: node hierarchy, `[Export]` resource assignments (`SpriteFrames`), pivot offsets, input handling, and `AnimatedSprite2D` playback.
+   - Use for Godot wiring only: `Pawn` + `PawnController` composition, `WeaponProfile` resource exports, physics layers (`PhysicsLayers`), `IDamageable` / `Projectile` collision wiring, pivot offsets, input handling, and `AnimatedSprite2D` playback.
 
 ## Solution & Folder Layout
 
 ```text
 GdTesting.sln
 GdTesting.csproj                   # Godot.NET.Sdk/4.7.2 (scenes/ + specs/ in Debug)
-.runsettings                       # Sets GODOT_BIN for gdUnit4.test.adapter
+.runsettings                       # Sets GODOT_BIN and --headless for gdUnit4.test.adapter
 simulation/
   .gdignore
-  GdTesting.Simulation/            # Pure .NET 10 library (no Godot deps)
+  GdTesting.Simulation/            # Pure .NET 10 library (Combat/, Weapons/, Pawns/, AI/)
 tests/
   .gdignore
   GdTesting.Simulation.Tests/      # xUnit unit tests referencing GdTesting.Simulation

@@ -1,11 +1,12 @@
-[gd_scene format=3 uid="uid://bnge2xecih4a7"]
+[gd_scene load_steps=9 format=3 uid="uid://bnge2xecih4a7"]
 
-[ext_resource type="Script" uid="uid://b8dodnsoi846a" path="res://scenes/player/Player.cs" id="1_script"]
-[ext_resource type="SpriteFrames" path="res://assets/sprites/character_sprite_frames.tres" id="2_frames"]
-[ext_resource type="SpriteFrames" path="res://assets/sprites/character_1h_longsword_frames.tres" id="3_sword_frames"]
-[ext_resource type="SpriteFrames" path="res://assets/sprites/character_xbow_frames.tres" id="4_xbow_frames"]
-[ext_resource type="SpriteFrames" path="res://assets/sprites/character_2h_greatsword_frames.tres" id="5_sword_2h_frames"]
-[ext_resource type="PackedScene" path="res://scenes/projectiles/crossbow_bolt.tscn" id="6_bolt"]
+[ext_resource type="Script" path="res://scenes/pawns/Pawn.cs" id="1_pawn"]
+[ext_resource type="Script" path="res://scenes/player/PlayerController.cs" id="2_controller"]
+[ext_resource type="Resource" path="res://assets/weapons/unarmed.tres" id="3_unarmed"]
+[ext_resource type="Resource" path="res://assets/weapons/longsword_1h.tres" id="4_longsword"]
+[ext_resource type="Resource" path="res://assets/weapons/crossbow.tres" id="5_crossbow"]
+[ext_resource type="Resource" path="res://assets/weapons/greatsword_2h.tres" id="6_greatsword"]
+[ext_resource type="SpriteFrames" path="res://assets/sprites/character_2h_greatsword_frames.tres" id="7_greatsword_frames"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_wdfsr"]
 radius = 8.0
@@ -14,17 +15,18 @@ height = 26.0
 [node name="Player" type="CharacterBody2D" unique_id=1075012638]
 y_sort_enabled = true
 texture_filter = 1
-motion_mode = 1
+collision_layer = 1
 collision_mask = 3
-script = ExtResource("1_script")
-UnarmedFrames = ExtResource("2_frames")
-Sword1HFrames = ExtResource("3_sword_frames")
-XbowFrames = ExtResource("4_xbow_frames")
-Sword2HFrames = ExtResource("5_sword_2h_frames")
-BoltScene = ExtResource("6_bolt")
+motion_mode = 1
+script = ExtResource("1_pawn")
+Faction = 0
+MoveSpeed = 90.0
+MaxHealth = 5
+InitialFacing = 0
+InitialWeapon = ExtResource("6_greatsword")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=499818717]
-sprite_frames = ExtResource("5_sword_2h_frames")
+sprite_frames = ExtResource("7_greatsword_frames")
 animation = &"idle_down"
 autoplay = "idle_down"
 offset = Vector2(0, -14)
@@ -32,3 +34,8 @@ offset = Vector2(0, -14)
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1443072342]
 position = Vector2(0, -12)
 shape = SubResource("CapsuleShape2D_wdfsr")
+
+[node name="Controller" type="Node" parent="."]
+script = ExtResource("2_controller")
+Loadout = [ExtResource("3_unarmed"), ExtResource("4_longsword"), ExtResource("5_crossbow"), ExtResource("6_greatsword")]
+InitialSlot = 3

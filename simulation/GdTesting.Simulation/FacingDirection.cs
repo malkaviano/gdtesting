@@ -7,10 +7,10 @@ namespace GdTesting.Simulation;
 /// </summary>
 public enum FacingDirection
 {
-    Down,
-    Left,
-    Right,
-    Up,
+    Down = 0,
+    Left = 1,
+    Right = 2,
+    Up = 3,
 }
 
 /// <summary>
@@ -18,6 +18,22 @@ public enum FacingDirection
 /// </summary>
 public static class FacingDirectionExtensions
 {
+    /// <summary>
+    /// Resolves the dominant cardinal facing direction from a 2D vector.
+    /// </summary>
+    public static FacingDirection FromVector(Vector2 direction)
+    {
+        if (MathF.Abs(direction.X) > MathF.Abs(direction.Y))
+        {
+            return direction.X > 0.0f ? FacingDirection.Right : FacingDirection.Left;
+        }
+
+        return direction.Y < 0.0f ? FacingDirection.Up : FacingDirection.Down;
+    }
+
+    /// <summary>
+    /// Returns the unit vector pointing in the facing direction.
+    /// </summary>
     public static Vector2 ToUnitVector(this FacingDirection facing) => facing switch
     {
         FacingDirection.Left => -Vector2.UnitX,

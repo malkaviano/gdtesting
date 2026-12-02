@@ -1,26 +1,36 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=6 format=3]
 
-[ext_resource type="Script" path="res://scenes/enemies/BrownBear.cs" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/sprites/brown_bear_64x64.png" id="2_atlas"]
+[ext_resource type="Script" path="res://scenes/pawns/Pawn.cs" id="1_pawn"]
+[ext_resource type="Script" path="res://scenes/enemies/ChaseAndStrikeController.cs" id="2_controller"]
+[ext_resource type="Resource" path="res://assets/weapons/bear_claws.tres" id="3_bear_claws"]
+[ext_resource type="SpriteFrames" path="res://assets/sprites/brown_bear_frames.tres" id="4_bear_frames"]
 
 [sub_resource type="CapsuleShape2D" id="BearBody"]
 radius = 14.0
 height = 34.0
 
 [node name="BrownBear" type="CharacterBody2D"]
-motion_mode = 1
+texture_filter = 1
 collision_layer = 2
 collision_mask = 1
-script = ExtResource("1_script")
-texture_filter = 1
+motion_mode = 1
+script = ExtResource("1_pawn")
+Faction = 1
+MoveSpeed = 30.0
+MaxHealth = 3
+InitialFacing = 1
+InitialWeapon = ExtResource("3_bear_claws")
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
-texture = ExtResource("2_atlas")
-hframes = 6
-vframes = 4
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+sprite_frames = ExtResource("4_bear_frames")
+animation = &"idle_left"
+autoplay = "idle_left"
 offset = Vector2(0, -17)
-frame = 6
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, -16)
 shape = SubResource("BearBody")
+
+[node name="Controller" type="Node" parent="."]
+script = ExtResource("2_controller")
+EngagementRange = 34.0

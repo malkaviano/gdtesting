@@ -1,27 +1,26 @@
 # Weapons & Combat Design
 
-Current weapon stances, player controls, animation timings, and agreed combat design direction.
+Current weapon archetypes, pawn controls, simulation-driven attack timings, and combat rules.
 
-## Implemented Stances (`WeaponStance`)
+## Implemented Weapons (`Weapon` & `WeaponProfile`)
 
-Managed in pure simulation by [PlayerControllerState.cs](../simulation/GdTesting.Simulation/PlayerControllerState.cs) and wired to `SpriteFrames` in [Player.cs](../scenes/player/Player.cs):
+Weapons are defined as concrete subclasses of [Weapon.cs](../simulation/GdTesting.Simulation/Weapons/Weapon.cs) in `GdTesting.Simulation`, executed by [PawnState.cs](../simulation/GdTesting.Simulation/Pawns/PawnState.cs), and paired with assets via [WeaponProfile.cs](../scenes/weapons/WeaponProfile.cs) resources in `assets/weapons/`:
 
-| Key | Stance | Resource | Attack Frames | Notes |
+| Key | Weapon | Profile Resource | Primary / Secondary Timing | Notes |
 | --- | --- | --- | --- | --- |
-| `1` | `Unarmed` | `res://assets/sprites/character_sprite_frames.tres` | — | `HasWeapon = false`; attack input ignored |
-| `2` | `Longsword1H` | `res://assets/sprites/character_1h_longsword_frames.tres` | 5 @ `12.0` fps | One-handed longsword slash |
-| `3` | `Crossbow` | `res://assets/sprites/character_xbow_frames.tres` | 5 @ `12.0` fps | Aim, fire/snap, recoil vibration, settle, re-cock |
-| `4` | `Greatsword2H` *(default)* | `res://assets/sprites/character_2h_greatsword_frames.tres` | 6 @ `12.0` fps | Two-handed grip; `+20%`–`40%` reach target vs 1H |
+| `1` | `UnarmedWeapon` | [unarmed.tres](../assets/weapons/unarmed.tres) | — | `CanAttack = false`; attack input ignored |
+| `2` | `LongswordWeapon` | [longsword_1h.tres](../assets/weapons/longsword_1h.tres) | `0.367 s` slash (`0.092 s` hit) / `0.300 s` thrust (`0.100 s` hit) | Quick slash + 8 px lunging thrust |
+| `3` | `CrossbowWeapon` | [crossbow.tres](../assets/weapons/crossbow.tres) | `0.383 s` shot (`0.092 s` fire) / `0.475 s` backstep (`0.250 s` fire) | Fires `ProjectileSpec(180 px/s, 3 s, 1 dmg)` |
+| `4` | `GreatswordWeapon` *(player default)* | [greatsword_2h.tres](../assets/weapons/greatsword_2h.tres) | `0.533 s` sweep (`0.208 s` hit) / `0.458 s` whirlwind (`0.192 s` hit) | Wide reach + 360° spin |
+| — | `BearClawsWeapon` *(bear default)* | [bear_claws.tres](../assets/weapons/bear_claws.tres) | `1.100 s` swipe (`0.400 s` hit) | Deals `1` damage + `12 px` knockback |
 
-## Input & Attack Behavior
+## Pawn & Controller Architecture
 
-- **Movement:** `ui_left` / `ui_right` / `ui_up` / `ui_down` with WASD fallback (`DefaultMoveSpeed = 90.0f`), normalized diagonals, cardinal facing lock.
-- **Primary attack.** `Space`, `J`, or Left Mouse Button when `HasWeapon && !IsAttacking`.
-- **Secondary attack.** Right-click with the 2H greatsword equipped to play `whirlwind_{facing}`, a 360-degree spin. With the 1H longsword, right-click plays `thrust_{facing}`: a 0.30 s thrust with an 8 px forward step in open space.
-- **Crossbow backstep shot.** Right-click to crouch, dash up to 24 px backward, then fire one bolt along the original facing from the landing position. The crouch is visual.
-- **Movement lock.** While `IsAttacking == true`, movement input is ignored and facing stays locked until `AnimatedSprite2D.AnimationFinished` completes the active attack animation and returns to `idle_{facing}`. Switching stances (`1`–`4`) cancels any ongoing attack.
-- **Crossbow shot.** The second primary attack frame releases one bolt in the locked facing direction. It travels at 180 px/s for 3 s, independently of the player. The player uses a capsule collider. A bolt disappears on contact with the bear or when its lifetime expires.
+- **Generic combatant ([Pawn.cs](../scenes/pawns/Pawn.cs)):** Owns `Faction`, `MoveSpeed`, `MaxHealth`, `AnimatedSprite2D` playback, weapon switching, melee overlap queries (`MeleeStrikeEffect`), projectile spawning (`ProjectileShotEffect`), and `IDamageable.ReceiveHit` (damage, knockback, hit flash, and `QueueFree()` at `0` HP).
+- **Player input & loadout ([PlayerController.cs](../scenes/player/PlayerController.cs)):** Child controller on [player.tscn](../scenes/player/player.tscn) (`MaxHealth = 5`, `DefaultMoveSpeed = 90.0f`). Reads `ui_left`/`ui_right`/`ui_up`/`ui_down` (with WASD fallback), `1`–`4` loadout slots, Primary (`Space`, `J`, Left Mouse Button), and Secondary (Right Mouse Button).
+- **Simulation-driven attack clock:** Attack durations, root-motion curves (`AttackMotion`), and single-shot effect triggers (`TriggerTimeSeconds`) advance deterministically inside `PawnState.Step(...)`. Switching weapons cancels any active attack before its effect triggers.
+- **Projectiles ([Projectile.cs](../scenes/projectiles/Projectile.cs)):** Driven by [ProjectileFlight.cs](../simulation/GdTesting.Simulation/Combat/ProjectileFlight.cs) and [bolt_xbow_frames.tres](../assets/sprites/bolt_xbow_frames.tres). Raycasts against the hostile faction mask (`PhysicsLayers`) and delivers `HitInfo` to any `IDamageable` target.
 
-## Brown Bear
+## Brown Bear (`ChaseAndStrikeController`)
 
-The demo starts with one brown bear. It follows the player at 30 px/s and raises a paw for 0.40 s before swiping. A player still in reach in front of it is pushed back 12 px. Its 34 px tall body capsule covers the crossbow firing lane. Each sword contact or bolt removes one of its three hit points. Each melee attack checks once when the blade reaches its active pose.
+The demo starts with one brown bear (`Faction = Enemy`, `MaxHealth = 3`, `MoveSpeed = 30.0f`, `BearClawsWeapon`) driven by [ChaseAndStrikeController.cs](../scenes/enemies/ChaseAndStrikeController.cs) and [ChaseAndStrikeBrain.cs](../simulation/GdTesting.Simulation/AI/ChaseAndStrikeBrain.cs). It automatically locates the nearest alive hostile `Pawn`, approaches until within `34 px`, and triggers `BearClawsWeapon` (`1` damage + `12 px` knockback at `0.40 s`).

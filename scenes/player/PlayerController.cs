@@ -1,0 +1,115 @@
+using Godot;
+using GdTesting.Scenes.Pawns;
+using GdTesting.Scenes.Weapons;
+using GdTesting.Simulation.Combat;
+using GdTesting.Simulation.Pawns;
+
+namespace GdTesting.Scenes.Player;
+
+/// <summary>
+/// Human input and weapon-loadout controller driving the player <see cref="Pawn"/>.
+/// </summary>
+public partial class PlayerController : PawnController
+{
+    [Export]
+    public WeaponProfile[] Loadout { get; set; } = [];
+
+    [Export]
+    public int InitialSlot { get; set; } = 3;
+
+    public int ActiveSlot { get; private set; } = -1;
+
+    public override void Attach(Pawn pawn)
+    {
+        base.Attach(pawn);
+        if (Loadout.Length > 0)
+        {
+            SelectSlot(InitialSlot);
+        }
+    }
+
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (ControlledPawn is null || !ControlledPawn.IsAlive)
+        {
+            return;
+        }
+
+        if (@event is InputEventKey { Pressed: true, Echo: false } keyEvent)
+        {
+            switch (keyEvent.Keycode)
+            {
+                case Key.Key1:
+                    SelectSlot(0);
+                    break;
+                case Key.Key2:
+                    SelectSlot(1);
+                    break;
+                case Key.Key3:
+                    SelectSlot(2);
+                    break;
+                case Key.Key4:
+                    SelectSlot(3);
+                    break;
+                case Key.Space:
+                case Key.J:
+                    ControlledPawn.TryTriggerAttack(AttackInput.Primary);
+                    break;
+            }
+        }
+        else if (@event is InputEventMouseButton { Pressed: true } mouseEvent)
+        {
+            switch (mouseEvent.ButtonIndex)
+            {
+                case MouseButton.Left:
+                    ControlledPawn.TryTriggerAttack(AttackInput.Primary);
+                    break;
+                case MouseButton.Right:
+                    ControlledPawn.TryTriggerAttack(AttackInput.Secondary);
+                    break;
+            }
+        }
+    }
+
+    public override PawnIntent ReadIntent(Pawn pawn, double delta)
+    {
+        Vector2 dir = ReadMovementInput();
+        return new PawnIntent(new System.Numerics.Vector2(dir.X, dir.Y));
+    }
+
+    /// <summary>
+    /// Equips the weapon profile stored at <paramref name="slotIndex"/> in <see cref="Loadout"/>.
+    /// </summary>
+    public bool SelectSlot(int slotIndex)
+    {
+        if (ControlledPawn is null || slotIndex < 0 || slotIndex >= Loadout.Length)
+        {
+            return false;
+        }
+
+        WeaponProfile? profile = Loadout[slotIndex];
+        if (profile is null)
+        {
+            return false;
+        }
+
+        ActiveSlot = slotIndex;
+        ControlledPawn.EquipWeapon(profile);
+        return true;
+    }
+
+    private static Vector2 ReadMovementInput()
+    {
+        Vector2 dir = Input.GetVector("ui_left", "ui_right", "ui_up", "ui_down");
+        if (dir != Vector2.Zero)
+        {
+            return dir;
+        }
+
+        // Fallback to WASD without requiring custom InputMap entries.
+        float x = (Input.IsKeyPressed(Key.D) ? 1.0f : 0.0f) - (Input.IsKeyPressed(Key.A) ? 1.0f : 0.0f);
+        float y = (Input.IsKeyPressed(Key.S) ? 1.0f : 0.0f) - (Input.IsKeyPressed(Key.W) ? 1.0f : 0.0f);
+        var wasd = new Vector2(x, y);
+        return wasd == Vector2.Zero ? Vector2.Zero : wasd.Normalized();
+    }
+}

@@ -1,10 +1,11 @@
 [gd_scene load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://scenes/projectiles/CrossbowBolt.cs" id="1_script"]
+[ext_resource type="Script" path="res://scenes/projectiles/Projectile.cs" id="1_script"]
 [ext_resource type="SpriteFrames" path="res://assets/sprites/bolt_xbow_frames.tres" id="2_frames"]
 
 [node name="CrossbowBolt" type="AnimatedSprite2D"]
-script = ExtResource("1_script")
 texture_filter = 1
 sprite_frames = ExtResource("2_frames")
 animation = &"bolt_down"
+script = ExtResource("1_script")
+AnimationPrefix = "bolt"

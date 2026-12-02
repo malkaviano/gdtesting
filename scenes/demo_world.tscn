@@ -1,7 +1,6 @@
 [gd_scene load_steps=3 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_player"]
-
 [ext_resource type="PackedScene" path="res://scenes/enemies/brown_bear.tscn" id="2_bear"]
 
 [node name="DemoWorld" type="Node2D"]
@@ -10,6 +9,5 @@ y_sort_enabled = true
 [node name="Player" parent="." instance=ExtResource("1_player")]
 position = Vector2(160, 96)
 
-[node name="BrownBear" parent="." node_paths=PackedStringArray("Target") instance=ExtResource("2_bear")]
+[node name="BrownBear" parent="." instance=ExtResource("2_bear")]
 position = Vector2(270, 96)
-Target = NodePath("../Player")

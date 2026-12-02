@@ -1,0 +1,65 @@
+using Godot;
+using GdTesting.Scenes.Combat;
+using GdTesting.Simulation;
+using GdTesting.Simulation.Combat;
+
+namespace GdTesting.Scenes.Projectiles;
+
+/// <summary>
+/// Faction-agnostic projectile adapter driven by <see cref="ProjectileFlight"/> and <see cref="IDamageable"/>.
+/// </summary>
+public partial class Projectile : AnimatedSprite2D
+{
+    [Export]
+    public string AnimationPrefix { get; set; } = "bolt";
+
+    private ProjectileFlight? _flight;
+    private uint _targetMask;
+    private Node? _source;
+
+    /// <summary>
+    /// Launches the projectile along <paramref name="facing"/> against <paramref name="targetMask"/>.
+    /// </summary>
+    public void Launch(FacingDirection facing, ProjectileSpec spec, uint targetMask, Node? source = null)
+    {
+        _flight = new ProjectileFlight(facing, spec);
+        _targetMask = targetMask;
+        _source = source;
+        Play($"{AnimationPrefix}_{facing.ToAnimationSuffix()}");
+    }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        if (_flight is null)
+        {
+            return;
+        }
+
+        System.Numerics.Vector2 travel = _flight.Advance(delta);
+        Vector2 end = GlobalPosition + new Vector2(travel.X, travel.Y);
+
+        using var ray = PhysicsRayQueryParameters2D.Create(GlobalPosition, end, _targetMask);
+        ray.HitFromInside = true;
+        if (_source is CollisionObject2D sourceBody)
+        {
+            ray.Exclude = [sourceBody.GetRid()];
+        }
+
+        var hit = GetWorld2D().DirectSpaceState.IntersectRay(ray);
+        if (hit.TryGetValue("collider", out Variant collider)
+            && collider.AsGodotObject() is IDamageable target)
+        {
+            System.Numerics.Vector2 dir = _flight.Facing.ToUnitVector();
+            Vector2 knockback = new Vector2(dir.X, dir.Y) * _flight.Spec.Knockback;
+            target.ReceiveHit(new HitInfo(_flight.Spec.Damage, knockback, _source));
+            QueueFree();
+            return;
+        }
+
+        GlobalPosition = end;
+        if (_flight.HasExpired)
+        {
+            QueueFree();
+        }
+    }
+}
