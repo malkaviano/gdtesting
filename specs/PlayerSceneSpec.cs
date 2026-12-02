@@ -128,6 +128,34 @@ public sealed class PlayerSceneSpec
     }
 
     [TestCase]
+    public async Task RightClickWithCrossbowFiresOnceAfterLanding()
+    {
+        ISceneRunner runner = ISceneRunner.Load("res://scenes/demo_world.tscn", autoFree: true);
+        await runner.AwaitIdleFrame();
+        var world = runner.Scene();
+        var player = world.GetNode<Player>("Player");
+        player.ApplyStance(WeaponStance.Crossbow);
+        var anim = player.GetNode<AnimatedSprite2D>("AnimatedSprite2D");
+        var landing = player.Position + Vector2.Up * 24;
+        Vector2? positionAtRelease = null;
+        world.ChildEnteredTree += child =>
+        {
+            if (child is CrossbowBolt)
+            {
+                positionAtRelease = player.Position;
+            }
+        };
+
+        await runner.SimulateMouseButtonPressed(MouseButton.Right).AwaitInputProcessed();
+        AssertString(anim.Animation.ToString()).IsEqual("backstep_shot_down");
+        await runner.AwaitMillis(700);
+        var bolt = world.GetChildren().OfType<CrossbowBolt>().Single();
+        AssertBool(positionAtRelease?.IsEqualApprox(landing) == true).IsTrue();
+        AssertString(bolt.Animation.ToString()).IsEqual("bolt_down");
+        AssertString(anim.Animation.ToString()).IsEqual("idle_down");
+    }
+
+    [TestCase]
     public async Task SpaceTriggersAttackOnlyWhenArmed()
     {
         ISceneRunner runner = ISceneRunner.Load(PlayerScenePath, autoFree: true);

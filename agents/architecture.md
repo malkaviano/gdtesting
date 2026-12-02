@@ -29,7 +29,7 @@ Overview of the C# (`net10.0`) and Godot `4.7.2` Mono project structure, boundar
 - **Main scene:** `res://scenes/demo_world.tscn`
 - **Viewport:** `320×180` px with `default_texture_filter=0` (nearest-neighbor crisp pixel rendering)
 - **Renderer & features:** `4.7`, `C#`, `Forward Plus`
-- **Player body (`scenes/player/player.tscn`):** `CharacterBody2D` with `y_sort_enabled = true`, `texture_filter = 1`, `motion_mode = 1` (top-down floating), `AnimatedSprite2D` offset `(0, -14)`, and `CircleShape2D` (`radius = 6.0` at `(0, -3)`).
+- **Player body (`scenes/player/player.tscn`):** `CharacterBody2D` with `y_sort_enabled = true`, `texture_filter = 1`, `motion_mode = 1` (top-down floating), `AnimatedSprite2D` offset `(0, -14)`, and `CapsuleShape2D` (radius 8 px, height 26 px, centered at `(0, -12)`).
 
 ## Ignore Boundaries
 

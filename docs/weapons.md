@@ -18,8 +18,9 @@ Managed in pure simulation by [PlayerControllerState.cs](../simulation/GdTesting
 - **Movement:** `ui_left` / `ui_right` / `ui_up` / `ui_down` with WASD fallback (`DefaultMoveSpeed = 90.0f`), normalized diagonals, cardinal facing lock.
 - **Primary attack.** `Space`, `J`, or Left Mouse Button when `HasWeapon && !IsAttacking`.
 - **Secondary attack.** Right-click with the 2H greatsword equipped to play `whirlwind_{facing}`, a 360-degree spin. With the 1H longsword, right-click plays `thrust_{facing}`: a 0.30 s thrust with an 8 px forward step in open space.
+- **Crossbow backstep shot.** Right-click to crouch, dash up to 24 px backward, then fire one bolt along the original facing from the landing position. The crouch is visual.
 - **Movement lock.** While `IsAttacking == true`, movement input is ignored and facing stays locked until `AnimatedSprite2D.AnimationFinished` completes the active attack animation and returns to `idle_{facing}`. Switching stances (`1`–`4`) cancels any ongoing attack.
-- **Crossbow shot.** The second attack frame releases one bolt in the locked facing direction. It travels at 180 px/s for 3 s, independently of the player. The demo has a 6 px circular player collider. Bolts currently expire by time and pass through bodies.
+- **Crossbow shot.** The second primary attack frame releases one bolt in the locked facing direction. It travels at 180 px/s for 3 s, independently of the player. The player uses a capsule collider. Bolts currently expire by time and pass through bodies.
 
 ## Agreed Combat Design Direction (Upcoming Mechanics)
 

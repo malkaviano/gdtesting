@@ -26,15 +26,22 @@ public sealed class PlayerControllerState
     public float MoveSpeed { get; }
     public FacingDirection Facing { get; private set; }
     public WeaponStance Stance { get; private set; }
-    private enum Attack { Primary, Whirlwind, Thrust }
+    private enum Attack { Primary, Whirlwind, Thrust, BackstepShot }
 
     private Attack? _activeAttack;
-    private double _thrustElapsed;
+    private double _attackElapsed;
     public bool IsAttacking => _activeAttack is not null;
+    public int? BoltReleaseFrame => (Stance, _activeAttack) switch
+    {
+        (WeaponStance.Crossbow, Attack.Primary) => 1,
+        (WeaponStance.Crossbow, Attack.BackstepShot) => 3,
+        _ => null,
+    };
     public bool HasWeapon => Stance.HasWeapon();
     public string CurrentIdleAnimation => $"idle_{Facing.ToAnimationSuffix()}";
     public string CurrentAttackAnimation => _activeAttack switch
     {
+        Attack.BackstepShot => $"backstep_shot_{Facing.ToAnimationSuffix()}",
         Attack.Thrust => $"thrust_{Facing.ToAnimationSuffix()}",
         Attack.Whirlwind => $"whirlwind_{Facing.ToAnimationSuffix()}",
         _ => $"attack_{Facing.ToAnimationSuffix()}",
@@ -74,12 +81,13 @@ public sealed class PlayerControllerState
             return false;
         }
 
-        _thrustElapsed = 0;
+        _attackElapsed = 0;
         _activeAttack = input switch
         {
             AttackInput.Primary => Attack.Primary,
             AttackInput.Secondary when Stance == WeaponStance.Greatsword2H => Attack.Whirlwind,
             AttackInput.Secondary when Stance == WeaponStance.Longsword1H => Attack.Thrust,
+            AttackInput.Secondary when Stance == WeaponStance.Crossbow => Attack.BackstepShot,
             _ => null,
         };
         return IsAttacking;
@@ -106,7 +114,12 @@ public sealed class PlayerControllerState
     {
         if (IsAttacking)
         {
-            Vector2 velocity = _activeAttack == Attack.Thrust ? StepThrust(deltaSeconds) : Vector2.Zero;
+            Vector2 velocity = _activeAttack switch
+            {
+                Attack.Thrust => StepAttackMotion(deltaSeconds, windup: 0.05, drive: 0.10, distance: 8),
+                Attack.BackstepShot => StepAttackMotion(deltaSeconds, windup: 0.075, drive: 0.10, distance: -24),
+                _ => Vector2.Zero,
+            };
             return new MovementStep(velocity, Facing, CurrentAttackAnimation);
         }
 
@@ -126,20 +139,16 @@ public sealed class PlayerControllerState
         return new MovementStep(Vector2.Zero, Facing, CurrentIdleAnimation);
     }
 
-    private Vector2 StepThrust(double deltaSeconds)
+    private Vector2 StepAttackMotion(double deltaSeconds, double windup, double drive, double distance)
     {
         if (deltaSeconds <= 0)
         {
             return Vector2.Zero;
         }
 
-        // At 20 fps the first pose chambers the blade, then the next 0.10 s drives the step.
-        const double windup = 0.05;
-        const double drive = 0.10;
-        const double distance = 8.0;
-        double previous = Math.Clamp(_thrustElapsed - windup, 0, drive);
-        _thrustElapsed += deltaSeconds;
-        double current = Math.Clamp(_thrustElapsed - windup, 0, drive);
+        double previous = Math.Clamp(_attackElapsed - windup, 0, drive);
+        _attackElapsed += deltaSeconds;
+        double current = Math.Clamp(_attackElapsed - windup, 0, drive);
         float speed = (float)((current - previous) * distance / drive / deltaSeconds);
         return Facing.ToUnitVector() * speed;
     }

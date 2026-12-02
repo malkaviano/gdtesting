@@ -95,12 +95,10 @@ public sealed class PlayerControllerStateTests
         Assert.Equal(new Vector2(0.0f, 90.0f), afterAttack.Velocity);
     }
 
-    [Theory]
-    [InlineData(WeaponStance.Unarmed)]
-    [InlineData(WeaponStance.Crossbow)]
-    public void StancesWithoutSecondaryAttackIgnoreIt(WeaponStance stance)
+    [Fact]
+    public void UnarmedIgnoresSecondaryAttack()
     {
-        var state = new PlayerControllerState(stance);
+        var state = new PlayerControllerState(WeaponStance.Unarmed);
         Assert.False(state.TryStartAttack(AttackInput.Secondary));
         Assert.False(state.IsAttacking);
     }
@@ -128,6 +126,32 @@ public sealed class PlayerControllerStateTests
         Assert.Equal(x, travel.X, precision: 3);
         Assert.Equal(y, travel.Y, precision: 3);
         Assert.True(state.CompleteAttack());
+    }
+
+    [Theory]
+    [InlineData(FacingDirection.Up, 0, 24, 30)]
+    [InlineData(FacingDirection.Down, 0, -24, 60)]
+    [InlineData(FacingDirection.Left, 24, 0, 90)]
+    [InlineData(FacingDirection.Right, -24, 0, 120)]
+    public void BackstepMovesOppositeTheLockedAimAfterCrouching(FacingDirection facing, int x, int y, int fps)
+    {
+        var state = new PlayerControllerState(WeaponStance.Crossbow, facing);
+        Assert.True(state.TryStartAttack(AttackInput.Secondary));
+        Assert.False(state.TryStartAttack());
+        Assert.Equal(Vector2.Zero, state.StepMovement(Vector2.One, 0.075).Velocity);
+
+        Vector2 travel = Vector2.Zero;
+        double delta = 1.0 / fps;
+        for (int i = 0; i < fps / 4; i++)
+        {
+            var step = state.StepMovement(Vector2.One, delta);
+            Assert.Equal(facing, step.Facing);
+            travel += step.Velocity * (float)delta;
+        }
+        Assert.Equal(x, travel.X, precision: 3);
+        Assert.Equal(y, travel.Y, precision: 3);
+        state.SwitchStance(WeaponStance.Unarmed);
+        Assert.Null(state.BoltReleaseFrame);
     }
 
     [Fact]

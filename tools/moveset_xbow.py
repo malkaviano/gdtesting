@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """
-9x4 (576x256) 64x64-cell RGBA spritesheet for the light-crossbow moveset.
+12x4 (768x256) 64x64-cell RGBA spritesheet for the light-crossbow moveset.
 
 Same rows as the 1H longsword sheet so the player can swap stances:
   Row 0 down, row 1 left, row 2 right (mirror of left), row 3 up.
   Cols 0-3 idle + walk. Cols 4-8 shoot: aim, fire/snap, vibrate, settle, re-cock.
+
+  Cols 9-11 crouch, push back, and plant for the backstep shot.
 
 The quarrel is not baked into the shot. It is a separate 16x16 sprite,
 one cell per direction, written next to the character sheet. The point
@@ -34,7 +36,8 @@ ARTIFACT_SCRATCH = Path(
 # Aim, fire/snap, recoil vibrate, empty settle, re-cock.
 ATTACK_DURATIONS = (1.1, 0.7, 0.9, 0.9, 1.0)
 ATTACK_SPEED = 12.0
-SHEET_COLS = 9
+SHEET_COLS = 12
+BACKSTEP_POSES = ((3, "windup", 0), (4, "lunge", -1), (2, "follow", 1))
 # Right-handed shoulder. The stock sits flush with that side of the torso.
 # Front view: character's right is the viewer's left. Back view flips it.
 DOWN_AX = 12
@@ -93,6 +96,16 @@ def _left_hold(c, ax, ay, bob, dx, state, bolt):
 
 def make_down_frame(col):
     c = Canvas(64, 64, ox=16, oy=16)
+
+    if col >= 9:
+        pose = col - 9
+        dip, stance, bounce = BACKSTEP_POSES[pose]
+        cp.draw_shadow(c, wide=1)
+        cp.draw_legs_down(c, stance)
+        cp.draw_torso_down(c, dy=dip, hip_shift=-1)
+        _down_hold(c, DOWN_AX, 17 + dip, dip, 0, "cocked", "nocked", stock_len=2)
+        cp.draw_head_down(c, dy=dip, hair_bounce=bounce)
+        return c.img
 
     if col < 4:
         bob, hair_bounce, hip_shift, sway = _walk_params(col)
@@ -154,6 +167,17 @@ def make_down_frame(col):
 
 def make_left_frame(col):
     c = Canvas(64, 64, ox=16, oy=16)
+
+    if col >= 9:
+        pose = col - 9
+        dip, stance, bounce = BACKSTEP_POSES[pose]
+        cp.draw_shadow(c, wide=1)
+        lean = (0, 2, 1)[pose]
+        cp.draw_legs_left(c, stance)
+        cp.draw_torso_left(c, dx=lean, dy=dip)
+        _left_hold(c, 15 + lean, 20 + dip, dip, lean, "cocked", "nocked")
+        cp.draw_head_left(c, dx=lean, dy=dip, hair_bounce=bounce)
+        return c.img
 
     if col < 4:
         bob, hair_bounce, _hip, sway = _walk_params(col)
@@ -235,6 +259,16 @@ def _up_behind(c, ax, ay, bob, dx, state, bolt):
 def make_up_frame(col):
     c = Canvas(64, 64, ox=16, oy=16)
 
+    if col >= 9:
+        pose = col - 9
+        dip, stance, bounce = BACKSTEP_POSES[pose]
+        cp.draw_shadow(c, wide=1)
+        _up_behind(c, UP_AX, 12 + dip, dip, 0, "cocked", "nocked")
+        cp.draw_legs_up(c, stance)
+        cp.draw_torso_up(c, dy=dip)
+        cp.draw_head_up(c, dy=dip, hair_bounce=bounce)
+        return c.img
+
     if col < 4:
         bob, hair_bounce, _hip, sway = _walk_params(col)
         cp.draw_shadow(c, dx=0, dy=0, wide=1 if col in (1, 3) else 0)
@@ -294,7 +328,7 @@ def make_up_frame(col):
 
 
 def _write_sprite_frames(path: Path):
-    """Godot 4 SpriteFrames. Seven columns: idle, three walk steps, shoulder, aim, empty."""
+    """Write the crossbow movement and attack animations."""
     directions = ("down", "left", "right", "up")
     # ext_resource + one AtlasTexture per cell + the SpriteFrames resource itself.
     load_steps = 1 + len(directions) * SHEET_COLS + 1
@@ -347,6 +381,19 @@ def _write_sprite_frames(path: Path):
             '"loop": false,\n'
             f'"name": &"attack_{direction}",\n'
             f'"speed": {ATTACK_SPEED}\n'
+            "}"
+        )
+
+    for direction in directions:
+        # Plant before releasing from the same muzzle pose as the primary shot.
+        poses = ((9, 1.5), (10, 2.0), (11, 1.5), (5, 1.5), (6, 1.0), (8, 2.0))
+        frames = ", ".join(frame(direction, col, duration) for col, duration in poses)
+        anims.append(
+            "{\n"
+            f'"frames": [{frames}],\n'
+            '"loop": false,\n'
+            f'"name": &"backstep_shot_{direction}",\n'
+            '"speed": 20.0\n'
             "}"
         )
 

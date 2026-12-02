@@ -156,8 +156,7 @@ public partial class Player : CharacterBody2D
 
     private void OnAttackFrameChanged()
     {
-        // Frame 0 takes aim. Frame 1 releases the string and shows the muzzle flash.
-        if (CurrentStance != WeaponStance.Crossbow || !IsAttacking || _anim.Frame != 1
+        if (_anim.Frame != Simulation.BoltReleaseFrame
             || _anim.Animation != Simulation.CurrentAttackAnimation)
         {
             return;
