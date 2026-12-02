@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace GdTesting.Simulation;
 
 /// <summary>
@@ -16,6 +18,15 @@ public enum FacingDirection
 /// </summary>
 public static class FacingDirectionExtensions
 {
+    public static Vector2 ToUnitVector(this FacingDirection facing) => facing switch
+    {
+        FacingDirection.Left => -Vector2.UnitX,
+        FacingDirection.Right => Vector2.UnitX,
+        FacingDirection.Up => -Vector2.UnitY,
+        FacingDirection.Down => Vector2.UnitY,
+        _ => throw new ArgumentOutOfRangeException(nameof(facing)),
+    };
+
     /// <summary>
     /// Returns the lowercase animation suffix corresponding to the facing direction.
     /// </summary>

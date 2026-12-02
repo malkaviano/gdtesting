@@ -19,12 +19,10 @@ Managed in pure simulation by [PlayerControllerState.cs](../simulation/GdTesting
 - **Primary attack.** `Space`, `J`, or Left Mouse Button when `HasWeapon && !IsAttacking`.
 - **Secondary attack.** Right-click with the 2H greatsword equipped to play `whirlwind_{facing}`, a 360-degree spin. With the 1H longsword, right-click plays `thrust_{facing}`: a 0.30 s thrust with an 8 px forward step in open space.
 - **Movement lock.** While `IsAttacking == true`, movement input is ignored and facing stays locked until `AnimatedSprite2D.AnimationFinished` completes the active attack animation and returns to `idle_{facing}`. Switching stances (`1`–`4`) cancels any ongoing attack.
+- **Crossbow shot.** The second attack frame releases one bolt in the locked facing direction. It travels at 180 px/s for 3 s, independently of the player. The demo has a 6 px circular player collider. Bolts currently expire by time and pass through bodies.
 
 ## Agreed Combat Design Direction (Upcoming Mechanics)
 
 - **Melee hitboxes (`Longsword1H` & `Greatsword2H`):**
   - Use a single standardized sweep check per swing (swings are fast enough that multi-stage active hitboxes are unnecessary).
   - Prefer a semicircle or circle overlap shape (a circle works cleanly because the back overlap largely intersects the player's own body capsule).
-- **Crossbow projectile (`Crossbow`):**
-  - Bolts are detached projectiles rather than baked into character frames, using [bolt_xbow_frames.tres](../assets/sprites/bolt_xbow_frames.tres) (`bolt_xbow_16x16.png`).
-  - Once projectile spawning and motion are implemented in `GdTesting.Simulation` + scenes, evaluate the bolt's visual size in-scene against a `8–12` px target scale.

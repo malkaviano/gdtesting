@@ -1,4 +1,5 @@
 using Godot;
+using GdTesting.Scenes.Projectiles;
 using GdTesting.Simulation;
 
 namespace GdTesting.Scenes.Player;
@@ -23,6 +24,9 @@ public partial class Player : CharacterBody2D
     [Export]
     public SpriteFrames? Sword2HFrames { get; set; }
 
+    [Export]
+    public PackedScene BoltScene { get; set; } = null!;
+
     private AnimatedSprite2D _anim = null!;
 
     public PlayerControllerState Simulation { get; private set; } = new();
@@ -38,6 +42,7 @@ public partial class Player : CharacterBody2D
             WeaponStance.Greatsword2H,
             FacingDirection.Down,
             Speed);
+        _anim.FrameChanged += OnAttackFrameChanged;
         _anim.AnimationFinished += OnAnimationFinished;
         ApplyStance(WeaponStance.Greatsword2H);
     }
@@ -147,6 +152,30 @@ public partial class Player : CharacterBody2D
         float y = (Input.IsKeyPressed(Key.S) ? 1.0f : 0.0f) - (Input.IsKeyPressed(Key.W) ? 1.0f : 0.0f);
         var wasd = new Vector2(x, y);
         return wasd == Vector2.Zero ? Vector2.Zero : wasd.Normalized();
+    }
+
+    private void OnAttackFrameChanged()
+    {
+        // Frame 0 takes aim. Frame 1 releases the string and shows the muzzle flash.
+        if (CurrentStance != WeaponStance.Crossbow || !IsAttacking || _anim.Frame != 1
+            || _anim.Animation != Simulation.CurrentAttackAnimation)
+        {
+            return;
+        }
+
+        // Bolt centers relative to the foot pivot on the four fire poses.
+        Vector2 muzzle = Facing switch
+        {
+            FacingDirection.Down => new Vector2(-4, -4),
+            FacingDirection.Left => new Vector2(-15, -12),
+            FacingDirection.Right => new Vector2(14, -12),
+            FacingDirection.Up => new Vector2(4, -27),
+            _ => throw new ArgumentOutOfRangeException(nameof(Facing)),
+        };
+        var bolt = BoltScene.Instantiate<CrossbowBolt>();
+        bolt.Launch(Facing);
+        AddSibling(bolt);
+        bolt.GlobalPosition = ToGlobal(muzzle);
     }
 
     private void OnAnimationFinished()

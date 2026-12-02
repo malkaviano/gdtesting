@@ -141,14 +141,7 @@ public sealed class PlayerControllerState
         _thrustElapsed += deltaSeconds;
         double current = Math.Clamp(_thrustElapsed - windup, 0, drive);
         float speed = (float)((current - previous) * distance / drive / deltaSeconds);
-        return Facing switch
-        {
-            FacingDirection.Left => -Vector2.UnitX * speed,
-            FacingDirection.Right => Vector2.UnitX * speed,
-            FacingDirection.Up => -Vector2.UnitY * speed,
-            FacingDirection.Down => Vector2.UnitY * speed,
-            _ => throw new ArgumentOutOfRangeException(nameof(Facing)),
-        };
+        return Facing.ToUnitVector() * speed;
     }
 
     private static FacingDirection ResolveFacing(Vector2 direction)

@@ -1,7 +1,9 @@
+using System.Linq;
 using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
 using GdTesting.Scenes.Player;
+using GdTesting.Scenes.Projectiles;
 using GdTesting.Simulation;
 using static GdUnit4.Assertions;
 
@@ -93,6 +95,36 @@ public sealed class PlayerSceneSpec
         AssertBool(player.Position.IsEqualApprox(start + Vector2.Down * 8)).IsTrue();
         AssertBool(player.IsAttacking).IsFalse();
         AssertString(anim.Animation.ToString()).IsEqual("idle_down");
+    }
+
+    [TestCase]
+    public async Task CrossbowReleasesOneIndependentBoltOnTheFireFrame()
+    {
+        ISceneRunner runner = ISceneRunner.Load("res://scenes/demo_world.tscn", autoFree: true);
+        await runner.AwaitIdleFrame();
+        var world = runner.Scene();
+        var player = world.GetNode<Player>("Player");
+        player.ApplyStance(WeaponStance.Crossbow);
+        player.TryTriggerAttack();
+        player.ApplyStance(WeaponStance.Unarmed);
+        await runner.AwaitMillis(150);
+        AssertInt(world.GetChildren().OfType<CrossbowBolt>().Count()).IsEqual(0);
+
+        player.ApplyStance(WeaponStance.Crossbow);
+        player.TryTriggerAttack();
+        AssertInt(world.GetChildren().OfType<CrossbowBolt>().Count()).IsEqual(0);
+        await runner.AwaitMillis(200);
+        var bolt = world.GetChildren().OfType<CrossbowBolt>().Single();
+        AssertString(bolt.Animation.ToString()).IsEqual("bolt_down");
+        Vector2 released = bolt.GlobalPosition;
+        player.ApplyStance(WeaponStance.Longsword1H);
+        player.Position += new Vector2(24, 0);
+
+        await runner.AwaitMillis(1000);
+        AssertFloat(bolt.GlobalPosition.X).IsEqual(released.X);
+        AssertBool(bolt.GlobalPosition.Y > released.Y).IsTrue();
+        await runner.AwaitMillis(2300);
+        AssertInt(world.GetChildren().OfType<CrossbowBolt>().Count()).IsEqual(0);
     }
 
     [TestCase]
