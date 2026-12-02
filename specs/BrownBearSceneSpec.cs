@@ -23,6 +23,7 @@ public sealed class BrownBearSceneSpec
         await runner.AwaitIdleFrame();
 
         var world = runner.Scene();
+        world.GetNodeOrNull("Wolf")?.Free();
         var bear = world.GetNode<Pawn>("BrownBear");
         var player = world.GetNode<Pawn>("Player");
         var controller = (PlayerController)player.Controller!;
@@ -46,6 +47,7 @@ public sealed class BrownBearSceneSpec
             }
         }
 
+        AssertObject(world.GetNodeOrNull("BrownBear")).IsNull();
         AssertInt(world.GetChildren().OfType<Pawn>().Count(pawn => pawn.Faction == Faction.Enemy)).IsEqual(0);
     }
 
@@ -56,6 +58,7 @@ public sealed class BrownBearSceneSpec
         await runner.AwaitIdleFrame();
 
         var world = runner.Scene();
+        world.GetNodeOrNull("Wolf")?.Free();
         var player = world.GetNode<Pawn>("Player");
         var bear = world.GetNode<Pawn>("BrownBear");
         bear.Position = player.Position + Vector2.Right * 28;
@@ -85,6 +88,7 @@ public sealed class BrownBearSceneSpec
         await runner.AwaitIdleFrame();
 
         var world = runner.Scene();
+        world.GetNodeOrNull("Wolf")?.Free();
         var player = world.GetNode<Pawn>("Player");
         var bear = world.GetNode<Pawn>("BrownBear");
         bear.Position = player.Position + new Vector2(spawnOffsetX, spawnOffsetY);
@@ -112,6 +116,7 @@ public sealed class BrownBearSceneSpec
             await runner.AwaitIdleFrame();
 
             var world = runner.Scene();
+            world.GetNodeOrNull("Wolf")?.Free();
             var player = world.GetNode<Pawn>("Player");
             var bear = world.GetNode<Pawn>("BrownBear");
             var controller = (PlayerController)player.Controller!;

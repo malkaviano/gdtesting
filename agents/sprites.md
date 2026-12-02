@@ -5,6 +5,7 @@ Godot 4 pixel-art spritesheet conventions, `SpriteFrames` animation layout, and 
 ## Cell & Pivot Conventions
 
 - **Armed character sheets (`64×64` px cells):** Character body is drawn in `32×32` local space centered horizontally, with the foot pivot at local `y = 30` → canvas `y = 46`. `AnimatedSprite2D` uses `offset = Vector2(0, -14)` so the character stands on its feet pivot.
+- **Wolf sheet (`wolf_48x48.png`):** `288×192` RGBA (`6×4` grid of `48×48` px cells) with foot baseline at `y = 37` and `AnimatedSprite2D` `offset = Vector2(0, -13)`.
 - **Unarmed character sheet (`character_unarmed_32x32.png`):** `128×128` RGBA (`4×4` grid of `32×32` px cells).
 - **Crossbow bolt strip (`bolt_xbow_16x16.png`):** `64×16` RGBA (`4×1` horizontal strip of `16×16` px cells: `down`, `left`, `right`, `up`, with the tip leading each cell).
 
@@ -23,7 +24,7 @@ Godot 4 pixel-art spritesheet conventions, `SpriteFrames` animation layout, and 
 | --- | --- | --- | --- | --- |
 | `idle_{dir}` | 1 | `5.0` | `true` | `{dir}` in `down`, `left`, `right`, `up` |
 | `walk_{dir}` | 4 | `8.0` | `true` | Walk cycle across 4 columns |
-| `attack_{dir}` | 3, 5, or 6 | `10.0` or `12.0` | `false` | `5` frames for 1H longsword & crossbow; `6` frames for 2H greatsword; `3` poses (`4 → 5 → 0`) @ `10.0` fps (`1.10 s`) for brown bear |
+| `attack_{dir}` | 3, 5, or 6 | `10.0` or `12.0` | `false` | `5` frames for 1H longsword & crossbow; `6` frames for 2H greatsword; `3` poses (`4 → 5 → 0`) @ `10.0` fps (`1.10 s`) for brown bear and (`0.80 s`) for wolf |
 | `thrust_{dir}` | 5 | `20.0` | `false` | 1H longsword chamber, push-off, held extension, retraction, and guard |
 | `whirlwind_{dir}` | 10 | `24.0` | `false` | 2H greatsword brace, eight rotation steps, then recovery |
 | `backstep_shot_{dir}` | 6 | `20.0` | `false` | Crossbow crouch, backstep, plant, fire, recoil, and reload |
@@ -39,4 +40,5 @@ Godot 4 pixel-art spritesheet conventions, `SpriteFrames` animation layout, and 
   - `tools/moveset_2h_sword.py` → `assets/sprites/character_2h_greatsword_64x64.png` (`1216×256`, `19×4`) + `assets/sprites/character_2h_greatsword_frames.tres`
   - `tools/moveset_xbow.py` → `assets/sprites/character_xbow_64x64.png` (`768×256`, `12×4`) + `assets/sprites/character_xbow_frames.tres`, plus `assets/sprites/bolt_xbow_16x16.png` (`64×16`) + `assets/sprites/bolt_xbow_frames.tres`
   - `tools/generate_bear.py` → `assets/sprites/brown_bear_64x64.png` (`384×256`, `6×4`) + `assets/sprites/brown_bear_frames.tres` (`walk_{dir}` @ `7.0` fps)
+  - `tools/generate_wolf.py` → `assets/sprites/wolf_48x48.png` (`288×192`, `6×4`) + `assets/sprites/wolf_frames.tres` (`walk_{dir}` @ `10.0` fps)
 - **Clean root rule:** Never write diagnostic zoom previews or temporary test PNGs into the Godot project root.

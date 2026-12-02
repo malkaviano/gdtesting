@@ -13,6 +13,7 @@ Weapons are defined as concrete subclasses of [Weapon.cs](../simulation/GdTestin
 | `3` | `CrossbowWeapon` | [crossbow.tres](../assets/weapons/crossbow.tres) | `0.383 s` shot (`0.092 s` fire) / `0.475 s` backstep (`0.250 s` fire) | Fires `ProjectileSpec(180 px/s, 3 s, 1 dmg)` |
 | `4` | `GreatswordWeapon` *(player default)* | [greatsword_2h.tres](../assets/weapons/greatsword_2h.tres) | `0.533 s` sweep (`0.208 s` hit) / `0.458 s` whirlwind (`0.192 s` hit) | Wide reach + 360° spin |
 | — | `BearClawsWeapon` *(bear default)* | [bear_claws.tres](../assets/weapons/bear_claws.tres) | `1.100 s` swipe (`0.400 s` hit) | Deals `1` damage + `12 px` knockback |
+| — | `WolfBiteWeapon` *(wolf default)* | [wolf_bite.tres](../assets/weapons/wolf_bite.tres) | `0.800 s` bite (`0.360 s` hit) | `0.24 s` crouch, `16 px` forward pounce, `1` damage + `6 px` knockback |
 
 ## Pawn & Controller Architecture
 
@@ -24,3 +25,7 @@ Weapons are defined as concrete subclasses of [Weapon.cs](../simulation/GdTestin
 ## Brown Bear (`ChaseAndStrikeController`)
 
 The demo starts with one brown bear (`Faction = Enemy`, `MaxHealth = 3`, `MoveSpeed = 30.0f`, `BearClawsWeapon`) driven by [ChaseAndStrikeController.cs](../scenes/enemies/ChaseAndStrikeController.cs) and [ChaseAndStrikeBrain.cs](../simulation/GdTesting.Simulation/AI/ChaseAndStrikeBrain.cs). It automatically locates the nearest alive hostile `Pawn`, measures the real collider surface-to-surface clearance via forward trace + traceback (`SurfaceTrace.MeasureSurfaceGap`), approaches until within `10 px` surface gap, and triggers `BearClawsWeapon` (`1` damage + `12 px` knockback at `0.40 s`, projected from its front collider surface).
+
+## Wolf (`ChaseAndStrikeController`)
+
+The demo also includes one grey wolf (`Faction = Enemy`, `MaxHealth = 2`, `MoveSpeed = 52.0f`, `WolfBiteWeapon`) in [wolf.tscn](../scenes/enemies/wolf.tscn). Smaller and faster than the bear, it engages at `18 px` surface clearance, crouches for `0.24 s`, pounces `16 px` forward (`0.24..0.38 s`), and delivers a bite (`1` damage + `6 px` knockback at `0.36 s`).

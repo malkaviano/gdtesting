@@ -15,6 +15,7 @@ public static class WeaponCatalog
         WeaponKind.Crossbow => new CrossbowWeapon(),
         WeaponKind.Greatsword2H => new GreatswordWeapon(),
         WeaponKind.BearClaws => new BearClawsWeapon(),
+        WeaponKind.WolfBite => new WolfBiteWeapon(),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unsupported weapon kind."),
     };
 }

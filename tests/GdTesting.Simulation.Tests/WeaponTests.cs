@@ -72,4 +72,22 @@ public sealed class WeaponTests
         Assert.Equal(12.0f, swipe.Knockback);
         Assert.Null(weapon.SecondaryAttack);
     }
+
+    [Fact]
+    public void WolfBiteDefinesForwardJumpMeleeAttack()
+    {
+        Weapon weapon = WeaponCatalog.Create(WeaponKind.WolfBite);
+
+        Assert.IsType<WolfBiteWeapon>(weapon);
+        Assert.Equal(0.80, weapon.PrimaryAttack!.DurationSeconds);
+        Assert.Equal(0.24, weapon.PrimaryAttack.Motion.WindupSeconds);
+        Assert.Equal(0.14, weapon.PrimaryAttack.Motion.DriveSeconds);
+        Assert.Equal(16.0f, weapon.PrimaryAttack.Motion.Distance);
+        var bite = Assert.IsType<MeleeStrikeEffect>(weapon.PrimaryAttack.Effect);
+        Assert.Equal(0.36, bite.TriggerTimeSeconds);
+        Assert.Equal(MeleeOrigin.FrontSurface, bite.Origin);
+        Assert.Equal(1, bite.Damage);
+        Assert.Equal(6.0f, bite.Knockback);
+        Assert.Null(weapon.SecondaryAttack);
+    }
 }

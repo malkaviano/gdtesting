@@ -9,7 +9,7 @@ Overview of the C# (`net10.0`) and Godot `4.7.2` Mono project structure, boundar
    - Uses `System.Numerics.Vector2` and deterministic domain types:
      - Core enums & helpers: `FacingDirection`, `Faction`.
      - Combat (`Combat/`): `HealthState`, `AttackInput`, `AttackMotion`, `AttackMove`, `AttackEffect` (`MeleeStrikeEffect`, `ProjectileShotEffect`), `ProjectileSpec`, `ProjectileFlight`.
-     - Weapons (`Weapons/`): `WeaponKind`, abstract `Weapon`, concrete subclasses (`UnarmedWeapon`, `LongswordWeapon`, `GreatswordWeapon`, `CrossbowWeapon`, `BearClawsWeapon`), and `WeaponCatalog`.
+     - Weapons (`Weapons/`): `WeaponKind`, abstract `Weapon`, concrete subclasses (`UnarmedWeapon`, `LongswordWeapon`, `GreatswordWeapon`, `CrossbowWeapon`, `BearClawsWeapon`, `WolfBiteWeapon`), and `WeaponCatalog`.
      - Pawns (`Pawns/`): `PawnState`, `PawnIntent`, `PawnStep` with simulation-owned attack clocks (in seconds).
      - AI (`AI/`): `ChaseAndStrikeBrain`.
    - Excluded from Godot resource scanning via `simulation/.gdignore` and excluded from `GdTesting.csproj` compilation.
@@ -38,7 +38,8 @@ Overview of the C# (`net10.0`) and Godot `4.7.2` Mono project structure, boundar
 - **Viewport:** `320×180` px with `default_texture_filter=0` (nearest-neighbor crisp pixel rendering)
 - **Renderer & features:** `4.7`, `C#`, `Forward Plus`
 - **Player pawn (`scenes/player/player.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Player`, `y_sort_enabled = true`, `texture_filter = 1`, `motion_mode = 1`), `AnimatedSprite2D` offset `(0, -14)`, `CapsuleShape2D` (radius 8 px, height 26 px, centered at `(0, -12)`), and child `PlayerController`.
-- **Brown bear pawn (`scenes/enemies/brown_bear.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Enemy`, `motion_mode = 1`), `AnimatedSprite2D` offset `(0, -17)`, `CapsuleShape2D` (radius 14 px, height 34 px, centered at `(0, -16)`), and child `ChaseAndStrikeController`.
+- **Brown bear pawn (`scenes/enemies/brown_bear.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Enemy`, `motion_mode = 1`), `AnimatedSprite2D` offset `(0, -17)`, `CapsuleShape2D` (radius 17 px, height 48 px, rotated 90° at `(-3, -16)`), and child `ChaseAndStrikeController`.
+- **Wolf pawn (`scenes/enemies/wolf.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Enemy`, `MoveSpeed = 52.0`, `MaxHealth = 2`, `motion_mode = 1`), `AnimatedSprite2D` offset `(0, -13)`, `CapsuleShape2D` (radius 10 px, height 28 px, rotated 90° at `(0, -10)`), and child `ChaseAndStrikeController` (`EngagementRange = 18.0`).
 
 ## Ignore Boundaries
 

@@ -214,4 +214,48 @@ public sealed class PawnStateTests
         Assert.False(pawn.IsAttacking);
         Assert.Equal(Vector2.Zero, pawn.Step(new PawnIntent(Vector2.UnitX)).Velocity);
     }
+
+    [Theory]
+    [InlineData(FacingDirection.Left, -16, 0, 30)]
+    [InlineData(FacingDirection.Right, 16, 0, 60)]
+    [InlineData(FacingDirection.Up, 0, -16, 120)]
+    [InlineData(FacingDirection.Down, 0, 16, 60)]
+    public void WolfBitePouncesSixteenPixelsForwardAndTriggersAtPeak(
+        FacingDirection facing,
+        int expectedX,
+        int expectedY,
+        int fps)
+    {
+        var wolf = new PawnState(new WolfBiteWeapon(), facing, moveSpeed: 52.0f, maxHealth: 2);
+        Assert.True(wolf.TryStartAttack());
+
+        // Crouching windup holds position before the forward pounce.
+        PawnStep crouch = wolf.Step(default, 0.24);
+        Assert.Equal(Vector2.Zero, crouch.Velocity);
+        Assert.Null(crouch.TriggeredEffect);
+
+        Vector2 travel = Vector2.Zero;
+        int bites = 0;
+        double delta = 1.0 / fps;
+        for (int i = 0; i < fps; i++)
+        {
+            PawnStep step = wolf.Step(default, delta);
+            Assert.Equal(facing, step.Facing);
+            travel += step.Velocity * (float)delta;
+            if (step.TriggeredEffect is MeleeStrikeEffect)
+            {
+                bites++;
+            }
+
+            if (!wolf.IsAttacking)
+            {
+                break;
+            }
+        }
+
+        Assert.Equal(1, bites);
+        Assert.False(wolf.IsAttacking);
+        Assert.Equal(expectedX, travel.X, precision: 3);
+        Assert.Equal(expectedY, travel.Y, precision: 3);
+    }
 }

@@ -10,4 +10,5 @@ public enum WeaponKind
     Crossbow = 2,
     Greatsword2H = 3,
     BearClaws = 4,
+    WolfBite = 5,
 }
