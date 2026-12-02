@@ -11,13 +11,23 @@ public sealed class GreatswordWeapon : Weapon
         "attack",
         6.4 / 12.0,
         AttackMotion.None,
-        new MeleeStrikeEffect(2.5 / 12.0, ForwardOffset: 14.0f, Radius: 20.0f, Damage: 1));
+        new MeleeStrikeEffect(
+            2.5 / 12.0,
+            ForwardOffset: 6.0f,
+            Radius: 20.0f,
+            Damage: 1,
+            Origin: MeleeOrigin.FrontSurface));
 
     private static readonly AttackMove WhirlwindMove = new(
         "whirlwind",
         11.0 / 24.0,
         AttackMotion.None,
-        new MeleeStrikeEffect(4.6 / 24.0, ForwardOffset: 0.0f, Radius: 29.0f, Damage: 1));
+        new MeleeStrikeEffect(
+            4.6 / 24.0,
+            ForwardOffset: 0.0f,
+            Radius: 29.0f,
+            Damage: 1,
+            Origin: MeleeOrigin.BodyCenter));
 
     public override WeaponKind Kind => WeaponKind.Greatsword2H;
     public override AttackMove? PrimaryAttack => SweepMove;

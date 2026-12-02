@@ -1,6 +1,15 @@
 namespace GdTesting.Simulation.Combat;
 
 /// <summary>
+/// Reference point on the attacker used to project a melee hit volume.
+/// </summary>
+public enum MeleeOrigin
+{
+    BodyCenter,
+    FrontSurface,
+}
+
+/// <summary>
 /// Gameplay effect triggered once when an attack reaches <see cref="TriggerTimeSeconds"/>.
 /// </summary>
 public abstract record AttackEffect(double TriggerTimeSeconds);
@@ -13,7 +22,8 @@ public sealed record MeleeStrikeEffect(
     float ForwardOffset,
     float Radius,
     int Damage = 1,
-    float Knockback = 0.0f) : AttackEffect(TriggerTimeSeconds);
+    float Knockback = 0.0f,
+    MeleeOrigin Origin = MeleeOrigin.FrontSurface) : AttackEffect(TriggerTimeSeconds);
 
 /// <summary>
 /// Projectile spawn event emitted when a ranged attack fires.

@@ -11,13 +11,23 @@ public sealed class LongswordWeapon : Weapon
         "attack",
         4.4 / 12.0,
         AttackMotion.None,
-        new MeleeStrikeEffect(1.1 / 12.0, ForwardOffset: 13.0f, Radius: 15.0f, Damage: 1));
+        new MeleeStrikeEffect(
+            1.1 / 12.0,
+            ForwardOffset: 5.0f,
+            Radius: 15.0f,
+            Damage: 1,
+            Origin: MeleeOrigin.FrontSurface));
 
     private static readonly AttackMove ThrustMove = new(
         "thrust",
         6.0 / 20.0,
         new AttackMotion(WindupSeconds: 0.05, DriveSeconds: 0.10, Distance: 8.0f),
-        new MeleeStrikeEffect(2.0 / 20.0, ForwardOffset: 23.0f, Radius: 8.0f, Damage: 1));
+        new MeleeStrikeEffect(
+            2.0 / 20.0,
+            ForwardOffset: 12.0f,
+            Radius: 10.0f,
+            Damage: 1,
+            Origin: MeleeOrigin.FrontSurface));
 
     public override WeaponKind Kind => WeaponKind.Longsword1H;
     public override AttackMove? PrimaryAttack => SlashMove;

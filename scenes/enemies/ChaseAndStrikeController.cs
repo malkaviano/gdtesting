@@ -1,5 +1,6 @@
 using System.Linq;
 using Godot;
+using GdTesting.Scenes.Combat;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Simulation;
 using GdTesting.Simulation.AI;
@@ -33,8 +34,14 @@ public partial class ChaseAndStrikeController : PawnController
             return default;
         }
 
-        Vector2 offset = target.GlobalPosition - pawn.GlobalPosition;
-        return _brain.Decide(new System.Numerics.Vector2(offset.X, offset.Y));
+        Vector2 offset = target.BodyCenter - pawn.BodyCenter;
+        float surfaceGap = SurfaceTrace.MeasureSurfaceGap(
+            pawn.GetWorld2D().DirectSpaceState,
+            pawn,
+            pawn.BodyCenter,
+            target,
+            target.BodyCenter);
+        return _brain.Decide(new System.Numerics.Vector2(offset.X, offset.Y), surfaceGap);
     }
 
     private Pawn? ResolveTarget(Pawn self)
@@ -53,7 +60,7 @@ public partial class ChaseAndStrikeController : PawnController
                 continue;
             }
 
-            float distSq = self.GlobalPosition.DistanceSquaredTo(candidate.GlobalPosition);
+            float distSq = self.BodyCenter.DistanceSquaredTo(candidate.BodyCenter);
             if (distSq < nearestDistSq)
             {
                 nearestDistSq = distSq;

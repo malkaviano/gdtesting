@@ -16,7 +16,7 @@ Overview of the C# (`net10.0`) and Godot `4.7.2` Mono project structure, boundar
 
 2. **Godot Presentation & Scenes (`scenes/` & `assets/weapons/`)**
    - Thin `Godot.Node` adapters compiled inside `GdTesting.csproj` (referencing `GdTesting.Simulation`):
-     - Combat contracts (`scenes/combat/`): `PhysicsLayers`, `HitInfo`, `IDamageable`.
+     - Combat contracts (`scenes/combat/`): `PhysicsLayers`, `HitInfo`, `IDamageable`, and `SurfaceTrace` (forward trace + traceback for surface-to-surface gap measurement and front-surface melee origins).
      - Weapon resources (`scenes/weapons/` + `assets/weapons/*.tres`): `WeaponProfile` (`[GlobalClass] Resource`) binding each `WeaponKind` to its `SpriteFrames`, optional `ProjectileScene`, and directional muzzle offsets.
      - Pawns & Controllers (`scenes/pawns/`, `scenes/player/`, `scenes/enemies/`): `Pawn` (`CharacterBody2D, IDamageable`) executes movement, animation, melee overlaps, projectile spawning, damage, and knockback; child `PawnController` nodes (`PlayerController`, `ChaseAndStrikeController`) supply `PawnIntent` and loadouts.
      - Projectiles (`scenes/projectiles/`): `Projectile` (`AnimatedSprite2D`) driven by `ProjectileFlight` and `IDamageable`.

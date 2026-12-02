@@ -70,4 +70,61 @@ public sealed class BrownBearSceneSpec
         AssertInt(player.Health).IsEqual(4);
         AssertBool(player.Position.X < start.X - 10).IsTrue();
     }
+
+    [TestCase(55, 0, -1, 0)]
+    [TestCase(-55, 0, 1, 0)]
+    [TestCase(0, 55, 0, -1)]
+    [TestCase(0, -55, 0, 1)]
+    public async Task BearApproachesAndHitsPlayerFromAllFourDirections(
+        float spawnOffsetX,
+        float spawnOffsetY,
+        float expectedPushX,
+        float expectedPushY)
+    {
+        ISceneRunner runner = ISceneRunner.Load("res://scenes/demo_world.tscn", autoFree: true);
+        await runner.AwaitIdleFrame();
+
+        var world = runner.Scene();
+        var player = world.GetNode<Pawn>("Player");
+        var bear = world.GetNode<Pawn>("BrownBear");
+        bear.Position = player.Position + new Vector2(spawnOffsetX, spawnOffsetY);
+        Vector2 start = player.Position;
+        var expectedPush = new Vector2(expectedPushX, expectedPushY);
+
+        await runner.AwaitMillis(1350);
+
+        AssertInt(player.Health).IsEqual(player.MaxHealth - 1);
+        AssertFloat((player.Position - start).Dot(expectedPush)).IsGreater(8.0f);
+    }
+
+    [TestCase(FacingDirection.Right, 36, 0)]
+    [TestCase(FacingDirection.Left, -30, 0)]
+    [TestCase(FacingDirection.Down, 0, 35)]
+    [TestCase(FacingDirection.Up, 0, -27)]
+    public async Task PlayerMeleeWeaponsHitBearFromAllFourDirectionsAtContact(
+        FacingDirection facing,
+        float bearOffsetX,
+        float bearOffsetY)
+    {
+        foreach (int slot in new[] { 1, 3 })
+        {
+            ISceneRunner runner = ISceneRunner.Load("res://scenes/demo_world.tscn", autoFree: true);
+            await runner.AwaitIdleFrame();
+
+            var world = runner.Scene();
+            var player = world.GetNode<Pawn>("Player");
+            var bear = world.GetNode<Pawn>("BrownBear");
+            var controller = (PlayerController)player.Controller!;
+
+            bear.SetPhysicsProcess(false);
+            bear.Position = player.Position + new Vector2(bearOffsetX, bearOffsetY);
+            controller.SelectSlot(slot);
+            player.Simulation.SetFacing(facing);
+
+            AssertBool(player.TryTriggerAttack()).IsTrue();
+            await runner.AwaitMillis(650);
+
+            AssertInt(bear.Health).IsEqual(2);
+        }
+    }
 }

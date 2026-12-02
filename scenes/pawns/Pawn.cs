@@ -37,6 +37,7 @@ public partial class Pawn : CharacterBody2D, IDamageable
     public WeaponProfile? InitialWeapon { get; set; }
 
     private AnimatedSprite2D _anim = null!;
+    private CollisionShape2D? _collisionShape;
     private double _flashTime;
 
     public PawnState Simulation { get; private set; } = new();
@@ -49,10 +50,12 @@ public partial class Pawn : CharacterBody2D, IDamageable
     public bool IsAttacking => Simulation.IsAttacking;
     public bool CanAttack => Simulation.CanAttack;
     public PawnController? Controller { get; private set; }
+    public Vector2 BodyCenter => _collisionShape?.GlobalPosition ?? GlobalPosition + Vector2.Up * MeleeOriginHeight;
 
     public override void _Ready()
     {
         _anim = GetNode<AnimatedSprite2D>("AnimatedSprite2D");
+        _collisionShape = GetNodeOrNull<CollisionShape2D>("CollisionShape2D");
         AddToGroup(GroupName);
 
         uint factionLayer = PhysicsLayers.ForFaction(Faction);
@@ -185,7 +188,11 @@ public partial class Pawn : CharacterBody2D, IDamageable
 
         System.Numerics.Vector2 dir = Facing.ToUnitVector();
         Vector2 facingVec = new(dir.X, dir.Y);
-        Vector2 center = GlobalPosition + facingVec * melee.ForwardOffset + Vector2.Up * MeleeOriginHeight;
+        PhysicsDirectSpaceState2D space = GetWorld2D().DirectSpaceState;
+        Vector2 origin = melee.Origin == MeleeOrigin.FrontSurface
+            ? SurfaceTrace.FindFrontSurface(space, this, BodyCenter, Facing)
+            : BodyCenter;
+        Vector2 center = origin + facingVec * melee.ForwardOffset;
 
         using var disk = new CircleShape2D { Radius = melee.Radius };
         using var query = new PhysicsShapeQueryParameters2D
@@ -197,7 +204,7 @@ public partial class Pawn : CharacterBody2D, IDamageable
         };
 
         Vector2 knockback = facingVec * melee.Knockback;
-        foreach (var hit in GetWorld2D().DirectSpaceState.IntersectShape(query))
+        foreach (var hit in space.IntersectShape(query))
         {
             if (hit["collider"].AsGodotObject() is IDamageable target)
             {

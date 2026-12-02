@@ -11,7 +11,13 @@ public sealed class BearClawsWeapon : Weapon
         "attack",
         1.10,
         AttackMotion.None,
-        new MeleeStrikeEffect(0.40, ForwardOffset: 18.0f, Radius: 18.0f, Damage: 1, Knockback: 12.0f));
+        new MeleeStrikeEffect(
+            0.40,
+            ForwardOffset: 4.0f,
+            Radius: 14.0f,
+            Damage: 1,
+            Knockback: 12.0f,
+            Origin: MeleeOrigin.FrontSurface));
 
     public override WeaponKind Kind => WeaponKind.BearClaws;
     public override AttackMove? PrimaryAttack => SwipeMove;
