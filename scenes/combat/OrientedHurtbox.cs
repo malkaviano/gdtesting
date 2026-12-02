@@ -14,8 +14,9 @@ public partial class OrientedHurtbox : Node, IHurtbox
     public Node2D? VerticalCollider { get; set; }
 
     public FacingDirection ActiveFacing { get; private set; } = PawnState.DefaultFacing;
-    public CollisionObject2D? PhysicsBody => GetParentOrNull<CollisionObject2D>();
     public override void _Ready() => SetFacing(ActiveFacing);
+
+    private Vector2? CenterOverride => HurtboxCenter.FindOn(GetParent())?.Position;
 
     private static bool IsHorizontal(FacingDirection facing) =>
         facing is FacingDirection.Left or FacingDirection.Right;
@@ -24,12 +25,12 @@ public partial class OrientedHurtbox : Node, IHurtbox
     {
         if (!IsHorizontal(facing))
         {
-            return new(VerticalCollider);
+            return new(VerticalCollider, centerOverride: CenterOverride);
         }
 
         bool reflect = HorizontalCollider is MirroredHurtboxPolygon polygon
             && polygon.Mirrored != (facing == FacingDirection.Right);
-        return new(HorizontalCollider, reflect);
+        return new(HorizontalCollider, reflect, CenterOverride);
     }
 
     public bool HasGeometry(FacingDirection facing) => GeometryFor(facing).IsValid;

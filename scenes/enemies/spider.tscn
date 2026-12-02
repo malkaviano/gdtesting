@@ -1,11 +1,11 @@
 [gd_scene format=3 uid="uid://vbn6detet5n5"]
 
 [ext_resource type="Script" uid="uid://722um2qibq5w" path="res://scenes/pawns/Pawn.cs" id="1_pawn"]
-[ext_resource type="Script" uid="uid://byf5ssamoprkn" path="res://scenes/enemies/ChaseAndStrikeController.cs" id="2_controller"]
+[ext_resource type="Script" uid="uid://bgis8fer46bsu" path="res://scenes/enemies/RangedChaseController.cs" id="2_controller"]
 [ext_resource type="Resource" uid="uid://dlbxlx1w504vr" path="res://assets/weapons/spider_venom.tres" id="3_spider_venom"]
 [ext_resource type="SpriteFrames" uid="uid://wf70jo6tgcev" path="res://assets/sprites/spider_frames.tres" id="4_spider_frames"]
 [ext_resource type="Script" uid="uid://br6f2c7gg3uj4" path="res://scenes/debug/CombatGizmos.cs" id="gizmos"]
-[ext_resource type="Script" path="res://scenes/combat/SimpleHurtbox.cs" id="hurtbox"]
+[ext_resource type="Script" uid="uid://c15ipui1nvhwb" path="res://scenes/combat/SimpleHurtbox.cs" id="hurtbox"]
 [ext_resource type="Script" uid="uid://ggm0yq3l6f0a" path="res://scenes/debug/PawnPreview.cs" id="pawn_preview"]
 [ext_resource type="Script" uid="uid://byw1tqnm3cqdl" path="res://scenes/weapons/WeaponEffects.cs" id="weapon_effects"]
 
@@ -31,7 +31,7 @@ offset = Vector2(0, -10)
 position = Vector2(0, -10)
 shape = SubResource("SpiderBody")
 
-[node name="Hurtbox" type="Node" parent="." node_paths=PackedStringArray("Collider")]
+[node name="Hurtbox" type="Node" parent="." unique_id=1195221313 node_paths=PackedStringArray("Collider")]
 script = ExtResource("hurtbox")
 Collider = NodePath("../HurtboxCollider")
 

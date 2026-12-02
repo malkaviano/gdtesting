@@ -1,6 +1,7 @@
 using System.Numerics;
 using GdTesting.Simulation.Combat;
 using GdTesting.Simulation.Pawns;
+using GdTesting.Simulation.Tests.Weapons;
 using GdTesting.Simulation.Weapons;
 using Xunit;
 
@@ -111,7 +112,7 @@ public sealed class PawnStateTests
             PawnStep step = pawn.Step(new PawnIntent(Vector2.One), delta);
             Assert.Equal(facing, step.Facing);
             travel += step.Velocity * (float)delta;
-            if (step.TriggeredEffect is MeleeStrikeEffect)
+            if (step.TriggeredEffect is SweptMeleeEffect)
             {
                 activeSteps++;
                 Assert.True(step.AttackId > 0);
@@ -261,7 +262,7 @@ public sealed class PawnStateTests
             PawnStep step = wolf.Step(default, delta);
             Assert.Equal(facing, step.Facing);
             travel += step.Velocity * (float)delta;
-            if (step.TriggeredEffect is MeleeStrikeEffect)
+            if (step.TriggeredEffect is SweptMeleeEffect)
             {
                 activeSteps++;
                 Assert.True(step.AttackId > 0);
@@ -375,7 +376,7 @@ public sealed class PawnStateTests
         Assert.True(werewolf.TryStartAttack());
         Assert.Equal("rend_right", werewolf.CurrentAttackAnimation);
         PawnStep rendHit = werewolf.Step(default, 0.40);
-        var rendEffect = Assert.IsType<MeleeStrikeEffect>(rendHit.TriggeredEffect);
+        var rendEffect = Assert.IsType<SweptMeleeEffect>(rendHit.TriggeredEffect);
         Assert.Equal(2, rendEffect.Damage);
         werewolf.Step(default, 0.50);
         Assert.True(werewolf.IsOnCooldown);
@@ -422,7 +423,7 @@ public sealed class PawnStateTests
             PawnStep zStep = zombie.Step(new PawnIntent(Vector2.Zero, AttackInput.Primary, FacingDirection.Right), dt);
             if (tick == 0)
             {
-                var melee = Assert.IsType<MeleeStrikeEffect>(zStep.TriggeredEffect);
+                var melee = Assert.IsType<GrabMeleeEffect>(zStep.TriggeredEffect);
                 Assert.False(zombie.ReportMeleeContact(hitAny: true));
                 player.TakeDamage(melee.Damage);
                 player.ApplyHold(melee.HoldDurationSeconds);
@@ -470,13 +471,50 @@ public sealed class PawnStateTests
         Assert.True(zombie.TryStartAttack());
         Assert.True(zombie.IsAttacking);
 
-        Assert.IsType<MeleeStrikeEffect>(zombie.Step(default).TriggeredEffect);
+        Assert.IsType<GrabMeleeEffect>(zombie.Step(default).TriggeredEffect);
         Assert.True(zombie.ReportMeleeContact(hitAny: false));
 
         Assert.False(zombie.IsAttacking);
         Assert.True(zombie.IsOnCooldown);
         Assert.Equal(1.50, zombie.AttackCooldownRemainingSeconds, precision: 3);
         Assert.False(zombie.TryStartAttack());
+    }
+
+    [Fact]
+    public void GrabWithAbortOnMissFalseDoesNotAbortAttackWhenMissing()
+    {
+        var stunSwing = new ConfiguredWeapon(
+            WeaponKind.BearClaws,
+            cooldownSeconds: 0.50,
+            primaryMoves:
+            [
+                new AttackMove(
+                    AnimationNames.Attack,
+                    DurationSeconds: 0.50,
+                    AttackMotion.None,
+                    new GrabMeleeEffect(0.10, 4.0f, 8.0f, HoldDurationSeconds: 0.60, AbortOnMiss: false)),
+            ]);
+        var pawn = new PawnState(stunSwing, FacingDirection.Right);
+        Assert.True(pawn.TryStartAttack());
+
+        PawnStep trigger = pawn.Step(default, 0.15);
+        Assert.IsType<GrabMeleeEffect>(trigger.TriggeredEffect);
+        Assert.False(pawn.ReportMeleeContact(hitAny: false));
+        Assert.True(pawn.IsAttacking);
+        Assert.False(pawn.IsOnCooldown);
+    }
+
+    [Fact]
+    public void SweptAndGrabEffectsRejectNonPositiveDurations()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new SweptMeleeEffect(0.1, 4.0f, 8.0f, ActiveDurationSeconds: 0.0));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new GrabMeleeEffect(0.0, 2.0f, 5.0f, HoldDurationSeconds: 0.0));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new SweptGrabMeleeEffect(0.0, 2.0f, 5.0f, ActiveDurationSeconds: 0.0, HoldDurationSeconds: 1.0));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new SweptGrabMeleeEffect(0.0, 2.0f, 5.0f, ActiveDurationSeconds: 0.2, HoldDurationSeconds: 0.0));
     }
 
     [Fact]
@@ -491,7 +529,7 @@ public sealed class PawnStateTests
                     AnimationNames.Attack,
                     DurationSeconds: 0.30,
                     new AttackMotion(WindupSeconds: 0.05, DriveSeconds: 0.15, Distance: 15.0f),
-                    new MeleeStrikeEffect(0.05, 4.0f, 8.0f, ActiveDurationSeconds: 0.15)),
+                    new SweptMeleeEffect(0.05, 4.0f, 8.0f, ActiveDurationSeconds: 0.15)),
             ]);
         var pawn = new PawnState(weapon, FacingDirection.Right);
 
@@ -533,7 +571,7 @@ public sealed class PawnStateTests
                     AnimationNames.Attack,
                     DurationSeconds: 0.40,
                     new AttackMotion(0.0, 0.20, 12.0f),
-                    new MeleeStrikeEffect(0.0, 2.0f, 6.0f, HoldDurationSeconds: 1.0, ActiveDurationSeconds: 0.20)),
+                    new SweptGrabMeleeEffect(0.0, 2.0f, 6.0f, ActiveDurationSeconds: 0.20, HoldDurationSeconds: 1.0, AbortOnMiss: true)),
             ]);
         var pawn = new PawnState(grabber, FacingDirection.Right);
         Assert.True(pawn.TryStartAttack());

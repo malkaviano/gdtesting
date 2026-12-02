@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="WeaponProfile" format=3 uid="uid://cqmjdktsxvoeh"]
+[gd_resource type="Resource" script_class="MeleeWeaponProfile" format=3 uid="uid://cqmjdktsxvoeh"]
 
-[ext_resource type="Script" uid="uid://cs7m4liskqssk" path="res://scenes/weapons/WeaponProfile.cs" id="1_weapon"]
+[ext_resource type="Script" uid="uid://n61h2np5qtuv" path="res://scenes/weapons/MeleeWeaponProfile.cs" id="1_weapon"]
 [ext_resource type="Script" uid="uid://byxbtf517asw7" path="res://scenes/weapons/AttackMoveProfile.cs" id="2_move"]
 [ext_resource type="Script" uid="uid://d36nme6rpef8c" path="res://scenes/weapons/MeleeStrikeProfile.cs" id="3_melee"]
 [ext_resource type="SpriteFrames" uid="uid://c1y3hp0t5dejr" path="res://assets/sprites/character_2h_greatsword_frames.tres" id="4_frames"]
@@ -31,9 +31,9 @@ Effect = SubResource("Effect_Whirlwind")
 
 [resource]
 script = ExtResource("1_weapon")
-Kind = 3
 CooldownSeconds = 0.2
 EngagementRange = 20.0
-Frames = ExtResource("4_frames")
 PrimaryMoves = [SubResource("Move_Sweep")]
 SecondaryMoves = [SubResource("Move_Whirlwind")]
+Kind = 3
+Frames = ExtResource("4_frames")

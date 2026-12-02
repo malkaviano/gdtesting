@@ -1,6 +1,7 @@
 using GdTesting.Simulation.Combat;
+using GdTesting.Simulation.Weapons;
 
-namespace GdTesting.Simulation.Weapons;
+namespace GdTesting.Simulation.Tests.Weapons;
 
 /// <summary>
 /// Ranged venom spit attack used by spider-type pawns.

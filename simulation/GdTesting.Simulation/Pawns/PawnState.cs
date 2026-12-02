@@ -231,20 +231,20 @@ public sealed class PawnState
             float effectStartFraction = 1.0f;
             float effectEndFraction = 1.0f;
 
-            if (attack.Effect is MeleeStrikeEffect { IsContinuous: true } melee)
+            if (attack.Effect is IContinuousMeleeEffect continuous)
             {
                 bool isActive = deltaSeconds > 0.0
-                    ? (_attackElapsed > melee.TriggerTimeSeconds && previousElapsed < melee.ActiveEndSeconds)
-                    : (previousElapsed == 0.0 && melee.TriggerTimeSeconds == 0.0);
+                    ? (_attackElapsed > continuous.TriggerTimeSeconds && previousElapsed < continuous.ActiveEndSeconds)
+                    : (previousElapsed == 0.0 && continuous.TriggerTimeSeconds == 0.0);
 
                 if (isActive)
                 {
-                    triggered = melee;
+                    triggered = attack.Effect;
                     triggeredAim = _activeAttackAim;
                     if (deltaSeconds > 0.0)
                     {
-                        double stepStart = Math.Max(previousElapsed, melee.TriggerTimeSeconds);
-                        double stepEnd = Math.Min(_attackElapsed, melee.ActiveEndSeconds);
+                        double stepStart = Math.Max(previousElapsed, continuous.TriggerTimeSeconds);
+                        double stepEnd = Math.Min(_attackElapsed, continuous.ActiveEndSeconds);
                         effectStartFraction = (float)Math.Clamp((stepStart - previousElapsed) / deltaSeconds, 0.0, 1.0);
                         effectEndFraction = (float)Math.Clamp((stepEnd - previousElapsed) / deltaSeconds, 0.0, 1.0);
                     }
@@ -313,7 +313,7 @@ public sealed class PawnState
     }
 
     /// <summary>
-    /// Returns true when a missed grab ends the active attack and starts recovery.
+    /// Returns true when an abort-on-miss grab ends the active attack and starts recovery.
     /// </summary>
     public bool ReportMeleeContact(bool hitAny)
     {
@@ -323,12 +323,13 @@ public sealed class PawnState
             return false;
         }
 
-        if (_activeAttack?.Effect is not MeleeStrikeEffect { HoldDurationSeconds: > 0 } melee)
+        if (_activeAttack?.Effect is not IGrabMeleeEffect { AbortOnMiss: true })
         {
             return false;
         }
 
-        if (melee.IsContinuous && (_activeAttackHitAny || _attackElapsed < melee.ActiveEndSeconds))
+        if (_activeAttack.Effect is IContinuousMeleeEffect continuous
+            && (_activeAttackHitAny || _attackElapsed < continuous.ActiveEndSeconds))
         {
             return false;
         }

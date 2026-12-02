@@ -1,6 +1,7 @@
 using GdTesting.Simulation.Combat;
+using GdTesting.Simulation.Weapons;
 
-namespace GdTesting.Simulation.Weapons;
+namespace GdTesting.Simulation.Tests.Weapons;
 
 /// <summary>
 /// Slow grabbing zombie bite that roots the target in place for two seconds on contact.
@@ -11,14 +12,15 @@ public sealed class ZombieBiteWeapon : Weapon
         AnimationNames.Attack,
         2.00,
         AttackMotion.None,
-        new MeleeStrikeEffect(
+        new GrabMeleeEffect(
             TriggerTimeSeconds: 0.0,
             ForwardOffset: 2.0f,
             Radius: 5.0f,
+            HoldDurationSeconds: 2.0,
+            AbortOnMiss: true,
             Damage: 1,
             Knockback: 0.0f,
-            Origin: MeleeOrigin.FrontSurface,
-            HoldDurationSeconds: 2.0));
+            Origin: MeleeOrigin.FrontSurface));
 
     public override WeaponKind Kind => WeaponKind.ZombieBite;
     public override AttackMove? PrimaryAttack => BiteMove;

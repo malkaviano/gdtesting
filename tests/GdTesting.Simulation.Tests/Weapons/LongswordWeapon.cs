@@ -1,6 +1,7 @@
 using GdTesting.Simulation.Combat;
+using GdTesting.Simulation.Weapons;
 
-namespace GdTesting.Simulation.Weapons;
+namespace GdTesting.Simulation.Tests.Weapons;
 
 /// <summary>
 /// One-handed longsword with a quick slash and a lunging thrust.
@@ -22,13 +23,13 @@ public sealed class LongswordWeapon : Weapon
         AnimationNames.Thrust,
         6.0 / 20.0,
         new AttackMotion(WindupSeconds: 0.05, DriveSeconds: 0.10, Distance: 8.0f),
-        new MeleeStrikeEffect(
+        new SweptMeleeEffect(
             0.05,
             ForwardOffset: 12.0f,
             Radius: 10.0f,
+            ActiveDurationSeconds: 0.10,
             Damage: 1,
-            Origin: MeleeOrigin.FrontSurface,
-            ActiveDurationSeconds: 0.10));
+            Origin: MeleeOrigin.FrontSurface));
 
     public override WeaponKind Kind => WeaponKind.Longsword1H;
     public override AttackMove? PrimaryAttack => SlashMove;

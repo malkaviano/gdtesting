@@ -11,10 +11,10 @@ public partial class SimpleHurtbox : Node, IHurtbox
     public Node2D? Collider { get; set; }
 
     public FacingDirection ActiveFacing { get; private set; } = PawnState.DefaultFacing;
-    public CollisionObject2D? PhysicsBody => GetParentOrNull<CollisionObject2D>();
     public override void _Ready() => SetFacing(ActiveFacing);
 
-    private HurtboxGeometry Geometry => new(Collider);
+    private Vector2? CenterOverride => HurtboxCenter.FindOn(GetParent())?.Position;
+    private HurtboxGeometry Geometry => new(Collider, centerOverride: CenterOverride);
 
     public bool HasGeometry(FacingDirection facing) => Geometry.IsValid;
 

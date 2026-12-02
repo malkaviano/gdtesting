@@ -1,12 +1,12 @@
 [gd_scene format=3 uid="uid://dtbysd0k6opo8"]
 
 [ext_resource type="Script" uid="uid://722um2qibq5w" path="res://scenes/pawns/Pawn.cs" id="1_pawn"]
-[ext_resource type="Script" uid="uid://byf5ssamoprkn" path="res://scenes/enemies/ChaseAndStrikeController.cs" id="2_controller"]
+[ext_resource type="Script" uid="uid://bkvteyup40u08" path="res://scenes/enemies/MeleeChaseController.cs" id="2_controller"]
 [ext_resource type="Resource" uid="uid://wi21hjdkoyvr" path="res://assets/weapons/werewolf_claws.tres" id="3_werewolf_claws"]
 [ext_resource type="SpriteFrames" uid="uid://dc1ddh1hagkaw" path="res://assets/sprites/werewolf_frames.tres" id="4_werewolf_frames"]
 [ext_resource type="Script" uid="uid://br6f2c7gg3uj4" path="res://scenes/debug/CombatGizmos.cs" id="gizmos"]
 [ext_resource type="Script" uid="uid://dd2biwt4g08q6" path="res://scenes/combat/OrientedHurtbox.cs" id="hurtbox"]
-[ext_resource type="Script" path="res://scenes/combat/HurtboxCenter.cs" id="hurtbox_center"]
+[ext_resource type="Script" uid="uid://st0g6q5mel75" path="res://scenes/combat/HurtboxCenter.cs" id="hurtbox_center"]
 [ext_resource type="Script" uid="uid://c8fs1nvkthgvt" path="res://scenes/combat/MirroredHurtboxPolygon.cs" id="mirrored_polygon"]
 [ext_resource type="Script" uid="uid://ggm0yq3l6f0a" path="res://scenes/debug/PawnPreview.cs" id="pawn_preview"]
 [ext_resource type="Script" uid="uid://byw1tqnm3cqdl" path="res://scenes/weapons/WeaponEffects.cs" id="weapon_effects"]
@@ -43,7 +43,7 @@ position = Vector2(0, -20)
 shape = SubResource("VerticalBody")
 disabled = true
 
-[node name="HurtboxCenter" type="Marker2D" parent="."]
+[node name="HurtboxCenter" type="Marker2D" parent="." unique_id=1705581550]
 position = Vector2(0, -23)
 gizmo_extents = 3.0
 script = ExtResource("hurtbox_center")

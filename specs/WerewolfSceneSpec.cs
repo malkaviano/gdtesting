@@ -6,6 +6,7 @@ using GdTesting.Scenes.Enemies;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Scenes.Player;
 using GdTesting.Scenes.Projectiles;
+using GdTesting.Scenes.Weapons;
 using GdTesting.Simulation;
 using GdTesting.Simulation.Weapons;
 using static GdUnit4.Assertions;
@@ -24,14 +25,16 @@ public sealed class WerewolfSceneSpec
 
         var werewolf = (Pawn)runner.Scene();
         var anim = werewolf.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
-        AssertObject(werewolf.Controller).IsInstanceOf<ChaseAndStrikeController>();
+        AssertObject(werewolf.Controller).IsInstanceOf<MeleeChaseController>();
 
         AssertThat(werewolf.Faction).IsEqual(Faction.Enemy);
         AssertThat(werewolf.WeaponKind).IsEqual(WeaponKind.WerewolfClaws);
         AssertInt(werewolf.MaxHealth).IsEqual(4);
         AssertInt(werewolf.Health).IsEqual(4);
         AssertFloat(werewolf.MoveSpeed).IsEqual(68.0f);
-        AssertFloat(werewolf.EquippedWeapon.EngagementRange).IsEqual(werewolf.EquippedProfile!.EngagementRange);
+        AssertObject(werewolf.EquippedProfile).IsInstanceOf<MeleeWeaponProfile>();
+        var werewolfProfile = (MeleeWeaponProfile)werewolf.EquippedProfile!;
+        AssertFloat(werewolf.EquippedWeapon.EngagementRange).IsEqual(werewolfProfile.EngagementRange);
         AssertFloat(werewolf.EquippedWeapon.EngagementRange).IsGreater(0.0f);
         AssertFloat(werewolf.Hurtbox.GetLocalBounds(werewolf.Facing).Size.Y).IsGreater(26.0f);
         AssertThat(anim.Offset).IsEqual(new Vector2(0, -18));

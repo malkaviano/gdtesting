@@ -36,8 +36,8 @@ public sealed class ConfiguredWeapon : Weapon
     public override double CooldownSeconds { get; }
     public override float EngagementRange { get; }
 
-    public IReadOnlyList<AttackMove> PrimaryMoves => _primaryMoves;
-    public IReadOnlyList<AttackMove> SecondaryMoves => _secondaryMoves;
+    public override IReadOnlyList<AttackMove> GetPrimaryMoves() => _primaryMoves;
+    public override IReadOnlyList<AttackMove> GetSecondaryMoves() => _secondaryMoves;
 
     /// <summary>
     /// Resolves the move for <paramref name="input"/>, randomly picking when multiple moves are configured.

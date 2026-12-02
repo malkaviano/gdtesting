@@ -30,21 +30,12 @@ public partial class Pawn : CharacterBody2D, IDamageable
     [Export]
     public WeaponProfile? InitialWeapon { get; set; }
 
-    [ExportGroup("Debug Gizmos")]
-    [Export]
-    public bool ShowCombatGizmos { get; set; } = true;
-
-    [Export]
-    public bool ShowAllDirectionsInEditor { get; set; } = true;
-
-    [Export]
-    public bool ShowGizmosInGame { get; set; }
-
     private AnimatedSprite2D _anim = null!;
     private IHurtbox? _hurtbox;
+    private WeaponEffects? _weaponEffects;
     private FacingDirection _appliedFacing = PawnState.DefaultFacing;
     private double _flashTime;
-    private Pawn? _heldBy;
+    private readonly HoldLink _holdLink = new();
 
     public PawnState Simulation { get; private set; } = new();
     public WeaponProfile? EquippedProfile { get; private set; }
@@ -88,24 +79,29 @@ public partial class Pawn : CharacterBody2D, IDamageable
         }
 
         Simulation = new PawnState(
-            InitialWeapon?.CreateWeapon() ?? new UnarmedWeapon(),
+            initialWeapon: null,
             PawnState.DefaultFacing,
             MoveSpeed,
             MaxHealth);
         ApplyHurtboxFacing(PawnState.DefaultFacing);
 
-        if (InitialWeapon is not null)
-        {
-            EquipWeapon(InitialWeapon);
-        }
-        else
-        {
-            _anim.Play(Simulation.CurrentIdleAnimation);
-        }
-
         Controller = GetChildren().OfType<PawnController>().FirstOrDefault();
         Controller?.Attach(this);
+
+        if (EquippedProfile is null)
+        {
+            if (InitialWeapon is not null)
+            {
+                EquipWeapon(InitialWeapon);
+            }
+            else
+            {
+                _anim.Play(Simulation.CurrentIdleAnimation);
+            }
+        }
     }
+
+    public override void _ExitTree() => _holdLink.Clear();
 
     public override void _PhysicsProcess(double delta)
     {
@@ -123,14 +119,9 @@ public partial class Pawn : CharacterBody2D, IDamageable
             }
         }
 
-        if (Simulation.IsHeld && _heldBy is not null && (!IsInstanceValid(_heldBy) || !_heldBy.IsAlive))
+        if (!Simulation.IsHeld)
         {
-            Simulation.ClearHold();
-            _heldBy = null;
-        }
-        else if (!Simulation.IsHeld)
-        {
-            _heldBy = null;
+            _holdLink.Clear();
         }
 
         if (Simulation.Facing != _appliedFacing)
@@ -144,6 +135,10 @@ public partial class Pawn : CharacterBody2D, IDamageable
         {
             ApplyHurtboxFacing(step.Facing);
         }
+        if (!Simulation.IsHeld)
+        {
+            _holdLink.Clear();
+        }
 
         Vector2 previousPosition = GlobalPosition;
         Velocity = new Vector2(step.Velocity.X, step.Velocity.Y);
@@ -152,15 +147,22 @@ public partial class Pawn : CharacterBody2D, IDamageable
         string animation = step.AnimationName;
         if (step.TriggeredEffect is { } effect)
         {
-            EffectTriggered?.Invoke(new AttackEffectNotification(
+            var notification = new AttackEffectNotification(
                 step.AttackId,
                 effect,
                 step.Facing,
                 step.AimDirection,
                 GlobalPosition - previousPosition,
                 step.EffectStartFraction,
-                step.EffectEndFraction));
-            animation = Simulation.CurrentAttackAnimation;
+                step.EffectEndFraction);
+
+            if (TryResolveWeaponEffects()?.ResolveEffect(this, notification) is bool hitAny
+                && Simulation.ReportMeleeContact(hitAny))
+            {
+                animation = Simulation.CurrentIdleAnimation;
+            }
+
+            EffectTriggered?.Invoke(notification);
         }
 
         if (step.AttackStarted || _anim.Animation != animation)
@@ -219,7 +221,7 @@ public partial class Pawn : CharacterBody2D, IDamageable
         if (hit.HoldDurationSeconds > 0.0 && Simulation.IsAlive)
         {
             Simulation.ApplyHold(hit.HoldDurationSeconds);
-            _heldBy = hit.Source as Pawn;
+            _holdLink.Bind(hit.Source, Simulation.ClearHold);
         }
 
         if (hit.Knockback != Vector2.Zero && !Simulation.IsHeld)
@@ -229,6 +231,7 @@ public partial class Pawn : CharacterBody2D, IDamageable
 
         if (!Simulation.IsAlive)
         {
+            _holdLink.Clear();
             QueueFree();
         }
     }
@@ -256,5 +259,18 @@ public partial class Pawn : CharacterBody2D, IDamageable
         }
 
         return child;
+    }
+
+    private WeaponEffects? TryResolveWeaponEffects()
+    {
+        if (_weaponEffects is not null
+            && IsInstanceValid(_weaponEffects)
+            && _weaponEffects.GetParent() == this)
+        {
+            return _weaponEffects;
+        }
+
+        _weaponEffects = GetChildren().OfType<WeaponEffects>().FirstOrDefault();
+        return _weaponEffects;
     }
 }

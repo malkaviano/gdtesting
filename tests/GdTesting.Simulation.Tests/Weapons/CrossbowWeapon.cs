@@ -1,6 +1,7 @@
 using GdTesting.Simulation.Combat;
+using GdTesting.Simulation.Weapons;
 
-namespace GdTesting.Simulation.Weapons;
+namespace GdTesting.Simulation.Tests.Weapons;
 
 /// <summary>
 /// Ranged crossbow supporting standing shots and an evasive backstep shot.

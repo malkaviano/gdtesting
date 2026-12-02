@@ -60,8 +60,7 @@ public sealed class SweptMeleeSpec
         player.SetPhysicsProcess(false);
 
         wolf.Simulation.SetFacing(FacingDirection.Right);
-        PhysicsDirectSpaceState2D space = wolf.GetWorld2D().DirectSpaceState;
-        Vector2 wolfFront = SurfaceTrace.FindFrontSurface(space, wolf.Hurtbox, FacingDirection.Right);
+        Vector2 wolfFront = SurfaceTrace.FindFrontSurface(wolf.Hurtbox, FacingDirection.Right);
 
         // Position Player mid-pounce (8 px ahead of Wolf's starting snout) so Wolf drives into Player across several active ticks.
         player.GlobalPosition += (wolfFront + Vector2.Right * 8) - player.BodyCenter;
@@ -84,14 +83,14 @@ public sealed class SweptMeleeSpec
         var spider = world.GetNode<Pawn>(SceneNodeNames.Spider);
         spider.SetPhysicsProcess(false);
 
-        var sweptStrike = new MeleeStrikeEffect(
+        var sweptStrike = new SweptMeleeEffect(
             TriggerTimeSeconds: 0.0,
             ForwardOffset: 0.0f,
             Radius: 7.0f,
+            ActiveDurationSeconds: 0.2,
             Damage: 1,
             Knockback: 0.0f,
-            Origin: MeleeOrigin.BodyCenter,
-            ActiveDurationSeconds: 0.2);
+            Origin: MeleeOrigin.BodyCenter);
 
         // Segment endpoints are 30 px left/right of Spider (Spider radius = 10, strike radius = 7), so neither circle reaches it alone.
         Vector2 startCenter = spider.BodyCenter + Vector2.Left * 30;
@@ -119,10 +118,10 @@ public sealed class SweptMeleeSpec
         wolf.SetPhysicsProcess(false);
 
         AttackMove bite = wolf.EquippedWeapon.PrimaryAttack!;
-        var strike = (MeleeStrikeEffect)bite.Effect!;
+        var strike = (SweptMeleeEffect)bite.Effect!;
 
         // Check start, mid-corridor (offset laterally), and far end of the 16 px jump corridor.
-        Vector2 wolfFront = SurfaceTrace.FindFrontSurface(wolf.GetWorld2D().DirectSpaceState, wolf.Hurtbox, FacingDirection.Right);
+        Vector2 wolfFront = SurfaceTrace.FindFrontSurface(wolf.Hurtbox, FacingDirection.Right);
         foreach (Vector2 offset in new[] { new Vector2(4.0f, 0.0f), new Vector2(10.0f, 12.0f), new Vector2(22.0f, 0.0f) })
         {
             player.GlobalPosition += (wolfFront + offset) - player.BodyCenter;

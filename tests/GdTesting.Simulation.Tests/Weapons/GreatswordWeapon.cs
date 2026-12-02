@@ -1,6 +1,7 @@
 using GdTesting.Simulation.Combat;
+using GdTesting.Simulation.Weapons;
 
-namespace GdTesting.Simulation.Weapons;
+namespace GdTesting.Simulation.Tests.Weapons;
 
 /// <summary>
 /// Two-handed greatsword with a wide sweep and a 360-degree whirlwind spin.

@@ -24,6 +24,16 @@ public abstract class Weapon
     public bool CanAttack => PrimaryAttack is not null || SecondaryAttack is not null;
 
     /// <summary>
+    /// Returns all moves available to primary attack input for UI or debug inspection.
+    /// </summary>
+    public virtual IReadOnlyList<AttackMove> GetPrimaryMoves() => PrimaryAttack is { } move ? [move] : [];
+
+    /// <summary>
+    /// Returns all moves available to secondary attack input for UI or debug inspection.
+    /// </summary>
+    public virtual IReadOnlyList<AttackMove> GetSecondaryMoves() => SecondaryAttack is { } move ? [move] : [];
+
+    /// <summary>
     /// Resolves the <see cref="AttackMove"/> mapped to <paramref name="input"/>, if supported.
     /// </summary>
     public AttackMove? ResolveAttack(AttackInput input) => ResolveAttack(input, null);

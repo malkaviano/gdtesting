@@ -5,41 +5,26 @@ using GdTesting.Simulation.Pawns;
 namespace GdTesting.Simulation.AI;
 
 /// <summary>
-/// Pure AI decision policy that chases a target until surface gap is within <see cref="EngagementRange"/> and then strikes.
+/// Pure AI decision policy that chases a target until surface gap is within engagement range and then strikes.
 /// </summary>
-public sealed class ChaseAndStrikeBrain
+public static class ChaseAndStrikeBrain
 {
-    public const float DefaultEngagementRange = 10.0f;
-
-    public float EngagementRange { get; }
-
     /// <summary>
-    /// Initializes a chase-and-strike brain with a positive engagement clearance in pixels.
+    /// Computes the next movement/attack <see cref="PawnIntent"/> using explicit surface-to-surface gap and weapon engagement range.
     /// </summary>
-    public ChaseAndStrikeBrain(float engagementRange = DefaultEngagementRange)
+    public static PawnIntent Decide(Vector2 toTarget, float surfaceDistance, float engagementRange)
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(engagementRange);
-        EngagementRange = engagementRange;
-    }
+        ArgumentOutOfRangeException.ThrowIfNegative(surfaceDistance);
+        ArgumentOutOfRangeException.ThrowIfNegative(engagementRange);
 
-    /// <summary>
-    /// Computes the next movement/attack <see cref="PawnIntent"/> using optional surface-to-surface distance and engagement range.
-    /// </summary>
-    public PawnIntent Decide(Vector2 toTarget, float? surfaceDistance = null, float? engagementRange = null)
-    {
         if (toTarget == Vector2.Zero)
         {
             return new PawnIntent(Vector2.Zero, AttackInput.Primary);
         }
 
-        float distance = surfaceDistance ?? toTarget.Length();
-        ArgumentOutOfRangeException.ThrowIfNegative(distance);
-        float activeRange = engagementRange ?? EngagementRange;
-        ArgumentOutOfRangeException.ThrowIfNegative(activeRange);
-
         FacingDirection facing = FacingDirectionExtensions.FromVector(toTarget);
         Vector2 aim = Vector2.Normalize(toTarget);
-        if (distance > activeRange)
+        if (surfaceDistance > engagementRange)
         {
             return new PawnIntent(aim, null, facing);
         }

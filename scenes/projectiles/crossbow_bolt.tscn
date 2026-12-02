@@ -1,11 +1,10 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://cw6jguq74xat"]
 
-[ext_resource type="Script" path="res://scenes/projectiles/Projectile.cs" id="1_script"]
-[ext_resource type="SpriteFrames" path="res://assets/sprites/bolt_xbow_frames.tres" id="2_frames"]
+[ext_resource type="Script" uid="uid://c7cu877rxjm4e" path="res://scenes/projectiles/Projectile.cs" id="1_script"]
+[ext_resource type="SpriteFrames" uid="uid://cg637cro63kg0" path="res://assets/sprites/bolt_xbow_frames.tres" id="2_frames"]
 
-[node name="CrossbowBolt" type="AnimatedSprite2D"]
+[node name="CrossbowBolt" type="AnimatedSprite2D" unique_id=825640488]
 texture_filter = 1
 sprite_frames = ExtResource("2_frames")
 animation = &"bolt_down"
 script = ExtResource("1_script")
-AnimationPrefix = "bolt"

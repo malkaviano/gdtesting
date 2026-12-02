@@ -6,6 +6,7 @@ using GdTesting.Scenes.Enemies;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Scenes.Player;
 using GdTesting.Scenes.Projectiles;
+using GdTesting.Scenes.Weapons;
 using GdTesting.Simulation;
 using GdTesting.Simulation.Weapons;
 using static GdUnit4.Assertions;
@@ -24,14 +25,16 @@ public sealed class SkeletonSceneSpec
 
         var skeleton = (Pawn)runner.Scene();
         var anim = skeleton.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
-        AssertObject(skeleton.Controller).IsInstanceOf<ChaseAndStrikeController>();
+        AssertObject(skeleton.Controller).IsInstanceOf<MeleeChaseController>();
 
         AssertThat(skeleton.Faction).IsEqual(Faction.Enemy);
         AssertThat(skeleton.WeaponKind).IsEqual(WeaponKind.SkeletonAxe);
         AssertInt(skeleton.MaxHealth).IsEqual(2);
         AssertInt(skeleton.Health).IsEqual(2);
         AssertFloat(skeleton.MoveSpeed).IsEqual(48.0f);
-        AssertFloat(skeleton.EquippedWeapon.EngagementRange).IsEqual(skeleton.EquippedProfile!.EngagementRange);
+        AssertObject(skeleton.EquippedProfile).IsInstanceOf<MeleeWeaponProfile>();
+        var skeletonProfile = (MeleeWeaponProfile)skeleton.EquippedProfile!;
+        AssertFloat(skeleton.EquippedWeapon.EngagementRange).IsEqual(skeletonProfile.EngagementRange);
         AssertFloat(skeleton.EquippedWeapon.EngagementRange).IsGreater(0.0f);
         AssertThat(anim.Offset).IsEqual(new Vector2(0, -14));
         AssertString(anim.Animation.ToString()).IsEqual("idle_right");

@@ -3,6 +3,7 @@ using GdTesting.Simulation;
 using GdTesting.Simulation.AI;
 using GdTesting.Simulation.Combat;
 using GdTesting.Simulation.Pawns;
+using GdTesting.Simulation.Tests.Weapons;
 using GdTesting.Simulation.Weapons;
 using Xunit;
 
@@ -27,28 +28,27 @@ public sealed class ChaseAndStrikeBrainTests
     [Fact]
     public void ChasesOutsideRangeThenFacesAndStrikesInsideRange()
     {
-        var brain = new ChaseAndStrikeBrain(engagementRange: 10.0f);
         var bear = new PawnState(new BearClawsWeapon(), FacingDirection.Left, moveSpeed: 30.0f, maxHealth: 3);
 
-        PawnIntent chase = brain.Decide(new Vector2(100.0f, 0.0f), surfaceDistance: 25.0f);
+        PawnIntent chase = ChaseAndStrikeBrain.Decide(new Vector2(100.0f, 0.0f), surfaceDistance: 25.0f, engagementRange: 10.0f);
         Assert.Null(chase.Attack);
         Assert.Equal(FacingDirection.Right, chase.DesiredFacing);
         Assert.True(bear.Step(chase, 0.1).Velocity.X > 0.0f);
 
         // Even with a large center-to-center distance (asymmetric collider), small surface gap triggers strike.
-        PawnIntent strike = brain.Decide(new Vector2(-36.0f, 0.0f), surfaceDistance: 0.08f);
+        PawnIntent strike = ChaseAndStrikeBrain.Decide(new Vector2(-36.0f, 0.0f), surfaceDistance: 0.08f, engagementRange: 10.0f);
         Assert.Equal(AttackInput.Primary, strike.Attack);
         Assert.Equal(FacingDirection.Left, strike.DesiredFacing);
         Assert.Equal(-Vector2.UnitX, strike.AimDirection);
 
-        // Passing an explicit weapon engagement range dynamically overrides the brain's default threshold.
-        PawnIntent rangedStrike = brain.Decide(new Vector2(60.0f, 0.0f), surfaceDistance: 50.0f, engagementRange: 90.0f);
+        // Passing an explicit weapon engagement range switches between ranged strike and tight chase.
+        PawnIntent rangedStrike = ChaseAndStrikeBrain.Decide(new Vector2(60.0f, 0.0f), surfaceDistance: 50.0f, engagementRange: 90.0f);
         Assert.Equal(AttackInput.Primary, rangedStrike.Attack);
-        PawnIntent tightChase = brain.Decide(new Vector2(60.0f, 0.0f), surfaceDistance: 5.0f, engagementRange: 3.0f);
+        PawnIntent tightChase = ChaseAndStrikeBrain.Decide(new Vector2(60.0f, 0.0f), surfaceDistance: 5.0f, engagementRange: 3.0f);
         Assert.Null(tightChase.Attack);
         Assert.True(tightChase.MoveDirection.X > 0.0f);
 
-        PawnIntent diagonal = brain.Decide(new Vector2(3.0f, -4.0f), surfaceDistance: 5.0f);
+        PawnIntent diagonal = ChaseAndStrikeBrain.Decide(new Vector2(3.0f, -4.0f), surfaceDistance: 5.0f, engagementRange: 10.0f);
         Assert.Equal(AttackInput.Primary, diagonal.Attack);
         Assert.Equal(FacingDirection.Up, diagonal.DesiredFacing);
         Assert.Equal(new Vector2(0.6f, -0.8f), diagonal.AimDirection);
@@ -58,8 +58,22 @@ public sealed class ChaseAndStrikeBrainTests
         Assert.True(start.AttackStarted);
         Assert.Null(start.TriggeredEffect);
 
-        PawnStep contact = bear.Step(brain.Decide(new Vector2(-36.0f, 0.0f), surfaceDistance: 0.08f), 0.21);
+        PawnStep contact = bear.Step(
+            ChaseAndStrikeBrain.Decide(new Vector2(-36.0f, 0.0f), surfaceDistance: 0.08f, engagementRange: 10.0f),
+            0.21);
         Assert.IsType<MeleeStrikeEffect>(contact.TriggeredEffect);
-        Assert.Null(bear.Step(brain.Decide(new Vector2(-36.0f, 0.0f), surfaceDistance: 0.08f), 0.15).TriggeredEffect);
+        Assert.Null(
+            bear.Step(
+                ChaseAndStrikeBrain.Decide(new Vector2(-36.0f, 0.0f), surfaceDistance: 0.08f, engagementRange: 10.0f),
+                0.15).TriggeredEffect);
+    }
+
+    [Fact]
+    public void RejectsNegativeDistanceOrEngagementRange()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            ChaseAndStrikeBrain.Decide(Vector2.UnitX, surfaceDistance: -0.1f, engagementRange: 10.0f));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            ChaseAndStrikeBrain.Decide(Vector2.UnitX, surfaceDistance: 1.0f, engagementRange: -1.0f));
     }
 }

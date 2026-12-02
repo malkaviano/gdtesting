@@ -29,7 +29,7 @@ public sealed class BrownBearSceneSpec
 
         AssertThat(bear.Faction).IsEqual(Faction.Enemy);
         AssertThat(bear.WeaponKind).IsEqual(WeaponKind.BearClaws);
-        AssertObject(bear.Controller).IsInstanceOf<ChaseAndStrikeController>();
+        AssertObject(bear.Controller).IsInstanceOf<MeleeChaseController>();
 
         bear.SetPhysicsProcess(false);
         controller.SelectSlot(2);

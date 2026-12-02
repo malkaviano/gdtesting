@@ -1,6 +1,7 @@
 using System.Numerics;
 using GdTesting.Simulation;
 using GdTesting.Simulation.Combat;
+using GdTesting.Simulation.Tests.Weapons;
 using GdTesting.Simulation.Weapons;
 using Xunit;
 

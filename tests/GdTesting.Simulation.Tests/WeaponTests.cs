@@ -1,4 +1,5 @@
 using GdTesting.Simulation.Combat;
+using GdTesting.Simulation.Tests.Weapons;
 using GdTesting.Simulation.Weapons;
 using Xunit;
 
@@ -26,14 +27,11 @@ public sealed class WeaponTests
         Assert.True(weapon.CanAttack);
         var slash = Assert.IsType<MeleeStrikeEffect>(weapon.PrimaryAttack!.Effect);
         Assert.Equal(MeleeOrigin.FrontSurface, slash.Origin);
-        Assert.False(slash.IsContinuous);
-        Assert.Equal(0.0, slash.ActiveDurationSeconds);
         Assert.Equal("thrust", weapon.SecondaryAttack!.AnimationPrefix);
         Assert.Equal(8.0f, weapon.SecondaryAttack.Motion.Distance);
-        var thrust = Assert.IsType<MeleeStrikeEffect>(weapon.SecondaryAttack.Effect);
+        var thrust = Assert.IsType<SweptMeleeEffect>(weapon.SecondaryAttack.Effect);
         Assert.Equal(0.05, thrust.TriggerTimeSeconds);
         Assert.Equal(0.10, thrust.ActiveDurationSeconds);
-        Assert.True(thrust.IsContinuous);
         Assert.Equal(MeleeOrigin.FrontSurface, thrust.Origin);
     }
 
@@ -88,10 +86,9 @@ public sealed class WeaponTests
         Assert.Equal(0.24, weapon.PrimaryAttack.Motion.WindupSeconds);
         Assert.Equal(0.14, weapon.PrimaryAttack.Motion.DriveSeconds);
         Assert.Equal(16.0f, weapon.PrimaryAttack.Motion.Distance);
-        var bite = Assert.IsType<MeleeStrikeEffect>(weapon.PrimaryAttack.Effect);
+        var bite = Assert.IsType<SweptMeleeEffect>(weapon.PrimaryAttack.Effect);
         Assert.Equal(0.24, bite.TriggerTimeSeconds);
         Assert.Equal(0.14, bite.ActiveDurationSeconds);
-        Assert.True(bite.IsContinuous);
         Assert.Equal(MeleeOrigin.FrontSurface, bite.Origin);
         Assert.Equal(1, bite.Damage);
         Assert.Equal(6.0f, bite.Knockback);
@@ -121,11 +118,12 @@ public sealed class WeaponTests
         Assert.IsType<ZombieBiteWeapon>(weapon);
         Assert.Equal(2.00, weapon.PrimaryAttack!.DurationSeconds);
         Assert.Equal(1.50, weapon.CooldownSeconds);
-        var bite = Assert.IsType<MeleeStrikeEffect>(weapon.PrimaryAttack.Effect);
+        var bite = Assert.IsType<GrabMeleeEffect>(weapon.PrimaryAttack.Effect);
         Assert.Equal(0.0, bite.TriggerTimeSeconds);
         Assert.Equal(2.0f, bite.ForwardOffset);
         Assert.Equal(5.0f, bite.Radius);
         Assert.Equal(2.0, bite.HoldDurationSeconds);
+        Assert.True(bite.AbortOnMiss);
         Assert.Equal(1, bite.Damage);
         Assert.Equal(0.0f, bite.Knockback);
         Assert.Equal(MeleeOrigin.FrontSurface, bite.Origin);
@@ -138,7 +136,7 @@ public sealed class WeaponTests
             AnimationNames.Attack,
             0.50,
             AttackMotion.None,
-            new MeleeStrikeEffect(0.20, 3.0f, 8.0f, Damage: 2, HoldDurationSeconds: 1.5));
+            new GrabMeleeEffect(0.20, 3.0f, 8.0f, HoldDurationSeconds: 1.5, AbortOnMiss: true, Damage: 2));
         var primaryB = new AttackMove(
             AnimationNames.Rend,
             0.70,
@@ -238,8 +236,7 @@ public sealed class WeaponTests
         Assert.Equal("pounce", weapon.ResolveAttack(AttackInput.Primary, _ => 2)!.AnimationPrefix);
         foreach (AttackMove move in WerewolfClawsWeapon.PrimaryMoves)
         {
-            var strike = Assert.IsType<MeleeStrikeEffect>(move.Effect);
-            Assert.True(strike.IsContinuous);
+            var strike = Assert.IsType<SweptMeleeEffect>(move.Effect);
             Assert.Equal(move.Motion.WindupSeconds, strike.TriggerTimeSeconds);
             Assert.Equal(move.Motion.DriveSeconds, strike.ActiveDurationSeconds);
         }

@@ -1,9 +1,9 @@
-[gd_resource type="Resource" script_class="WeaponProfile" format=3 uid="uid://dlbxlx1w504vr"]
+[gd_resource type="Resource" script_class="RangedWeaponProfile" format=3 uid="uid://dlbxlx1w504vr"]
 
-[ext_resource type="Script" uid="uid://cs7m4liskqssk" path="res://scenes/weapons/WeaponProfile.cs" id="1_weapon"]
+[ext_resource type="Script" uid="uid://d0kj1bfq352pl" path="res://scenes/weapons/RangedWeaponProfile.cs" id="1_weapon"]
 [ext_resource type="Script" uid="uid://byxbtf517asw7" path="res://scenes/weapons/AttackMoveProfile.cs" id="2_move"]
 [ext_resource type="Script" uid="uid://60xwtj2kqb5g" path="res://scenes/weapons/ProjectileShotProfile.cs" id="3_shot"]
-[ext_resource type="Script" uid="uid://dne036qldgmyh" path="res://scenes/weapons/ProjectileEmitterProfile.cs" id="4_emitter"]
+[ext_resource type="Script" uid="uid://cac1mk2mbd1gr" path="res://scenes/weapons/RadialProjectileEmitter.cs" id="4_emitter"]
 [ext_resource type="SpriteFrames" uid="uid://wf70jo6tgcev" path="res://assets/sprites/spider_frames.tres" id="5_frames"]
 [ext_resource type="PackedScene" path="res://scenes/projectiles/venom_glob.tscn" id="6_venom"]
 
@@ -21,16 +21,12 @@ Effect = SubResource("Effect_Spit")
 [sub_resource type="Resource" id="Emitter_Spider"]
 script = ExtResource("4_emitter")
 ProjectileScene = ExtResource("6_venom")
-MuzzleDown = Vector2(0, 1)
-MuzzleLeft = Vector2(-11, -10)
-MuzzleRight = Vector2(11, -10)
-MuzzleUp = Vector2(0, -21)
 
 [resource]
 script = ExtResource("1_weapon")
-Kind = 6
+ProjectileEmitter = SubResource("Emitter_Spider")
 CooldownSeconds = 0.8
 EngagementRange = 90.0
-Frames = ExtResource("5_frames")
 PrimaryMoves = [SubResource("Move_Spit")]
-ProjectileEmitter = SubResource("Emitter_Spider")
+Kind = 6
+Frames = ExtResource("5_frames")

@@ -1,7 +1,9 @@
-namespace GdTesting.Simulation.Weapons;
+using GdTesting.Simulation.Weapons;
+
+namespace GdTesting.Simulation.Tests.Weapons;
 
 /// <summary>
-/// Instantiates concrete <see cref="Weapon"/> implementations from serialized <see cref="WeaponKind"/> keys.
+/// Test-fixture factory instantiating preset <see cref="Weapon"/> implementations from <see cref="WeaponKind"/> keys.
 /// </summary>
 public static class WeaponCatalog
 {

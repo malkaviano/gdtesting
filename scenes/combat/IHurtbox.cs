@@ -9,7 +9,6 @@ namespace GdTesting.Scenes.Combat;
 public interface IHurtbox
 {
     FacingDirection ActiveFacing { get; }
-    CollisionObject2D? PhysicsBody { get; }
     Vector2 LocalCenter => GetLocalCenter(ActiveFacing);
     Vector2 WorldCenter => ToGlobal(LocalCenter);
 

@@ -7,42 +7,48 @@ using GdTesting.Simulation.Combat;
 
 namespace GdTesting.Scenes.Combat;
 
+internal readonly record struct LocalMeleeSweep(
+    Vector2 BaseOrigin,
+    Vector2 MotionEndOrigin,
+    Vector2 StartCenter,
+    Vector2 EndCenter,
+    float Radius);
+
 /// <summary>
-/// Uses the same disk or swept-capsule volume for reach prediction and delivering melee hits across travel paths.
+/// Uses a single shared volume calculation for reach prediction, hit delivery, and debug gizmo drawing.
 /// </summary>
 internal static class MeleeCombat
 {
     private const float SweepEpsilon = 0.001f;
 
     public static bool CanReach(
-        Pawn attacker, Pawn target, FacingDirection facing, MeleeStrikeEffect melee, AttackMotion motion, double delta)
+        Pawn attacker, Pawn target, FacingDirection facing, MeleeAttackEffect melee, AttackMotion motion, double delta)
     {
         Vector2 baseCenter = StrikeCenter(attacker, melee, facing);
-        if (!melee.IsContinuous)
+        (float startAdvance, float endAdvance) = SampleSweepAdvances(melee, motion, singleShotTickDelta: delta);
+        if (melee is not IContinuousMeleeEffect)
         {
-            double impactTick = Math.Max(1, Math.Ceiling(melee.TriggerTimeSeconds / delta));
-            float advance = motion.SampleDisplacement(impactTick * delta);
-            Vector2 center = baseCenter + SampleBlockedTravel(attacker, facing, advance);
+            Vector2 center = baseCenter + SampleBlockedTravel(attacker, facing, endAdvance);
             return QueryMeleeHits(attacker, center, center, melee.Radius)
                 .Any(hit => hit[PhysicsHitKeys.Collider].AsGodotObject() == target);
         }
 
-        Vector2 startCenter = baseCenter + SampleBlockedTravel(attacker, facing, motion.SampleDisplacement(melee.TriggerTimeSeconds));
-        Vector2 endCenter = baseCenter + SampleBlockedTravel(attacker, facing, motion.SampleDisplacement(melee.ActiveEndSeconds));
+        Vector2 startCenter = baseCenter + SampleBlockedTravel(attacker, facing, startAdvance);
+        Vector2 endCenter = baseCenter + SampleBlockedTravel(attacker, facing, endAdvance);
         return QueryMeleeHits(attacker, startCenter, endCenter, melee.Radius)
             .Any(hit => hit[PhysicsHitKeys.Collider].AsGodotObject() == target);
     }
 
     public static (Vector2 StartCenter, Vector2 EndCenter) ResolveSweepSegment(
         Pawn attacker,
-        MeleeStrikeEffect melee,
+        MeleeAttackEffect melee,
         FacingDirection facing,
         Vector2 stepTravel,
         float startFraction,
         float endFraction)
     {
         Vector2 currentCenter = StrikeCenter(attacker, melee, facing);
-        if (!melee.IsContinuous || stepTravel.LengthSquared() <= SweepEpsilon * SweepEpsilon)
+        if (melee is not IContinuousMeleeEffect || stepTravel.LengthSquared() <= SweepEpsilon * SweepEpsilon)
         {
             return (currentCenter, currentCenter);
         }
@@ -51,19 +57,55 @@ internal static class MeleeCombat
         return (previousCenter + stepTravel * startFraction, previousCenter + stepTravel * endFraction);
     }
 
-    public static Vector2 StrikeCenter(Pawn attacker, MeleeStrikeEffect melee, FacingDirection facing)
+    public static Vector2 LocalOrigin(IHurtbox hurtbox, MeleeOrigin origin, FacingDirection facing) =>
+        origin == MeleeOrigin.FrontSurface
+            ? SurfaceTrace.FindLocalFrontSurface(hurtbox, facing)
+            : hurtbox.GetLocalCenter(facing);
+
+    public static Vector2 StrikeCenter(Pawn attacker, MeleeAttackEffect melee, FacingDirection facing)
     {
         var direction = facing.ToUnitVector();
-        Vector2 origin = melee.Origin == MeleeOrigin.FrontSurface
-            ? SurfaceTrace.FindFrontSurface(attacker.GetWorld2D().DirectSpaceState, attacker.Hurtbox, facing)
-            : attacker.Hurtbox.WorldCenter;
-        return origin + new Vector2(direction.X, direction.Y) * melee.ForwardOffset;
+        Vector2 localCenter = LocalOrigin(attacker.Hurtbox, melee.Origin, facing)
+            + new Vector2(direction.X, direction.Y) * melee.ForwardOffset;
+        return attacker.Hurtbox.ToGlobal(localCenter);
+    }
+
+    public static (float StartAdvance, float EndAdvance) SampleSweepAdvances(
+        MeleeAttackEffect melee, AttackMotion motion, double? singleShotTickDelta = null)
+    {
+        if (melee is IContinuousMeleeEffect continuous)
+        {
+            return (
+                motion.SampleDisplacement(continuous.TriggerTimeSeconds),
+                motion.SampleDisplacement(continuous.ActiveEndSeconds));
+        }
+
+        double sampleTime = singleShotTickDelta is { } dt
+            ? Math.Max(1, Math.Ceiling(melee.TriggerTimeSeconds / dt)) * dt
+            : melee.TriggerTimeSeconds;
+        float advance = motion.SampleDisplacement(sampleTime);
+        return (advance, advance);
+    }
+
+    public static LocalMeleeSweep ComputeLocalSweep(
+        IHurtbox hurtbox, FacingDirection facing, MeleeAttackEffect melee, AttackMotion motion)
+    {
+        var direction = facing.ToUnitVector();
+        var facingVec = new Vector2(direction.X, direction.Y);
+        Vector2 baseOrigin = LocalOrigin(hurtbox, melee.Origin, facing);
+        (float startShift, float endShift) = SampleSweepAdvances(melee, motion);
+        return new LocalMeleeSweep(
+            baseOrigin,
+            baseOrigin + facingVec * endShift,
+            baseOrigin + facingVec * (startShift + melee.ForwardOffset),
+            baseOrigin + facingVec * (endShift + melee.ForwardOffset),
+            melee.Radius);
     }
 
     public static bool Strike(
         Pawn attacker,
         FacingDirection facing,
-        MeleeStrikeEffect melee,
+        MeleeAttackEffect melee,
         Vector2 startCenter,
         Vector2 endCenter,
         ISet<IDamageable>? alreadyHit = null)
@@ -71,12 +113,13 @@ internal static class MeleeCombat
         bool hitAny = false;
         var direction = facing.ToUnitVector();
         Vector2 knockback = new Vector2(direction.X, direction.Y) * melee.Knockback;
+        double holdDurationSeconds = melee is IGrabMeleeEffect grab ? grab.HoldDurationSeconds : 0.0;
         foreach (var hit in QueryMeleeHits(attacker, startCenter, endCenter, melee.Radius))
         {
             if (hit[PhysicsHitKeys.Collider].AsGodotObject() is IDamageable target
                 && (alreadyHit is null || alreadyHit.Add(target)))
             {
-                target.ReceiveHit(new HitInfo(melee.Damage, knockback, attacker, melee.HoldDurationSeconds));
+                target.ReceiveHit(new HitInfo(melee.Damage, knockback, attacker, holdDurationSeconds));
                 hitAny = true;
             }
         }

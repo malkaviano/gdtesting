@@ -24,8 +24,15 @@ public sealed class PlayerSceneSpec
 
         var player = (Pawn)runner.Scene();
         var anim = player.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
+        var gizmos = player.GetNode<GdTesting.Scenes.Debug.CombatGizmos>(nameof(GdTesting.Scenes.Debug.CombatGizmos));
         AssertObject(player.Controller).IsInstanceOf<PlayerController>();
         var controller = (PlayerController)player.Controller!;
+
+        AssertBool(gizmos.ShowCombatGizmos).IsTrue();
+        AssertBool(gizmos.ShowAllDirectionsInEditor).IsTrue();
+        AssertBool(gizmos.ShowGizmosInGame).IsFalse();
+        AssertInt(controller.ActiveSlot).IsEqual(controller.InitialSlot);
+        AssertObject(player.EquippedProfile).IsEqual(controller.Loadout[controller.InitialSlot]);
 
         AssertInt(controller.Loadout.Length).IsEqual(4);
         AssertThat(player.Faction).IsEqual(Faction.Player);

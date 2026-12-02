@@ -6,6 +6,7 @@ using GdTesting.Scenes.Enemies;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Scenes.Player;
 using GdTesting.Scenes.Projectiles;
+using GdTesting.Scenes.Weapons;
 using GdTesting.Simulation;
 using GdTesting.Simulation.Combat;
 using GdTesting.Simulation.Weapons;
@@ -25,18 +26,21 @@ public sealed class ZombieSceneSpec
 
         var zombie = (Pawn)runner.Scene();
         var anim = zombie.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
-        AssertObject(zombie.Controller).IsInstanceOf<ChaseAndStrikeController>();
+        AssertObject(zombie.Controller).IsInstanceOf<MeleeChaseController>();
 
         AssertThat(zombie.Faction).IsEqual(Faction.Enemy);
         AssertThat(zombie.WeaponKind).IsEqual(WeaponKind.ZombieBite);
         AssertInt(zombie.MaxHealth).IsEqual(3);
         AssertInt(zombie.Health).IsEqual(3);
         AssertFloat(zombie.MoveSpeed).IsEqual(24.0f);
-        AssertFloat(zombie.EquippedWeapon.EngagementRange).IsEqual(zombie.EquippedProfile!.EngagementRange);
+        AssertObject(zombie.EquippedProfile).IsInstanceOf<MeleeWeaponProfile>();
+        var zombieProfile = (MeleeWeaponProfile)zombie.EquippedProfile!;
+        AssertFloat(zombie.EquippedWeapon.EngagementRange).IsEqual(zombieProfile.EngagementRange);
         AssertFloat(zombie.EquippedWeapon.EngagementRange).IsGreater(0.0f);
-        var bite = (MeleeStrikeEffect)zombie.EquippedWeapon.PrimaryAttack!.Effect!;
+        var bite = (GrabMeleeEffect)zombie.EquippedWeapon.PrimaryAttack!.Effect!;
         AssertFloat(bite.Radius).IsGreater(0.0f);
         AssertFloat((float)bite.HoldDurationSeconds).IsEqualApprox(2.0f, 0.0001f);
+        AssertBool(bite.AbortOnMiss).IsTrue();
         AssertThat(anim.Offset).IsEqual(new Vector2(0, -13));
         AssertString(anim.Animation.ToString()).IsEqual("idle_right");
     }

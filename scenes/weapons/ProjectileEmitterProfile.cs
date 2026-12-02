@@ -6,29 +6,42 @@ using GdTesting.Simulation.Combat;
 namespace GdTesting.Scenes.Weapons;
 
 /// <summary>
-/// Optional ranged-weapon emitter binding a projectile scene and directional muzzle offsets.
+/// Base resource binding a projectile scene and spawn resolution strategy for ranged weapons.
 /// </summary>
 [Tool]
 [GlobalClass]
-public partial class ProjectileEmitterProfile : Resource
+public abstract partial class ProjectileEmitterProfile : Resource
 {
     [Export]
     public PackedScene? ProjectileScene { get; set; }
 
-    [Export]
-    public Vector2 MuzzleDown { get; set; }
-
-    [Export]
-    public Vector2 MuzzleLeft { get; set; }
-
-    [Export]
-    public Vector2 MuzzleRight { get; set; }
-
-    [Export]
-    public Vector2 MuzzleUp { get; set; }
+    /// <summary>
+    /// Validates that this emitter is properly configured before firing.
+    /// </summary>
+    public virtual void Validate()
+    {
+        if (ProjectileScene is null)
+        {
+            throw new InvalidOperationException($"{GetType().Name} requires a configured {nameof(ProjectileScene)}.");
+        }
+    }
 
     /// <summary>
-    /// Launches a projectile into the shooter's world using the authored muzzle or a locked aim direction.
+    /// Computes the world-space spawn position and world-space travel unit direction for a fired projectile.
+    /// </summary>
+    public abstract (Vector2 SpawnPosition, System.Numerics.Vector2 Direction) ResolveLaunch(
+        Node2D shooter,
+        Vector2 bodyCenter,
+        FacingDirection facing,
+        System.Numerics.Vector2? aimDirection);
+
+    /// <summary>
+    /// Returns the local-space preview point used by editor/debug gizmos for <paramref name="facing"/>.
+    /// </summary>
+    public abstract Vector2 GetPreviewOffset(Vector2 localBodyCenter, FacingDirection facing);
+
+    /// <summary>
+    /// Validates and instantiates a projectile into the shooter's world.
     /// </summary>
     public void Fire(
         Node2D shooter,
@@ -38,34 +51,13 @@ public partial class ProjectileEmitterProfile : Resource
         ProjectileSpec spec,
         uint targetMask)
     {
-        if (ProjectileScene is null)
-        {
-            return;
-        }
+        Validate();
+        (Vector2 spawnPosition, System.Numerics.Vector2 direction) =
+            ResolveLaunch(shooter, bodyCenter, facing, aimDirection);
 
-        var direction = facing.ToUnitVector();
-        Vector2 muzzle = shooter.ToGlobal(GetMuzzleOffset(facing));
-        if (aimDirection is { } aim && aim != System.Numerics.Vector2.Zero)
-        {
-            direction = aim;
-            muzzle = bodyCenter + new Vector2(aim.X, aim.Y) * muzzle.DistanceTo(bodyCenter);
-        }
-
-        var projectile = ProjectileScene.Instantiate<Projectile>();
+        var projectile = ProjectileScene!.Instantiate<Projectile>();
         projectile.Launch(direction, facing, spec, targetMask, shooter);
         shooter.AddSibling(projectile);
-        projectile.GlobalPosition = muzzle;
+        projectile.GlobalPosition = spawnPosition;
     }
-
-    /// <summary>
-    /// Returns the local projectile spawn offset for <paramref name="facing"/> relative to the pawn pivot.
-    /// </summary>
-    public Vector2 GetMuzzleOffset(FacingDirection facing) => facing switch
-    {
-        FacingDirection.Down => MuzzleDown,
-        FacingDirection.Left => MuzzleLeft,
-        FacingDirection.Right => MuzzleRight,
-        FacingDirection.Up => MuzzleUp,
-        _ => throw new ArgumentOutOfRangeException(nameof(facing), facing, "Unsupported facing direction."),
-    };
 }

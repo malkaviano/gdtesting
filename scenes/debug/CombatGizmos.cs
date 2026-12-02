@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using GdTesting.Scenes.Combat;
@@ -6,6 +7,7 @@ using GdTesting.Scenes.Weapons;
 using GdTesting.Simulation;
 using GdTesting.Simulation.Combat;
 using GdTesting.Simulation.Pawns;
+using GdTesting.Simulation.Weapons;
 
 namespace GdTesting.Scenes.Debug;
 
@@ -16,12 +18,29 @@ namespace GdTesting.Scenes.Debug;
 public partial class CombatGizmos : Node2D
 {
     private const double StrikeFlashDuration = 0.25;
+
+    [ExportGroup("Debug Gizmos")]
+    [Export]
+    public bool ShowCombatGizmos { get; set; } = true;
+
+    [Export]
+    public bool ShowAllDirectionsInEditor { get; set; } = true;
+
+    [Export]
+    public bool ShowGizmosInGame { get; set; }
+
     private Pawn _pawn = null!;
     private double _activeStrikeFlashTime;
     private int _lastStrikeAttackId;
     private Vector2 _lastStrikeWorldStart;
     private Vector2 _lastStrikeWorldEnd;
     private float _lastStrikeRadius;
+
+    private readonly record struct GizmoWeaponView(
+        float EngagementRange,
+        IReadOnlyList<AttackMove> PrimaryMoves,
+        IReadOnlyList<AttackMove> SecondaryMoves,
+        ProjectileEmitterProfile? ProjectileEmitter);
 
     public override void _EnterTree()
     {
@@ -33,7 +52,7 @@ public partial class CombatGizmos : Node2D
 
     private void OnEffectTriggered(AttackEffectNotification notification)
     {
-        if (notification.Effect is MeleeStrikeEffect strike && ShouldDrawCombatGizmos())
+        if (notification.Effect is MeleeAttackEffect strike && ShouldDrawCombatGizmos())
         {
             (Vector2 start, Vector2 end) = MeleeCombat.ResolveSweepSegment(
                 _pawn,
@@ -85,7 +104,7 @@ public partial class CombatGizmos : Node2D
             return;
         }
 
-        WeaponProfile? profile = Engine.IsEditorHint() ? _pawn.InitialWeapon : _pawn.EquippedProfile ?? _pawn.InitialWeapon;
+        GizmoWeaponView? weapon = ResolveWeaponView();
         if (Engine.IsEditorHint())
         {
             FacingDirection editorFacing = _pawn.GetNodeOrNull<PawnPreview>(nameof(PawnPreview))?.Facing ?? PawnState.DefaultFacing;
@@ -97,22 +116,22 @@ public partial class CombatGizmos : Node2D
                 DrawLine(localCenter + Vector2.Up * 2.0f, localCenter + Vector2.Down * 2.0f, centerColor, 1.0f);
             }
 
-            if (_pawn.ShowAllDirectionsInEditor)
+            if (ShowAllDirectionsInEditor)
             {
                 foreach (FacingDirection dir in Enum.GetValues<FacingDirection>())
                 {
                     if (dir != editorFacing)
                     {
-                        DrawDirectionGizmos(hurtbox, dir, profile, emphasis: 0.50f, drawBodyCenterMoves: false);
+                        DrawDirectionGizmos(hurtbox, dir, weapon, emphasis: 0.50f, drawBodyCenterMoves: false);
                     }
                 }
             }
 
-            DrawDirectionGizmos(hurtbox, editorFacing, profile, emphasis: 1.0f, drawBodyCenterMoves: true);
+            DrawDirectionGizmos(hurtbox, editorFacing, weapon, emphasis: 1.0f, drawBodyCenterMoves: true);
             return;
         }
 
-        DrawDirectionGizmos(hurtbox, _pawn.Facing, profile, emphasis: 1.0f, drawBodyCenterMoves: true);
+        DrawDirectionGizmos(hurtbox, _pawn.Facing, weapon, emphasis: 1.0f, drawBodyCenterMoves: true);
 
         if (_activeStrikeFlashTime > 0.0)
         {
@@ -128,31 +147,51 @@ public partial class CombatGizmos : Node2D
     }
 
     private bool ShouldDrawCombatGizmos() => Engine.IsEditorHint()
-        ? _pawn.ShowCombatGizmos
-        : _pawn.ShowGizmosInGame || (GetTree()?.DebugCollisionsHint ?? false);
+        ? ShowCombatGizmos
+        : ShowGizmosInGame || (GetTree()?.DebugCollisionsHint ?? false);
 
-    private void DrawDirectionGizmos(IHurtbox hurtbox, FacingDirection facing, WeaponProfile? profile, float emphasis, bool drawBodyCenterMoves)
+    private GizmoWeaponView? ResolveWeaponView()
     {
-        if (!hurtbox.HasGeometry(facing))
+        if (Engine.IsEditorHint())
+        {
+            if (_pawn.InitialWeapon is not ArmedWeaponProfile armed)
+            {
+                return null;
+            }
+
+            (IReadOnlyList<AttackMove> primary, IReadOnlyList<AttackMove> secondary) = armed.BuildPreviewMoves();
+            ProjectileEmitterProfile? editorEmitter = (armed as RangedWeaponProfile)?.ProjectileEmitter;
+            return new GizmoWeaponView(armed.EngagementRange, primary, secondary, editorEmitter);
+        }
+
+        Weapon equipped = _pawn.EquippedWeapon;
+        ProjectileEmitterProfile? runtimeEmitter = (_pawn.EquippedProfile as RangedWeaponProfile)?.ProjectileEmitter;
+        return new GizmoWeaponView(
+            equipped.EngagementRange,
+            equipped.GetPrimaryMoves(),
+            equipped.GetSecondaryMoves(),
+            runtimeEmitter);
+    }
+
+    private void DrawDirectionGizmos(
+        IHurtbox hurtbox, FacingDirection facing, GizmoWeaponView? weapon, float emphasis, bool drawBodyCenterMoves)
+    {
+        if (!hurtbox.HasGeometry(facing) || weapon is not { } view)
         {
             return;
         }
 
         Vector2 localCenter = hurtbox.GetLocalCenter(facing);
-        Vector2 frontSurface = SurfaceTrace.EstimateLocalFrontSurface(hurtbox, facing);
+        Vector2 frontSurface = SurfaceTrace.FindLocalFrontSurface(hurtbox, facing);
         System.Numerics.Vector2 facingUnit = facing.ToUnitVector();
         Vector2 facingVec = new(facingUnit.X, facingUnit.Y);
 
-        if (profile is null)
-        {
-            return;
-        }
-
-        float engagementRange = Engine.IsEditorHint() ? profile.EngagementRange : _pawn.EquippedWeapon.EngagementRange;
-        DrawEngagementGizmo(frontSurface, facingVec, engagementRange, emphasis);
+        DrawEngagementGizmo(frontSurface, facingVec, view.EngagementRange, emphasis);
 
         DrawMoveSetGizmos(
-            profile.PrimaryMoves,
+            hurtbox,
+            facing,
+            view.PrimaryMoves,
             localCenter,
             frontSurface,
             facingVec,
@@ -161,7 +200,9 @@ public partial class CombatGizmos : Node2D
             emphasis,
             drawBodyCenterMoves);
         DrawMoveSetGizmos(
-            profile.SecondaryMoves,
+            hurtbox,
+            facing,
+            view.SecondaryMoves,
             localCenter,
             frontSurface,
             facingVec,
@@ -170,9 +211,9 @@ public partial class CombatGizmos : Node2D
             emphasis,
             drawBodyCenterMoves);
 
-        if (profile.ProjectileEmitter is not null)
+        if (view.ProjectileEmitter is { } emitter)
         {
-            Vector2 muzzle = profile.GetMuzzleOffset(facing);
+            Vector2 muzzle = emitter.GetPreviewOffset(localCenter, facing);
             Color muzzleColor = new(0.35f, 0.95f, 0.45f, 0.95f * emphasis);
             DrawCircle(muzzle, 2.0f, muzzleColor);
             DrawLine(muzzle + Vector2.Left * 4.0f, muzzle + Vector2.Right * 4.0f, muzzleColor, 1.0f);
@@ -195,7 +236,9 @@ public partial class CombatGizmos : Node2D
     }
 
     private void DrawMoveSetGizmos(
-        AttackMoveProfile[] moves,
+        IHurtbox hurtbox,
+        FacingDirection facing,
+        IReadOnlyList<AttackMove> moves,
         Vector2 localCenter,
         Vector2 frontSurface,
         Vector2 facingVec,
@@ -205,21 +248,15 @@ public partial class CombatGizmos : Node2D
         bool drawBodyCenterMoves)
     {
         bool drewOriginMarker = false;
-        foreach (AttackMoveProfile move in moves)
+        foreach (AttackMove move in moves)
         {
-            if (move is null)
-            {
-                continue;
-            }
+            bool hasMotion = move.Motion.DriveSeconds > 0.0 && move.Motion.Distance != 0.0f;
 
-            AttackMotion simMotion = move.Motion?.ToAttackMotion() ?? AttackMotion.None;
-            bool hasMotion = simMotion.DriveSeconds > 0.0 && simMotion.Distance != 0.0f;
-
-            if (move.Effect is not MeleeStrikeProfile melee)
+            if (move.Effect is not MeleeAttackEffect melee)
             {
                 if (hasMotion)
                 {
-                    Vector2 motionEnd = localCenter + facingVec * simMotion.Distance;
+                    Vector2 motionEnd = localCenter + facingVec * move.Motion.Distance;
                     DrawLine(localCenter, motionEnd, new Color(0.95f, 0.45f, 0.95f, 0.85f * emphasis), 1.0f);
                     DrawCircle(motionEnd, 1.5f, new Color(0.95f, 0.45f, 0.95f, 0.9f * emphasis));
                 }
@@ -232,32 +269,26 @@ public partial class CombatGizmos : Node2D
                 continue;
             }
 
-            Vector2 baseOrigin = melee.Origin == MeleeOrigin.FrontSurface ? frontSurface : localCenter;
+            LocalMeleeSweep sweep = MeleeCombat.ComputeLocalSweep(hurtbox, facing, melee, move.Motion);
             if (melee.Origin == MeleeOrigin.FrontSurface && !drewOriginMarker)
             {
                 DrawCircle(frontSurface, 2.0f, new Color(1.0f, 1.0f, 1.0f, 0.95f * emphasis));
                 drewOriginMarker = true;
             }
 
-            float startShift = simMotion.SampleDisplacement(melee.TriggerTimeSeconds);
-            float endShift = melee.ActiveDurationSeconds > 0.0
-                ? simMotion.SampleDisplacement(melee.TriggerTimeSeconds + melee.ActiveDurationSeconds)
-                : startShift;
-            Vector2 impactOrigin = baseOrigin + facingVec * endShift;
             if (hasMotion)
             {
-                DrawLine(baseOrigin, impactOrigin, new Color(0.95f, 0.45f, 0.95f, 0.85f * emphasis), 1.0f);
-                DrawCircle(impactOrigin, 1.5f, new Color(0.95f, 0.45f, 0.95f, 0.95f * emphasis));
-                if (Mathf.Abs(simMotion.Distance - endShift) > 0.25f)
+                DrawLine(sweep.BaseOrigin, sweep.MotionEndOrigin, new Color(0.95f, 0.45f, 0.95f, 0.85f * emphasis), 1.0f);
+                DrawCircle(sweep.MotionEndOrigin, 1.5f, new Color(0.95f, 0.45f, 0.95f, 0.95f * emphasis));
+                if (sweep.BaseOrigin.DistanceTo(sweep.MotionEndOrigin) is float impactDist
+                    && Mathf.Abs(Mathf.Abs(move.Motion.Distance) - impactDist) > 0.25f)
                 {
-                    Vector2 fullEnd = baseOrigin + facingVec * simMotion.Distance;
-                    DrawLine(impactOrigin, fullEnd, new Color(0.95f, 0.45f, 0.95f, 0.40f * emphasis), 1.0f);
+                    Vector2 fullEnd = sweep.BaseOrigin + facingVec * move.Motion.Distance;
+                    DrawLine(sweep.MotionEndOrigin, fullEnd, new Color(0.95f, 0.45f, 0.95f, 0.40f * emphasis), 1.0f);
                 }
             }
 
-            Vector2 startHitCenter = baseOrigin + facingVec * (startShift + melee.ForwardOffset);
-            Vector2 endHitCenter = baseOrigin + facingVec * (endShift + melee.ForwardOffset);
-            DrawSweptDisk(startHitCenter, endHitCenter, melee.Radius, fillColor, outlineColor);
+            DrawSweptDisk(sweep.StartCenter, sweep.EndCenter, sweep.Radius, fillColor, outlineColor);
         }
     }
 

@@ -1,9 +1,9 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://b3td45aqp3j3q"]
 
-[ext_resource type="Script" path="res://scenes/projectiles/Projectile.cs" id="1_script"]
-[ext_resource type="SpriteFrames" path="res://assets/sprites/venom_glob_frames.tres" id="2_frames"]
+[ext_resource type="Script" uid="uid://c7cu877rxjm4e" path="res://scenes/projectiles/Projectile.cs" id="1_script"]
+[ext_resource type="SpriteFrames" uid="uid://b2gkfq5cd8alk" path="res://assets/sprites/venom_glob_frames.tres" id="2_frames"]
 
-[node name="VenomGlob" type="AnimatedSprite2D"]
+[node name="VenomGlob" type="AnimatedSprite2D" unique_id=1722778687]
 texture_filter = 1
 sprite_frames = ExtResource("2_frames")
 animation = &"venom_down"

@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://bik6qxn6duwqt"]
 
 [ext_resource type="Script" uid="uid://722um2qibq5w" path="res://scenes/pawns/Pawn.cs" id="1_pawn"]
-[ext_resource type="Script" uid="uid://byf5ssamoprkn" path="res://scenes/enemies/ChaseAndStrikeController.cs" id="2_controller"]
+[ext_resource type="Script" uid="uid://bkvteyup40u08" path="res://scenes/enemies/MeleeChaseController.cs" id="2_controller"]
 [ext_resource type="Resource" uid="uid://hdurx6cprkpw" path="res://assets/weapons/zombie_bite.tres" id="3_zombie_bite"]
 [ext_resource type="SpriteFrames" uid="uid://bi7famaurhtng" path="res://assets/sprites/zombie_frames.tres" id="4_zombie_frames"]
 [ext_resource type="Script" uid="uid://br6f2c7gg3uj4" path="res://scenes/debug/CombatGizmos.cs" id="gizmos"]

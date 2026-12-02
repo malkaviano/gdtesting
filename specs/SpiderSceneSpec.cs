@@ -6,6 +6,7 @@ using GdTesting.Scenes.Enemies;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Scenes.Player;
 using GdTesting.Scenes.Projectiles;
+using GdTesting.Scenes.Weapons;
 using GdTesting.Simulation;
 using GdTesting.Simulation.Weapons;
 using static GdUnit4.Assertions;
@@ -24,14 +25,16 @@ public sealed class SpiderSceneSpec
 
         var spider = (Pawn)runner.Scene();
         var anim = spider.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
-        AssertObject(spider.Controller).IsInstanceOf<ChaseAndStrikeController>();
+        AssertObject(spider.Controller).IsInstanceOf<RangedChaseController>();
 
         AssertThat(spider.Faction).IsEqual(Faction.Enemy);
         AssertThat(spider.WeaponKind).IsEqual(WeaponKind.SpiderVenom);
         AssertInt(spider.MaxHealth).IsEqual(2);
         AssertInt(spider.Health).IsEqual(2);
         AssertFloat(spider.MoveSpeed).IsEqual(42.0f);
-        AssertFloat(spider.EquippedWeapon.EngagementRange).IsEqual(spider.EquippedProfile!.EngagementRange);
+        AssertObject(spider.EquippedProfile).IsInstanceOf<RangedWeaponProfile>();
+        var spiderProfile = (RangedWeaponProfile)spider.EquippedProfile!;
+        AssertFloat(spider.EquippedWeapon.EngagementRange).IsEqual(spiderProfile.EngagementRange);
         AssertFloat(spider.EquippedWeapon.EngagementRange).IsGreater(50.0f);
         AssertThat(anim.Offset).IsEqual(new Vector2(0, -10));
         AssertString(anim.Animation.ToString()).IsEqual("idle_right");

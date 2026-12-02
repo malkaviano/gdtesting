@@ -1,6 +1,7 @@
 using GdTesting.Simulation.Combat;
+using GdTesting.Simulation.Weapons;
 
-namespace GdTesting.Simulation.Weapons;
+namespace GdTesting.Simulation.Tests.Weapons;
 
 /// <summary>
 /// Agile lunging bite used by wolf-type pawns.
@@ -11,14 +12,14 @@ public sealed class WolfBiteWeapon : Weapon
         AnimationNames.Attack,
         0.80,
         new AttackMotion(WindupSeconds: 0.24, DriveSeconds: 0.14, Distance: 16.0f),
-        new MeleeStrikeEffect(
+        new SweptMeleeEffect(
             TriggerTimeSeconds: 0.24,
             ForwardOffset: 4.0f,
             Radius: 11.0f,
+            ActiveDurationSeconds: 0.14,
             Damage: 1,
             Knockback: 6.0f,
-            Origin: MeleeOrigin.FrontSurface,
-            ActiveDurationSeconds: 0.14));
+            Origin: MeleeOrigin.FrontSurface));
 
     public override WeaponKind Kind => WeaponKind.WolfBite;
     public override AttackMove? PrimaryAttack => BiteMove;

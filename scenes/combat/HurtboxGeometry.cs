@@ -2,7 +2,7 @@ using Godot;
 
 namespace GdTesting.Scenes.Combat;
 
-internal readonly struct HurtboxGeometry(Node2D? collider, bool mirrorLocalX = false)
+internal readonly struct HurtboxGeometry(Node2D? collider, bool mirrorLocalX = false, Vector2? centerOverride = null)
 {
     public bool IsValid => collider switch
     {
@@ -15,9 +15,14 @@ internal readonly struct HurtboxGeometry(Node2D? collider, bool mirrorLocalX = f
     {
         get
         {
-            if (HurtboxCenter.FindOn(collider?.GetParent()) is { } marker)
+            if (!IsValid)
             {
-                return marker.Position;
+                throw new InvalidOperationException("Hurtbox requires a configured collision shape or polygon.");
+            }
+
+            if (centerOverride is { } explicitCenter)
+            {
+                return explicitCenter;
             }
 
             return collider switch

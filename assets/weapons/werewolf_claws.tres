@@ -1,16 +1,15 @@
-[gd_resource type="Resource" script_class="WeaponProfile" format=3 uid="uid://wi21hjdkoyvr"]
+[gd_resource type="Resource" script_class="MeleeWeaponProfile" format=3 uid="uid://wi21hjdkoyvr"]
 
-[ext_resource type="Script" uid="uid://cs7m4liskqssk" path="res://scenes/weapons/WeaponProfile.cs" id="1_weapon"]
+[ext_resource type="Script" uid="uid://n61h2np5qtuv" path="res://scenes/weapons/MeleeWeaponProfile.cs" id="1_weapon"]
 [ext_resource type="Script" uid="uid://byxbtf517asw7" path="res://scenes/weapons/AttackMoveProfile.cs" id="2_move"]
 [ext_resource type="Script" uid="uid://bkowubru7f1wx" path="res://scenes/weapons/AttackMotionProfile.cs" id="3_motion"]
-[ext_resource type="Script" uid="uid://d36nme6rpef8c" path="res://scenes/weapons/MeleeStrikeProfile.cs" id="4_melee"]
+[ext_resource type="Script" uid="uid://du0crnk0gdfe7" path="res://scenes/weapons/SweptMeleeProfile.cs" id="4_melee"]
 [ext_resource type="SpriteFrames" uid="uid://dc1ddh1hagkaw" path="res://assets/sprites/werewolf_frames.tres" id="5_frames"]
 
 [sub_resource type="Resource" id="Effect_Slash"]
 script = ExtResource("4_melee")
 ForwardOffset = 6.0
 Radius = 15.0
-ActiveDurationSeconds = 0.1
 TriggerTimeSeconds = 0.16
 Knockback = 10.0
 
@@ -28,9 +27,9 @@ Effect = SubResource("Effect_Slash")
 
 [sub_resource type="Resource" id="Effect_Rend"]
 script = ExtResource("4_melee")
+ActiveDurationSeconds = 0.12
 ForwardOffset = 6.0
 Radius = 15.0
-ActiveDurationSeconds = 0.12
 TriggerTimeSeconds = 0.24
 Damage = 2
 Knockback = 14.0
@@ -50,9 +49,9 @@ Effect = SubResource("Effect_Rend")
 
 [sub_resource type="Resource" id="Effect_Pounce"]
 script = ExtResource("4_melee")
+ActiveDurationSeconds = 0.14
 ForwardOffset = 6.0
 Radius = 15.0
-ActiveDurationSeconds = 0.14
 TriggerTimeSeconds = 0.18
 Knockback = 8.0
 
@@ -71,8 +70,8 @@ Effect = SubResource("Effect_Pounce")
 
 [resource]
 script = ExtResource("1_weapon")
-Kind = 9
 CooldownSeconds = 0.4
 EngagementRange = 18.0
-Frames = ExtResource("5_frames")
 PrimaryMoves = [SubResource("Move_Slash"), SubResource("Move_Rend"), SubResource("Move_Pounce")]
+Kind = 9
+Frames = ExtResource("5_frames")

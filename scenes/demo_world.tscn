@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://bphs8fuf8kxee"]
 
 [ext_resource type="PackedScene" uid="uid://bnge2xecih4a7" path="res://scenes/player/player.tscn" id="1_player"]
-[ext_resource type="PackedScene" path="res://scenes/world/teleport_pad.tscn" id="2_pad"]
+[ext_resource type="PackedScene" uid="uid://trgj33twqb8y" path="res://scenes/world/teleport_pad.tscn" id="2_pad"]
 
 [node name="DemoWorld" type="Node2D" unique_id=1261749002]
 y_sort_enabled = true

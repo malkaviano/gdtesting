@@ -101,9 +101,9 @@ public sealed class HurtboxSpec
             AssertBool(hurtbox.TryMeasureWorldSupportExtent(wolf.BodyCenter, Vector2.Right, out float extent)).IsTrue();
             AssertFloat(extent).IsEqualApprox(bounds.End.X - hurtbox.LocalCenter.X, 0.01f);
 
-            Vector2 leftFront = SurfaceTrace.EstimateLocalFrontSurface(hurtbox, FacingDirection.Left);
+            Vector2 leftFront = SurfaceTrace.FindLocalFrontSurface(hurtbox, FacingDirection.Left);
             AssertFloat(leftFront.X).IsEqualApprox(sideBounds.Position.X, 0.01f);
-            Vector2 topFront = SurfaceTrace.EstimateLocalFrontSurface(hurtbox, FacingDirection.Up);
+            Vector2 topFront = SurfaceTrace.FindLocalFrontSurface(hurtbox, FacingDirection.Up);
             AssertFloat(topFront.Y).IsEqualApprox(frontBounds.Position.Y, 0.01f);
         }
     }
@@ -170,8 +170,8 @@ public sealed class HurtboxSpec
                 AssertBool((polygon.Transform * vertices[i]).IsEqualApprox(expected)).IsTrue();
             }
 
-            Vector2 leftFront = SurfaceTrace.EstimateLocalFrontSurface(pawn.Hurtbox, FacingDirection.Left);
-            Vector2 rightFront = SurfaceTrace.EstimateLocalFrontSurface(pawn.Hurtbox, FacingDirection.Right);
+            Vector2 leftFront = SurfaceTrace.FindLocalFrontSurface(pawn.Hurtbox, FacingDirection.Left);
+            Vector2 rightFront = SurfaceTrace.FindLocalFrontSurface(pawn.Hurtbox, FacingDirection.Right);
             AssertFloat(rightFront.X).IsEqualApprox(-leftFront.X, 0.01f);
         }
     }
