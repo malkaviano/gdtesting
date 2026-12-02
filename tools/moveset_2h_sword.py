@@ -38,6 +38,7 @@ ATTACK_SPEED = 12.0
 ATTACK_DURATIONS = (1.1, 1.4, 0.7, 1.1, 1.0, 1.1)
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+SPRITES_DIR = PROJECT_ROOT / "assets" / "sprites"
 ARTIFACT_SCRATCH = Path(
     "/home/malk/.gemini/antigravity/brain/acf49423-4b62-4063-b48c-2b58273de8be/scratch"
 )
@@ -499,7 +500,7 @@ def _write_sprite_frames(path: Path):
     lines = [
         f'[gd_resource type="SpriteFrames" load_steps={load_steps} format=3]',
         "",
-        '[ext_resource type="Texture2D" path="res://character_2h_greatsword_64x64.png" id="1_atlas"]',
+        '[ext_resource type="Texture2D" path="res://assets/sprites/character_2h_greatsword_64x64.png" id="1_atlas"]',
         "",
     ]
     for row, direction in enumerate(directions):
@@ -634,7 +635,8 @@ def _save_diagnostic_previews(atlas: Image.Image, atlas_path: Path):
     (ARTIFACT_SCRATCH / "sword_2h_b64.txt").write_text(b64)
 
 
-def build_atlas(out_dir=PROJECT_ROOT, skin_name=DEFAULT_SKIN_NAME):
+def build_atlas(out_dir=SPRITES_DIR, skin_name=DEFAULT_SKIN_NAME):
+    out_dir.mkdir(parents=True, exist_ok=True)
     skin = WEAPON_SKINS[skin_name]
     atlas = Image.new("RGBA", (SHEET_COLS * 64, 4 * 64), T)
 

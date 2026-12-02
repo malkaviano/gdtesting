@@ -898,4 +898,4 @@ def build_atlas(out_dir: Path):
 
 
 if __name__ == "__main__":
-    build_atlas(Path(__file__).parent)
+    build_atlas(Path(__file__).parent / "assets" / "sprites")

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b6wv8cs0nx3fs"
-path="res://.godot/imported/character_unarmed_32x32.png-c79062b7017bcb840871c6d8f60ec56e.ctex"
+uid="uid://c0xpikwks02k6"
+path="res://.godot/imported/character_unarmed_32x32.png-0e61a78140e96c444e09a668b07c133b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://character_unarmed_32x32.png"
-dest_files=["res://.godot/imported/character_unarmed_32x32.png-c79062b7017bcb840871c6d8f60ec56e.ctex"]
+source_file="res://assets/sprites/character_unarmed_32x32.png"
+dest_files=["res://.godot/imported/character_unarmed_32x32.png-0e61a78140e96c444e09a668b07c133b.ctex"]
 
 [params]
 

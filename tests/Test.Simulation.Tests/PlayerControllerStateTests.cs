@@ -1,0 +1,110 @@
+using System.Numerics;
+using Test.Simulation;
+using Xunit;
+
+namespace Test.Simulation.Tests;
+
+public sealed class PlayerControllerStateTests
+{
+    [Fact]
+    public void DefaultsToGreatsword2HFacingDownIdle()
+    {
+        var state = new PlayerControllerState();
+
+        Assert.Equal(WeaponStance.Greatsword2H, state.Stance);
+        Assert.True(state.HasWeapon);
+        Assert.Equal(FacingDirection.Down, state.Facing);
+        Assert.False(state.IsAttacking);
+        Assert.Equal("idle_down", state.CurrentIdleAnimation);
+    }
+
+    [Theory]
+    [InlineData(1.0f, 0.0f, FacingDirection.Right, "walk_right")]
+    [InlineData(-1.0f, 0.0f, FacingDirection.Left, "walk_left")]
+    [InlineData(0.0f, 1.0f, FacingDirection.Down, "walk_down")]
+    [InlineData(0.0f, -1.0f, FacingDirection.Up, "walk_up")]
+    [InlineData(0.8f, 0.4f, FacingDirection.Right, "walk_right")]
+    [InlineData(0.5f, 0.5f, FacingDirection.Down, "walk_down")]
+    public void StepMovementResolvesCardinalFacingAndWalkAnimation(
+        float x,
+        float y,
+        FacingDirection expectedFacing,
+        string expectedAnimation)
+    {
+        var state = new PlayerControllerState();
+
+        MovementStep step = state.StepMovement(new Vector2(x, y));
+
+        Assert.Equal(expectedFacing, step.Facing);
+        Assert.Equal(expectedAnimation, step.AnimationName);
+        Assert.True(step.Velocity.Length() > 0.0f);
+    }
+
+    [Fact]
+    public void StepMovementClampsDiagonalInputToMoveSpeed()
+    {
+        var state = new PlayerControllerState(moveSpeed: 90.0f);
+
+        MovementStep step = state.StepMovement(new Vector2(1.0f, 1.0f));
+
+        Assert.Equal(90.0f, step.Velocity.Length(), precision: 3);
+    }
+
+    [Fact]
+    public void StepMovementReturnsIdleWithLastFacingWhenInputIsZero()
+    {
+        var state = new PlayerControllerState();
+        state.StepMovement(new Vector2(-1.0f, 0.0f));
+
+        MovementStep idle = state.StepMovement(Vector2.Zero);
+
+        Assert.Equal(Vector2.Zero, idle.Velocity);
+        Assert.Equal(FacingDirection.Left, idle.Facing);
+        Assert.Equal("idle_left", idle.AnimationName);
+    }
+
+    [Fact]
+    public void TryStartAttackFailsWhenUnarmed()
+    {
+        var state = new PlayerControllerState(initialStance: WeaponStance.Unarmed);
+
+        Assert.False(state.HasWeapon);
+        Assert.False(state.TryStartAttack());
+        Assert.False(state.IsAttacking);
+    }
+
+    [Fact]
+    public void AttackLocksMovementUntilCompleted()
+    {
+        var state = new PlayerControllerState(initialStance: WeaponStance.Longsword1H, initialFacing: FacingDirection.Right);
+
+        Assert.True(state.TryStartAttack());
+        Assert.False(state.TryStartAttack());
+
+        MovementStep duringAttack = state.StepMovement(new Vector2(0.0f, 1.0f));
+        Assert.Equal(Vector2.Zero, duringAttack.Velocity);
+        Assert.Equal(FacingDirection.Right, duringAttack.Facing);
+        Assert.Equal("attack_right", duringAttack.AnimationName);
+
+        Assert.True(state.CompleteAttack());
+        Assert.False(state.CompleteAttack());
+
+        MovementStep afterAttack = state.StepMovement(new Vector2(0.0f, 1.0f));
+        Assert.Equal(FacingDirection.Down, afterAttack.Facing);
+        Assert.Equal("walk_down", afterAttack.AnimationName);
+        Assert.Equal(new Vector2(0.0f, 90.0f), afterAttack.Velocity);
+    }
+
+    [Fact]
+    public void SwitchStanceCancelsActiveAttackAndUpdatesHasWeapon()
+    {
+        var state = new PlayerControllerState(initialStance: WeaponStance.Crossbow);
+        Assert.True(state.TryStartAttack());
+
+        state.SwitchStance(WeaponStance.Unarmed);
+
+        Assert.False(state.IsAttacking);
+        Assert.False(state.HasWeapon);
+        Assert.Equal(WeaponStance.Unarmed, state.Stance);
+    }
+}

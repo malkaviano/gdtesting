@@ -1,0 +1,38 @@
+# Sprite & Asset Guide
+
+Godot 4 pixel-art spritesheet conventions, `SpriteFrames` animation layout, and Python generator tools.
+
+## Cell & Pivot Conventions
+
+- **Armed character sheets (`64×64` px cells):** Character body is drawn in `32×32` local space centered horizontally, with the foot pivot at local `y = 30` → canvas `y = 46`. `AnimatedSprite2D` uses `offset = Vector2(0, -14)` so the character stands on its feet pivot.
+- **Unarmed character sheet (`character_unarmed_32x32.png`):** `128×128` RGBA (`4×4` grid of `32×32` px cells).
+- **Crossbow bolt strip (`bolt_xbow_16x16.png`):** `64×16` RGBA (`4×1` horizontal strip of `16×16` px cells: `down`, `left`, `right`, `up`, with the tip leading each cell).
+
+## Row Order & Visual Style
+
+- Every character sheet uses **4 rows** in fixed order:
+  1. Row 0: `down` (front view)
+  2. Row 1: `left` (profile left)
+  3. Row 2: `right` (horizontal mirror of `left`)
+  4. Row 3: `up` (back view)
+- Pixel rendering uses nearest-neighbor filtering (`default_texture_filter=0` / `texture_filter = 1`), selective hue-shifted outlines (`tools/palette.py`), and a semi-transparent ground oval shadow anchored at local `y = 28..30`.
+
+## Animation Specs (`*_frames.tres`)
+
+| Animation | Frames | FPS | Loop | Notes |
+| --- | --- | --- | --- | --- |
+| `idle_{dir}` | 1 | `5.0` | `true` | `{dir}` in `down`, `left`, `right`, `up` |
+| `walk_{dir}` | 4 | `8.0` | `true` | Walk cycle across 4 columns |
+| `attack_{dir}` | 5 or 6 | `12.0` | `false` | `5` frames for 1H longsword & crossbow; `6` frames for 2H greatsword |
+| `bolt_{dir}` | 1 | `5.0` | `true` | Stored in `bolt_xbow_frames.tres` |
+
+## Generator Pipeline (`tools/`)
+
+- `tools/` is ignored by Godot (`tools/.gdignore`) and uses Python 3 + Pillow (`PIL`). All generators output into `assets/sprites/`.
+- **Shared modules:** `tools/palette.py`, `tools/canvas.py`, `tools/character_parts.py`, `tools/weapons.py`.
+- **Entry generators:**
+  - `generate_atlas.py` (root) → `assets/sprites/character_unarmed_32x32.png` (`128×128`) + `assets/sprites/character_sprite_frames.tres`
+  - `tools/moveset_1h_sword.py` → `assets/sprites/character_1h_longsword_64x64.png` (`576×256`, `9×4`) + `assets/sprites/character_1h_longsword_frames.tres`
+  - `tools/moveset_2h_sword.py` → `assets/sprites/character_2h_greatsword_64x64.png` (`640×256`, `10×4`) + `assets/sprites/character_2h_greatsword_frames.tres`
+  - `tools/moveset_xbow.py` → `assets/sprites/character_xbow_64x64.png` (`576×256`, `9×4`) + `assets/sprites/character_xbow_frames.tres`, plus `assets/sprites/bolt_xbow_16x16.png` (`64×16`) + `assets/sprites/bolt_xbow_frames.tres`
+- **Clean root rule:** Never write diagnostic zoom previews or temporary test PNGs into the Godot project root.

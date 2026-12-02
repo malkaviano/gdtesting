@@ -26,6 +26,7 @@ from weapons import draw_crossbow, draw_quarrel
 
 DEFAULT_SKIN_NAME = "ash_crossbow"
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+SPRITES_DIR = PROJECT_ROOT / "assets" / "sprites"
 ARTIFACT_SCRATCH = Path(
     "/home/malk/.gemini/antigravity/brain/acf49423-4b62-4063-b48c-2b58273de8be/scratch"
 )
@@ -300,7 +301,7 @@ def _write_sprite_frames(path: Path):
     lines = [
         f'[gd_resource type="SpriteFrames" load_steps={load_steps} format=3]',
         "",
-        '[ext_resource type="Texture2D" path="res://character_xbow_64x64.png" id="1_atlas"]',
+        '[ext_resource type="Texture2D" path="res://assets/sprites/character_xbow_64x64.png" id="1_atlas"]',
         "",
     ]
     for row, direction in enumerate(directions):
@@ -460,7 +461,7 @@ def _build_bolt_sheet(out_dir: Path):
     lines = [
         f'[gd_resource type="SpriteFrames" load_steps={load_steps} format=3]',
         "",
-        '[ext_resource type="Texture2D" path="res://bolt_xbow_16x16.png" id="1_bolt"]',
+        '[ext_resource type="Texture2D" path="res://assets/sprites/bolt_xbow_16x16.png" id="1_bolt"]',
         "",
     ]
     for i, direction in enumerate(directions):
@@ -485,8 +486,9 @@ def _build_bolt_sheet(out_dir: Path):
     return bolt_path, frames_path, clipped
 
 
-def build_atlas(out_dir=PROJECT_ROOT, skin_name=DEFAULT_SKIN_NAME, include_bolt=False):
+def build_atlas(out_dir=SPRITES_DIR, skin_name=DEFAULT_SKIN_NAME, include_bolt=False):
     global SKIN
+    out_dir.mkdir(parents=True, exist_ok=True)
     SKIN = WEAPON_SKINS[skin_name]
     atlas = Image.new("RGBA", (SHEET_COLS * 64, 4 * 64), T)
     builders = [make_down_frame, make_left_frame, make_right_frame, make_up_frame]

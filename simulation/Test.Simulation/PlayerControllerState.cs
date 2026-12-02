@@ -1,0 +1,115 @@
+using System.Numerics;
+
+namespace Test.Simulation;
+
+/// <summary>
+/// Deterministic result of a single movement step.
+/// </summary>
+public readonly record struct MovementStep(
+    Vector2 Velocity,
+    FacingDirection Facing,
+    string AnimationName);
+
+/// <summary>
+/// Pure simulation state machine for player movement, facing, weapon stances, and attacks.
+/// </summary>
+public sealed class PlayerControllerState
+{
+    public const float DefaultMoveSpeed = 90.0f;
+
+    public float MoveSpeed { get; }
+    public FacingDirection Facing { get; private set; }
+    public WeaponStance Stance { get; private set; }
+    public bool IsAttacking { get; private set; }
+    public bool HasWeapon => Stance.HasWeapon();
+    public string CurrentIdleAnimation => $"idle_{Facing.ToAnimationSuffix()}";
+    public string CurrentAttackAnimation => $"attack_{Facing.ToAnimationSuffix()}";
+
+    /// <summary>
+    /// Initializes a new player simulation state.
+    /// </summary>
+    public PlayerControllerState(
+        WeaponStance initialStance = WeaponStance.Greatsword2H,
+        FacingDirection initialFacing = FacingDirection.Down,
+        float moveSpeed = DefaultMoveSpeed)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(moveSpeed);
+
+        Stance = initialStance;
+        Facing = initialFacing;
+        MoveSpeed = moveSpeed;
+    }
+
+    /// <summary>
+    /// Switches the active weapon stance and cancels any ongoing attack.
+    /// </summary>
+    public void SwitchStance(WeaponStance nextStance)
+    {
+        Stance = nextStance;
+        IsAttacking = false;
+    }
+
+    /// <summary>
+    /// Starts an attack when armed and not already attacking.
+    /// </summary>
+    public bool TryStartAttack()
+    {
+        if (!HasWeapon || IsAttacking)
+        {
+            return false;
+        }
+
+        IsAttacking = true;
+        return true;
+    }
+
+    /// <summary>
+    /// Completes the current attack animation if one is active.
+    /// </summary>
+    public bool CompleteAttack()
+    {
+        if (!IsAttacking)
+        {
+            return false;
+        }
+
+        IsAttacking = false;
+        return true;
+    }
+
+    /// <summary>
+    /// Resolves velocity, facing direction, and target animation for a movement input vector.
+    /// </summary>
+    public MovementStep StepMovement(Vector2 rawInput)
+    {
+        if (IsAttacking)
+        {
+            return new MovementStep(Vector2.Zero, Facing, CurrentAttackAnimation);
+        }
+
+        Vector2 direction = rawInput.LengthSquared() > 1.0f
+            ? Vector2.Normalize(rawInput)
+            : rawInput;
+
+        if (direction != Vector2.Zero)
+        {
+            Facing = ResolveFacing(direction);
+            return new MovementStep(
+                direction * MoveSpeed,
+                Facing,
+                $"walk_{Facing.ToAnimationSuffix()}");
+        }
+
+        return new MovementStep(Vector2.Zero, Facing, CurrentIdleAnimation);
+    }
+
+    private static FacingDirection ResolveFacing(Vector2 direction)
+    {
+        if (MathF.Abs(direction.X) > MathF.Abs(direction.Y))
+        {
+            return direction.X > 0.0f ? FacingDirection.Right : FacingDirection.Left;
+        }
+
+        return direction.Y > 0.0f ? FacingDirection.Down : FacingDirection.Up;
+    }
+}

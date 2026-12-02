@@ -33,6 +33,7 @@ from weapons import draw_1h_longsword, draw_slash_smear
 
 DEFAULT_SKIN_NAME = "steel_longsword_1h"
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+SPRITES_DIR = PROJECT_ROOT / "assets" / "sprites"
 ARTIFACT_SCRATCH = Path(
     "/home/malk/.gemini/antigravity/brain/acf49423-4b62-4063-b48c-2b58273de8be/scratch"
 )
@@ -418,7 +419,8 @@ def _save_diagnostic_previews(atlas: Image.Image, atlas_path: Path):
     (ARTIFACT_SCRATCH / "sword_1h_b64.txt").write_text(b64)
 
 
-def build_atlas(out_dir=PROJECT_ROOT, skin_name=DEFAULT_SKIN_NAME):
+def build_atlas(out_dir=SPRITES_DIR, skin_name=DEFAULT_SKIN_NAME):
+    out_dir.mkdir(parents=True, exist_ok=True)
     skin = WEAPON_SKINS[skin_name]
     atlas = Image.new("RGBA", (9 * 64, 4 * 64), T)
 

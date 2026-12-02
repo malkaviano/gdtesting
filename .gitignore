@@ -1,3 +1,10 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+
+# .NET / C# build & test outputs
+bin/
+obj/
+TestResults/
+gdunit4_testadapter_v5/
+*.user

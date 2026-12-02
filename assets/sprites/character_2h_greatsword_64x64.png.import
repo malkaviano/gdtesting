@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b8twp8nvtb0jj"
-path="res://.godot/imported/character_1h_longsword_64x64.png-ee7c51c5cab69d97a921ce242f4b15fb.ctex"
+uid="uid://bjto0kg7rb5fk"
+path="res://.godot/imported/character_2h_greatsword_64x64.png-80028d0f5b5a94cd7574f0672a455635.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://character_1h_longsword_64x64.png"
-dest_files=["res://.godot/imported/character_1h_longsword_64x64.png-ee7c51c5cab69d97a921ce242f4b15fb.ctex"]
+source_file="res://assets/sprites/character_2h_greatsword_64x64.png"
+dest_files=["res://.godot/imported/character_2h_greatsword_64x64.png-80028d0f5b5a94cd7574f0672a455635.ctex"]
 
 [params]
 

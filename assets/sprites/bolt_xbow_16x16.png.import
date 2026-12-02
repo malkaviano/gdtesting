@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ci3yfnm4nhpix"
-path="res://.godot/imported/bolt_xbow_16x16.png-4f9eb38cdfeefabdb2ceb57aff3fcb37.ctex"
+uid="uid://bsxy1mgfnmdsh"
+path="res://.godot/imported/bolt_xbow_16x16.png-cacf860a287ba19842fa655329251e3f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://bolt_xbow_16x16.png"
-dest_files=["res://.godot/imported/bolt_xbow_16x16.png-4f9eb38cdfeefabdb2ceb57aff3fcb37.ctex"]
+source_file="res://assets/sprites/bolt_xbow_16x16.png"
+dest_files=["res://.godot/imported/bolt_xbow_16x16.png-cacf860a287ba19842fa655329251e3f.ctex"]
 
 [params]
 

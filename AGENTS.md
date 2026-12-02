@@ -11,10 +11,9 @@ Mandatory instructions for agents working in this repository.
 - **Do NOT run `git commit` or `git push`:** Commits, pushes, and staging management are strictly reserved for the user.
 - Read-only queries such as `git status` or `git diff` are allowed when needed.
 
-## Documentation Folders
-- `agents/` and `docs/` are tracked repository folders reserved for agent notes, plans, and project documentation (all written in English).
-
-## Sprite Project Conventions (Godot 4)
-- Weapon spritesheets use `64×64` px cells with foot pivot at `y = 46` (`offset = Vector2(0, -14)` on `AnimatedSprite2D`), 4 rows in order: `down`, `left`, `right` (horizontal mirror of `left`), `up`.
-- Generator scripts live in `tools/` (ignored by Godot via `tools/.gdignore`).
-- Do not save diagnostic previews or temporary files in the Godot project root.
+## Guides & Documentation
+- Keep `agents/` and `docs/` tracked and written in English; never save diagnostic previews or temporary files in the Godot project root.
+- [agents/architecture.md](agents/architecture.md) — C# (`net10.0`) and Godot 4.7 project layout, simulation vs scene boundaries, and build configuration.
+- [agents/testing.md](agents/testing.md) — xUnit simulation tests (`tests/`), GdUnit4 scene specs (`specs/`), and test commands.
+- [agents/sprites.md](agents/sprites.md) — Godot 4 spritesheet conventions, animation specs, and `tools/` Python generators.
+- [docs/weapons.md](docs/weapons.md) — Implemented weapon stances, controls, and combat design notes.

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://y782i4sk6ou4"
-path="res://.godot/imported/character_xbow_64x64.png-eb9cfa552f3aef52123981a0ef3160d0.ctex"
+uid="uid://c3ewf0ksofdko"
+path="res://.godot/imported/character_xbow_64x64.png-415000e730cd7f5ad02a3eec8c4a6706.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://character_xbow_64x64.png"
-dest_files=["res://.godot/imported/character_xbow_64x64.png-eb9cfa552f3aef52123981a0ef3160d0.ctex"]
+source_file="res://assets/sprites/character_xbow_64x64.png"
+dest_files=["res://.godot/imported/character_xbow_64x64.png-415000e730cd7f5ad02a3eec8c4a6706.ctex"]
 
 [params]
 
