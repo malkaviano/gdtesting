@@ -7,7 +7,7 @@ Mandatory instructions for agents working in this repository.
 - **Always write code in English:** All identifiers (variables, functions, classes, animation names, filenames) and code comments/docstrings must be in English.
 
 ## Git Rules (Mandatory)
-- **Do NOT touch staged files:** Never run `git add`, `git reset`, `git restore --staged`, `git rm --cached`, or any command that modifies the Git index/staging area.
+- **Do NOT touch staged files:** Never run `git add`, `git mv`, `git rm`, `git reset`, `git restore --staged`, `git rm --cached`, or any command that modifies the Git index/staging area (use plain `mv` / `rm -f` instead).
 - **Do NOT run `git commit` or `git push`:** Commits, pushes, and staging management are strictly reserved for the user.
 - Read-only queries such as `git status` or `git diff` are allowed when needed.
 

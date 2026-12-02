@@ -24,6 +24,12 @@ Overview of the C# (`net10.0`) and Godot `4.7.2` Mono project structure, boundar
 3. **Assets (`assets/sprites/`, `assets/weapons/`)**
    - Generated sprite atlases (`*.png`) and `SpriteFrames` resources (`*.tres`) live under `assets/sprites/` (with matching generator output paths in `tools/` and `generate_atlas.py`). `WeaponProfile` resources live under `assets/weapons/`. `icon.svg` stays at `res://` root.
 
+## Guardrails
+
+- **Surface-trace combat distances (`SurfaceTrace`):** Never measure AI engagement or directional melee reach from raw pivot-to-pivot offsets or hardcoded collider dimensions. Use forward trace + traceback (`SurfaceTrace.MeasureSurfaceGap` and `SurfaceTrace.FindFrontSurface`) against actual colliders, and keep `Pawn.BodyCenter` compatible with both `CollisionShape2D` and `CollisionPolygon2D`.
+- **Pawn, Weapon, and Controller boundaries:** Keep `Pawn` generic (`CharacterBody2D, IDamageable`) and attach human/AI logic via child `PawnController` nodes wired in `Attach(Pawn)` (never access the parent pawn inside a child controller's `_Ready()`). Define weapons as concrete `Weapon` subclasses in `GdTesting.Simulation` with simulation-owned attack clocks in seconds, paired with `[GlobalClass] WeaponProfile` `.tres` resources in `assets/weapons/`.
+- **Decoupled combat contracts:** Never couple attacks or projectiles to concrete enemy or player scripts; route hits through `IDamageable`, `HitInfo`, `Faction`, and `PhysicsLayers`.
+
 ## Solution & Build Configuration
 
 - **`GdTesting.sln`:** Classic `.sln` solution linking `GdTesting.csproj`, `simulation/GdTesting.Simulation/GdTesting.Simulation.csproj`, and `tests/GdTesting.Simulation.Tests/GdTesting.Simulation.Tests.csproj`.
