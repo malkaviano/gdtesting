@@ -22,6 +22,9 @@ public partial class MeleeStrikeProfile : AttackEffectProfile
     [Export(PropertyHint.Range, "0,10,0.1,or_greater,suffix:s")]
     public double HoldDurationSeconds { get; set; }
 
+    [Export(PropertyHint.Range, "0,10,0.005,or_greater,suffix:s")]
+    public double ActiveDurationSeconds { get; set; }
+
     /// <summary>
     /// Converts this melee definition into a simulation <see cref="MeleeStrikeEffect"/>.
     /// </summary>
@@ -32,5 +35,6 @@ public partial class MeleeStrikeProfile : AttackEffectProfile
         Damage,
         Knockback,
         Origin,
-        HoldDurationSeconds);
+        HoldDurationSeconds,
+        ActiveDurationSeconds);
 }

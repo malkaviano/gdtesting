@@ -64,7 +64,7 @@ public partial class Pawn : CharacterBody2D, IDamageable
     public bool IsHeld => Simulation.IsHeld;
     public bool CanAttack => Simulation.CanAttack;
     public PawnController? Controller { get; private set; }
-    internal event Action<AttackEffect, FacingDirection, System.Numerics.Vector2?>? EffectTriggered;
+    internal event Action<AttackEffectNotification>? EffectTriggered;
     internal Vector2 LocalBodyCenter => Engine.IsEditorHint() ? ResolveLocalBodyCenter() : _localBodyCenter;
     public Vector2 BodyCenter => ToGlobal(LocalBodyCenter);
 
@@ -134,13 +134,21 @@ public partial class Pawn : CharacterBody2D, IDamageable
         PawnIntent intent = Controller?.ReadIntent(this, delta) ?? default;
         PawnStep step = Simulation.Step(intent, delta);
 
+        Vector2 previousPosition = GlobalPosition;
         Velocity = new Vector2(step.Velocity.X, step.Velocity.Y);
         MoveAndSlide();
 
         string animation = step.AnimationName;
         if (step.TriggeredEffect is { } effect)
         {
-            EffectTriggered?.Invoke(effect, step.Facing, step.AimDirection);
+            EffectTriggered?.Invoke(new AttackEffectNotification(
+                step.AttackId,
+                effect,
+                step.Facing,
+                step.AimDirection,
+                GlobalPosition - previousPosition,
+                step.EffectStartFraction,
+                step.EffectEndFraction));
             animation = Simulation.CurrentAttackAnimation;
         }
 

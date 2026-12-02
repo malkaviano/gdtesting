@@ -269,6 +269,9 @@ public sealed class WeaponProfileSpec
             AssertFloat(meleeProfile!.Radius).IsGreater(0.0f);
             AssertInt(meleeProfile.Damage).IsGreater(0);
             AssertFloat((float)meleeProfile.TriggerTimeSeconds).IsLess((float)authoredProfile.DurationSeconds);
+            AssertFloat((float)meleeProfile.ActiveDurationSeconds).IsGreaterEqual(0.0f);
+            AssertFloat((float)(meleeProfile.TriggerTimeSeconds + meleeProfile.ActiveDurationSeconds))
+                .IsLessEqual((float)authoredProfile.DurationSeconds + 0.0001f);
         }
 
         AssertMoveMatches(resolvedMove, authoredProfile.ToAttackMove());
@@ -293,6 +296,7 @@ public sealed class WeaponProfileSpec
         {
             var actualMelee = (MeleeStrikeEffect)actual.Effect!;
             AssertFloat((float)actualMelee.TriggerTimeSeconds).IsEqualApprox((float)expectedMelee.TriggerTimeSeconds, 0.0001f);
+            AssertFloat((float)actualMelee.ActiveDurationSeconds).IsEqualApprox((float)expectedMelee.ActiveDurationSeconds, 0.0001f);
             AssertThat(actualMelee.Origin).IsEqual(expectedMelee.Origin);
             AssertFloat(actualMelee.ForwardOffset).IsEqualApprox(expectedMelee.ForwardOffset, 0.0001f);
             AssertFloat(actualMelee.Radius).IsEqualApprox(expectedMelee.Radius, 0.0001f);

@@ -103,7 +103,8 @@ public sealed class PawnStateTests
         Assert.Null(windup.TriggeredEffect);
 
         Vector2 travel = Vector2.Zero;
-        int triggers = 0;
+        int activeSteps = 0;
+        int attackId = 0;
         double delta = 1.0 / fps;
         for (int i = 0; i < fps / 2; i++)
         {
@@ -112,7 +113,23 @@ public sealed class PawnStateTests
             travel += step.Velocity * (float)delta;
             if (step.TriggeredEffect is MeleeStrikeEffect)
             {
-                triggers++;
+                activeSteps++;
+                Assert.True(step.AttackId > 0);
+                if (attackId == 0)
+                {
+                    attackId = step.AttackId;
+                }
+                else
+                {
+                    Assert.Equal(attackId, step.AttackId);
+                }
+
+                Assert.InRange(step.EffectStartFraction, 0.0f, 1.0f);
+                Assert.InRange(step.EffectEndFraction, step.EffectStartFraction, 1.0f);
+            }
+            else
+            {
+                Assert.Equal(0, step.AttackId);
             }
 
             if (!pawn.IsAttacking)
@@ -121,7 +138,7 @@ public sealed class PawnStateTests
             }
         }
 
-        Assert.Equal(1, triggers);
+        Assert.True(activeSteps >= 1);
         Assert.False(pawn.IsAttacking);
         Assert.Equal(x, travel.X, precision: 3);
         Assert.Equal(y, travel.Y, precision: 3);
@@ -236,7 +253,8 @@ public sealed class PawnStateTests
         Assert.Null(crouch.TriggeredEffect);
 
         Vector2 travel = Vector2.Zero;
-        int bites = 0;
+        int activeSteps = 0;
+        int attackId = 0;
         double delta = 1.0 / fps;
         for (int i = 0; i < fps; i++)
         {
@@ -245,7 +263,16 @@ public sealed class PawnStateTests
             travel += step.Velocity * (float)delta;
             if (step.TriggeredEffect is MeleeStrikeEffect)
             {
-                bites++;
+                activeSteps++;
+                Assert.True(step.AttackId > 0);
+                if (attackId == 0)
+                {
+                    attackId = step.AttackId;
+                }
+                else
+                {
+                    Assert.Equal(attackId, step.AttackId);
+                }
             }
 
             if (!wolf.IsAttacking)
@@ -254,7 +281,7 @@ public sealed class PawnStateTests
             }
         }
 
-        Assert.Equal(1, bites);
+        Assert.True(activeSteps >= 2);
         Assert.False(wolf.IsAttacking);
         Assert.Equal(expectedX, travel.X, precision: 3);
         Assert.Equal(expectedY, travel.Y, precision: 3);
@@ -450,5 +477,78 @@ public sealed class PawnStateTests
         Assert.True(zombie.IsOnCooldown);
         Assert.Equal(1.50, zombie.AttackCooldownRemainingSeconds, precision: 3);
         Assert.False(zombie.TryStartAttack());
+    }
+
+    [Fact]
+    public void ContinuousMeleeClipsStepFractionsAndIncrementsAttackIdPerAttack()
+    {
+        var weapon = new ConfiguredWeapon(
+            WeaponKind.WolfBite,
+            cooldownSeconds: 0.10,
+            primaryMoves:
+            [
+                new AttackMove(
+                    AnimationNames.Attack,
+                    DurationSeconds: 0.30,
+                    new AttackMotion(WindupSeconds: 0.05, DriveSeconds: 0.15, Distance: 15.0f),
+                    new MeleeStrikeEffect(0.05, 4.0f, 8.0f, ActiveDurationSeconds: 0.15)),
+            ]);
+        var pawn = new PawnState(weapon, FacingDirection.Right);
+
+        // Straddle window start (0.00 -> 0.10 touches [0.05, 0.10] => start 0.5, end 1.0).
+        PawnStep enter = pawn.Step(new PawnIntent(Vector2.Zero, AttackInput.Primary), 0.10);
+        int firstId = enter.AttackId;
+        Assert.True(firstId > 0);
+        Assert.Equal(0.5f, enter.EffectStartFraction, precision: 3);
+        Assert.Equal(1.0f, enter.EffectEndFraction, precision: 3);
+
+        // Straddle window end (0.10 -> 0.25 touches [0.10, 0.20] => start 0.0, end 0.6667).
+        PawnStep exit = pawn.Step(default, 0.15);
+        Assert.Equal(firstId, exit.AttackId);
+        Assert.Equal(0.0f, exit.EffectStartFraction, precision: 3);
+        Assert.Equal(2.0f / 3.0f, exit.EffectEndFraction, precision: 3);
+
+        // Post-active recovery emits no effect.
+        PawnStep recovery = pawn.Step(default, 0.05);
+        Assert.Null(recovery.TriggeredEffect);
+        Assert.Equal(0, recovery.AttackId);
+        Assert.False(pawn.IsAttacking);
+
+        // Clear cooldown and start a second attack via TryStartAttack -> strictly higher AttackId.
+        pawn.Step(default, 0.10);
+        Assert.True(pawn.TryStartAttack());
+        PawnStep second = pawn.Step(default, 0.10);
+        Assert.True(second.AttackId > firstId);
+    }
+
+    [Fact]
+    public void ContinuousGrabWaitsForActiveWindowBeforeAbortingOnMiss()
+    {
+        var grabber = new ConfiguredWeapon(
+            WeaponKind.ZombieBite,
+            cooldownSeconds: 0.50,
+            primaryMoves:
+            [
+                new AttackMove(
+                    AnimationNames.Attack,
+                    DurationSeconds: 0.40,
+                    new AttackMotion(0.0, 0.20, 12.0f),
+                    new MeleeStrikeEffect(0.0, 2.0f, 6.0f, HoldDurationSeconds: 1.0, ActiveDurationSeconds: 0.20)),
+            ]);
+        var pawn = new PawnState(grabber, FacingDirection.Right);
+        Assert.True(pawn.TryStartAttack());
+
+        // Mid-window miss keeps the lunge alive.
+        PawnStep first = pawn.Step(default, 0.10);
+        Assert.NotNull(first.TriggeredEffect);
+        Assert.False(pawn.ReportMeleeContact(hitAny: false));
+        Assert.True(pawn.IsAttacking);
+
+        // Reaching ActiveEndSeconds (0.20) with no hit across the window aborts into cooldown.
+        PawnStep windowEnd = pawn.Step(default, 0.10);
+        Assert.NotNull(windowEnd.TriggeredEffect);
+        Assert.True(pawn.ReportMeleeContact(hitAny: false));
+        Assert.False(pawn.IsAttacking);
+        Assert.True(pawn.IsOnCooldown);
     }
 }

@@ -17,7 +17,9 @@ public partial class CombatGizmos : Node2D
     private Pawn _pawn = null!;
     private Vector2 _localBodyCenter;
     private double _activeStrikeFlashTime;
-    private Vector2 _lastStrikeWorldCenter;
+    private int _lastStrikeAttackId;
+    private Vector2 _lastStrikeWorldStart;
+    private Vector2 _lastStrikeWorldEnd;
     private float _lastStrikeRadius;
 
     public override void _EnterTree()
@@ -28,12 +30,30 @@ public partial class CombatGizmos : Node2D
 
     public override void _ExitTree() => _pawn.EffectTriggered -= OnEffectTriggered;
 
-    private void OnEffectTriggered(AttackEffect effect, FacingDirection facing, System.Numerics.Vector2? aimDirection)
+    private void OnEffectTriggered(AttackEffectNotification notification)
     {
-        if (effect is MeleeStrikeEffect strike && ShouldDrawCombatGizmos())
+        if (notification.Effect is MeleeStrikeEffect strike && ShouldDrawCombatGizmos())
         {
-            _lastStrikeWorldCenter = MeleeCombat.StrikeCenter(_pawn, strike, facing);
-            _lastStrikeRadius = strike.Radius;
+            (Vector2 start, Vector2 end) = MeleeCombat.ResolveSweepSegment(
+                _pawn,
+                strike,
+                notification.Facing,
+                notification.StepTravel,
+                notification.StartFraction,
+                notification.EndFraction);
+
+            if (notification.AttackId != 0 && notification.AttackId == _lastStrikeAttackId && _activeStrikeFlashTime > 0.0)
+            {
+                _lastStrikeWorldEnd = end;
+            }
+            else
+            {
+                _lastStrikeAttackId = notification.AttackId;
+                _lastStrikeWorldStart = start;
+                _lastStrikeWorldEnd = end;
+                _lastStrikeRadius = strike.Radius;
+            }
+
             _activeStrikeFlashTime = StrikeFlashDuration;
             QueueRedraw();
         }
@@ -85,9 +105,13 @@ public partial class CombatGizmos : Node2D
         if (_activeStrikeFlashTime > 0.0)
         {
             float alpha = (float)(_activeStrikeFlashTime / StrikeFlashDuration);
-            Vector2 localStrikeCenter = ToLocal(_lastStrikeWorldCenter);
-            DrawCircle(localStrikeCenter, _lastStrikeRadius, new Color(1.0f, 0.92f, 0.25f, 0.28f * alpha));
-            DrawArc(localStrikeCenter, _lastStrikeRadius, 0.0f, Mathf.Tau, 32, new Color(1.0f, 0.95f, 0.35f, 0.95f * alpha), 1.5f);
+            DrawSweptDisk(
+                ToLocal(_lastStrikeWorldStart),
+                ToLocal(_lastStrikeWorldEnd),
+                _lastStrikeRadius,
+                new Color(1.0f, 0.92f, 0.25f, 0.28f * alpha),
+                new Color(1.0f, 0.95f, 0.35f, 0.95f * alpha),
+                outlineWidth: 1.5f);
         }
     }
 
@@ -194,22 +218,62 @@ public partial class CombatGizmos : Node2D
                 drewOriginMarker = true;
             }
 
-            float impactShift = simMotion.SampleDisplacement(melee.TriggerTimeSeconds);
-            Vector2 impactOrigin = baseOrigin + facingVec * impactShift;
+            float startShift = simMotion.SampleDisplacement(melee.TriggerTimeSeconds);
+            float endShift = melee.ActiveDurationSeconds > 0.0
+                ? simMotion.SampleDisplacement(melee.TriggerTimeSeconds + melee.ActiveDurationSeconds)
+                : startShift;
+            Vector2 impactOrigin = baseOrigin + facingVec * endShift;
             if (hasMotion)
             {
                 DrawLine(baseOrigin, impactOrigin, new Color(0.95f, 0.45f, 0.95f, 0.85f * emphasis), 1.0f);
                 DrawCircle(impactOrigin, 1.5f, new Color(0.95f, 0.45f, 0.95f, 0.95f * emphasis));
-                if (Mathf.Abs(simMotion.Distance - impactShift) > 0.25f)
+                if (Mathf.Abs(simMotion.Distance - endShift) > 0.25f)
                 {
                     Vector2 fullEnd = baseOrigin + facingVec * simMotion.Distance;
                     DrawLine(impactOrigin, fullEnd, new Color(0.95f, 0.45f, 0.95f, 0.40f * emphasis), 1.0f);
                 }
             }
 
-            Vector2 hitCenter = impactOrigin + facingVec * melee.ForwardOffset;
-            DrawCircle(hitCenter, melee.Radius, fillColor);
-            DrawArc(hitCenter, melee.Radius, 0.0f, Mathf.Tau, 32, outlineColor, 1.0f);
+            Vector2 startHitCenter = baseOrigin + facingVec * (startShift + melee.ForwardOffset);
+            Vector2 endHitCenter = baseOrigin + facingVec * (endShift + melee.ForwardOffset);
+            DrawSweptDisk(startHitCenter, endHitCenter, melee.Radius, fillColor, outlineColor);
         }
+    }
+
+    private void DrawSweptDisk(
+        Vector2 start,
+        Vector2 end,
+        float radius,
+        Color fillColor,
+        Color outlineColor,
+        float outlineWidth = 1.0f)
+    {
+        if (start.DistanceTo(end) <= 0.25f)
+        {
+            DrawCircle(end, radius, fillColor);
+            DrawArc(end, radius, 0.0f, Mathf.Tau, 32, outlineColor, outlineWidth);
+            return;
+        }
+
+        const int halfArcSteps = 16;
+        float baseAngle = (end - start).Angle();
+        var vertices = new Vector2[(halfArcSteps + 1) * 2 + 1];
+        int index = 0;
+
+        for (int i = 0; i <= halfArcSteps; i++)
+        {
+            float angle = baseAngle - Mathf.Pi * 0.5f + Mathf.Pi * ((float)i / halfArcSteps);
+            vertices[index++] = end + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+        }
+
+        for (int i = 0; i <= halfArcSteps; i++)
+        {
+            float angle = baseAngle + Mathf.Pi * 0.5f + Mathf.Pi * ((float)i / halfArcSteps);
+            vertices[index++] = start + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+        }
+
+        vertices[index] = vertices[0];
+        DrawColoredPolygon(vertices[..^1], fillColor);
+        DrawPolyline(vertices, outlineColor, outlineWidth);
     }
 }

@@ -125,7 +125,7 @@ public sealed class PlayerSceneSpec
         var player = world.GetNode<Pawn>(SceneNodeNames.Player);
         ((PlayerController)player.Controller!).SelectSlot(2);
         int notifications = 0;
-        player.EffectTriggered += (_, _, _) => notifications++;
+        player.EffectTriggered += _ => notifications++;
 
         var effects = player.GetNode<WeaponEffects>(nameof(WeaponEffects));
         player.RemoveChild(effects);

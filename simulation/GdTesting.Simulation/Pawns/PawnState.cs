@@ -22,7 +22,10 @@ public readonly record struct PawnStep(
     string AnimationName,
     AttackEffect? TriggeredEffect = null,
     bool AttackStarted = false,
-    Vector2? AimDirection = null);
+    Vector2? AimDirection = null,
+    int AttackId = 0,
+    float EffectStartFraction = 1.0f,
+    float EffectEndFraction = 1.0f);
 
 /// <summary>
 /// Pure simulation state machine for any combat pawn (movement, facing, health, hold status, weapon, and attack clock).
@@ -33,10 +36,13 @@ public sealed class PawnState
     public const int DefaultMaxHealth = 5;
 
     private readonly Func<int, int> _randomIndex;
+    private int _attackSequence;
+    private int _activeAttackId;
     private AttackMove? _nextPrimaryAttack;
     private AttackMove? _activeAttack;
     private double _attackElapsed;
     private bool _effectTriggered;
+    private bool _activeAttackHitAny;
     private Vector2? _activeAttackAim;
     private double _attackCooldownRemaining;
     private double _holdRemaining;
@@ -157,9 +163,11 @@ public sealed class PawnState
         }
 
         _nextPrimaryAttack = null;
+        _activeAttackId = ++_attackSequence;
         _activeAttack = move;
         _attackElapsed = 0.0;
         _effectTriggered = false;
+        _activeAttackHitAny = false;
         _activeAttackAim = null;
         return true;
     }
@@ -210,6 +218,7 @@ public sealed class PawnState
 
         if (_activeAttack is { } attack)
         {
+            int attackId = _activeAttackId;
             double previousElapsed = _attackElapsed;
             Vector2 velocity = heldThisStep
                 ? Vector2.Zero
@@ -218,22 +227,63 @@ public sealed class PawnState
 
             AttackEffect? triggered = null;
             Vector2? triggeredAim = null;
-            if (!_effectTriggered && attack.Effect is { } effect && _attackElapsed >= effect.TriggerTimeSeconds)
+            float effectStartFraction = 1.0f;
+            float effectEndFraction = 1.0f;
+
+            if (attack.Effect is MeleeStrikeEffect { IsContinuous: true } melee)
+            {
+                bool isActive = deltaSeconds > 0.0
+                    ? (_attackElapsed > melee.TriggerTimeSeconds && previousElapsed < melee.ActiveEndSeconds)
+                    : (previousElapsed == 0.0 && melee.TriggerTimeSeconds == 0.0);
+
+                if (isActive)
+                {
+                    triggered = melee;
+                    triggeredAim = _activeAttackAim;
+                    if (deltaSeconds > 0.0)
+                    {
+                        double stepStart = Math.Max(previousElapsed, melee.TriggerTimeSeconds);
+                        double stepEnd = Math.Min(_attackElapsed, melee.ActiveEndSeconds);
+                        effectStartFraction = (float)Math.Clamp((stepStart - previousElapsed) / deltaSeconds, 0.0, 1.0);
+                        effectEndFraction = (float)Math.Clamp((stepEnd - previousElapsed) / deltaSeconds, 0.0, 1.0);
+                    }
+                }
+            }
+            else if (!_effectTriggered && attack.Effect is { } effect && _attackElapsed >= effect.TriggerTimeSeconds)
             {
                 _effectTriggered = true;
                 triggered = effect;
                 triggeredAim = _activeAttackAim;
             }
 
+            int emittedAttackId = triggered is not null ? attackId : 0;
             if (_attackElapsed >= attack.DurationSeconds)
             {
                 FacingDirection finishedFacing = Facing;
                 ClearActiveAttack();
                 _attackCooldownRemaining = Math.Max(0.0, EquippedWeapon.CooldownSeconds);
-                return new PawnStep(velocity, finishedFacing, CurrentIdleAnimation, triggered, attackStarted, triggeredAim);
+                return new PawnStep(
+                    velocity,
+                    finishedFacing,
+                    CurrentIdleAnimation,
+                    triggered,
+                    attackStarted,
+                    triggeredAim,
+                    emittedAttackId,
+                    effectStartFraction,
+                    effectEndFraction);
             }
 
-            return new PawnStep(velocity, Facing, attack.GetAnimationName(Facing), triggered, attackStarted, triggeredAim);
+            return new PawnStep(
+                velocity,
+                Facing,
+                attack.GetAnimationName(Facing),
+                triggered,
+                attackStarted,
+                triggeredAim,
+                emittedAttackId,
+                effectStartFraction,
+                effectEndFraction);
         }
 
         if (heldThisStep)
@@ -266,7 +316,18 @@ public sealed class PawnState
     /// </summary>
     public bool ReportMeleeContact(bool hitAny)
     {
-        if (hitAny || _activeAttack?.Effect is not MeleeStrikeEffect { HoldDurationSeconds: > 0 })
+        if (hitAny)
+        {
+            _activeAttackHitAny = true;
+            return false;
+        }
+
+        if (_activeAttack?.Effect is not MeleeStrikeEffect { HoldDurationSeconds: > 0 } melee)
+        {
+            return false;
+        }
+
+        if (melee.IsContinuous && (_activeAttackHitAny || _attackElapsed < melee.ActiveEndSeconds))
         {
             return false;
         }
@@ -294,9 +355,11 @@ public sealed class PawnState
 
     private void ClearActiveAttack()
     {
+        _activeAttackId = 0;
         _activeAttack = null;
         _attackElapsed = 0.0;
         _effectTriggered = false;
+        _activeAttackHitAny = false;
         _activeAttackAim = null;
     }
 }

@@ -26,9 +26,14 @@ public sealed class WeaponTests
         Assert.True(weapon.CanAttack);
         var slash = Assert.IsType<MeleeStrikeEffect>(weapon.PrimaryAttack!.Effect);
         Assert.Equal(MeleeOrigin.FrontSurface, slash.Origin);
+        Assert.False(slash.IsContinuous);
+        Assert.Equal(0.0, slash.ActiveDurationSeconds);
         Assert.Equal("thrust", weapon.SecondaryAttack!.AnimationPrefix);
         Assert.Equal(8.0f, weapon.SecondaryAttack.Motion.Distance);
         var thrust = Assert.IsType<MeleeStrikeEffect>(weapon.SecondaryAttack.Effect);
+        Assert.Equal(0.05, thrust.TriggerTimeSeconds);
+        Assert.Equal(0.10, thrust.ActiveDurationSeconds);
+        Assert.True(thrust.IsContinuous);
         Assert.Equal(MeleeOrigin.FrontSurface, thrust.Origin);
     }
 
@@ -84,7 +89,9 @@ public sealed class WeaponTests
         Assert.Equal(0.14, weapon.PrimaryAttack.Motion.DriveSeconds);
         Assert.Equal(16.0f, weapon.PrimaryAttack.Motion.Distance);
         var bite = Assert.IsType<MeleeStrikeEffect>(weapon.PrimaryAttack.Effect);
-        Assert.Equal(0.36, bite.TriggerTimeSeconds);
+        Assert.Equal(0.24, bite.TriggerTimeSeconds);
+        Assert.Equal(0.14, bite.ActiveDurationSeconds);
+        Assert.True(bite.IsContinuous);
         Assert.Equal(MeleeOrigin.FrontSurface, bite.Origin);
         Assert.Equal(1, bite.Damage);
         Assert.Equal(6.0f, bite.Knockback);
@@ -229,6 +236,13 @@ public sealed class WeaponTests
         Assert.Equal("attack", weapon.ResolveAttack(AttackInput.Primary, _ => 0)!.AnimationPrefix);
         Assert.Equal("rend", weapon.ResolveAttack(AttackInput.Primary, _ => 1)!.AnimationPrefix);
         Assert.Equal("pounce", weapon.ResolveAttack(AttackInput.Primary, _ => 2)!.AnimationPrefix);
+        foreach (AttackMove move in WerewolfClawsWeapon.PrimaryMoves)
+        {
+            var strike = Assert.IsType<MeleeStrikeEffect>(move.Effect);
+            Assert.True(strike.IsContinuous);
+            Assert.Equal(move.Motion.WindupSeconds, strike.TriggerTimeSeconds);
+            Assert.Equal(move.Motion.DriveSeconds, strike.ActiveDurationSeconds);
+        }
         Assert.Null(weapon.ResolveAttack(AttackInput.Secondary, _ => 0));
     }
 
