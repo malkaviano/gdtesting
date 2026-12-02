@@ -15,6 +15,7 @@ height = 26.0
 y_sort_enabled = true
 texture_filter = 1
 motion_mode = 1
+collision_mask = 3
 script = ExtResource("1_script")
 UnarmedFrames = ExtResource("2_frames")
 Sword1HFrames = ExtResource("3_sword_frames")

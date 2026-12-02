@@ -20,10 +20,8 @@ Managed in pure simulation by [PlayerControllerState.cs](../simulation/GdTesting
 - **Secondary attack.** Right-click with the 2H greatsword equipped to play `whirlwind_{facing}`, a 360-degree spin. With the 1H longsword, right-click plays `thrust_{facing}`: a 0.30 s thrust with an 8 px forward step in open space.
 - **Crossbow backstep shot.** Right-click to crouch, dash up to 24 px backward, then fire one bolt along the original facing from the landing position. The crouch is visual.
 - **Movement lock.** While `IsAttacking == true`, movement input is ignored and facing stays locked until `AnimatedSprite2D.AnimationFinished` completes the active attack animation and returns to `idle_{facing}`. Switching stances (`1`–`4`) cancels any ongoing attack.
-- **Crossbow shot.** The second primary attack frame releases one bolt in the locked facing direction. It travels at 180 px/s for 3 s, independently of the player. The player uses a capsule collider. Bolts currently expire by time and pass through bodies.
+- **Crossbow shot.** The second primary attack frame releases one bolt in the locked facing direction. It travels at 180 px/s for 3 s, independently of the player. The player uses a capsule collider. A bolt disappears on contact with the bear or when its lifetime expires.
 
-## Agreed Combat Design Direction (Upcoming Mechanics)
+## Brown Bear
 
-- **Melee hitboxes (`Longsword1H` & `Greatsword2H`):**
-  - Use a single standardized sweep check per swing (swings are fast enough that multi-stage active hitboxes are unnecessary).
-  - Prefer a semicircle or circle overlap shape (a circle works cleanly because the back overlap largely intersects the player's own body capsule).
+The demo starts with one brown bear. It follows the player at 30 px/s and raises a paw for 0.40 s before swiping. A player still in reach in front of it is pushed back 12 px. Its 34 px tall body capsule covers the crossbow firing lane. Each sword contact or bolt removes one of its three hit points. Each melee attack checks once when the blade reaches its active pose.

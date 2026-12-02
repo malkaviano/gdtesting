@@ -37,6 +37,15 @@ public sealed class PlayerControllerState
         (WeaponStance.Crossbow, Attack.BackstepShot) => 3,
         _ => null,
     };
+    // Center offset along facing and radius of the single contact disk, in pixels.
+    public (int Frame, float Offset, float Radius)? MeleeContact => (Stance, _activeAttack) switch
+    {
+        (WeaponStance.Longsword1H, Attack.Primary) => (1, 13, 15),
+        (WeaponStance.Greatsword2H, Attack.Primary) => (2, 14, 20),
+        (_, Attack.Thrust) => (2, 23, 8),
+        (_, Attack.Whirlwind) => (4, 0, 29),
+        _ => null,
+    };
     public bool HasWeapon => Stance.HasWeapon();
     public string CurrentIdleAnimation => $"idle_{Facing.ToAnimationSuffix()}";
     public string CurrentAttackAnimation => _activeAttack switch

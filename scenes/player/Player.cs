@@ -1,5 +1,6 @@
 using Godot;
 using GdTesting.Scenes.Projectiles;
+using GdTesting.Scenes.Enemies;
 using GdTesting.Simulation;
 
 namespace GdTesting.Scenes.Player;
@@ -27,6 +28,7 @@ public partial class Player : CharacterBody2D
     [Export]
     public PackedScene BoltScene { get; set; } = null!;
 
+    private (float Offset, float Radius)? _pendingMelee;
     private AnimatedSprite2D _anim = null!;
 
     public PlayerControllerState Simulation { get; private set; } = new();
@@ -93,6 +95,11 @@ public partial class Player : CharacterBody2D
 
         Velocity = new Vector2(step.Velocity.X, step.Velocity.Y);
         MoveAndSlide();
+        if (_pendingMelee is { } contact)
+        {
+            ResolveMeleeContact(contact.Offset, contact.Radius);
+            _pendingMelee = null;
+        }
 
         if (!Simulation.IsAttacking && _anim.Animation != step.AnimationName)
         {
@@ -105,6 +112,7 @@ public partial class Player : CharacterBody2D
     /// </summary>
     public void ApplyStance(WeaponStance stance)
     {
+        _pendingMelee = null;
         Simulation.SwitchStance(stance);
 
         SpriteFrames? frames = ResolveFrames(stance);
@@ -156,8 +164,15 @@ public partial class Player : CharacterBody2D
 
     private void OnAttackFrameChanged()
     {
-        if (_anim.Frame != Simulation.BoltReleaseFrame
-            || _anim.Animation != Simulation.CurrentAttackAnimation)
+        if (_anim.Animation != Simulation.CurrentAttackAnimation)
+        {
+            return;
+        }
+        if (Simulation.MeleeContact is { } contact && _anim.Frame == contact.Frame)
+        {
+            _pendingMelee = (contact.Offset, contact.Radius);
+        }
+        if (_anim.Frame != Simulation.BoltReleaseFrame)
         {
             return;
         }
@@ -175,6 +190,26 @@ public partial class Player : CharacterBody2D
         bolt.Launch(Facing);
         AddSibling(bolt);
         bolt.GlobalPosition = ToGlobal(muzzle);
+    }
+
+    private void ResolveMeleeContact(float offset, float radius)
+    {
+        var direction = Facing.ToUnitVector();
+        Vector2 center = GlobalPosition + new Vector2(direction.X, direction.Y) * offset + Vector2.Up * 13;
+        using var disk = new CircleShape2D { Radius = radius };
+        using var query = new PhysicsShapeQueryParameters2D
+        {
+            Shape = disk,
+            Transform = new Transform2D(0, center),
+            CollisionMask = BrownBear.CollisionLayerMask,
+        };
+        foreach (var hit in GetWorld2D().DirectSpaceState.IntersectShape(query))
+        {
+            if (hit["collider"].AsGodotObject() is BrownBear bear)
+            {
+                bear.TakeHit();
+            }
+        }
     }
 
     private void OnAnimationFinished()
