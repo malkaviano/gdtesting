@@ -37,11 +37,11 @@ specs/                             # GdUnit4 scene specs (*Spec.cs), excluded fr
   ```
 - **Run GdUnit4 scene specs only:**
   ```bash
-  dotnet test GdTesting.csproj --settings .runsettings
+  dotnet test GdTesting.csproj
   ```
 - **Run full solution (xUnit + GdUnit4):**
   ```bash
-  dotnet test GdTesting.sln --settings .runsettings
+  dotnet test
   ```
 - **Verify release export build (ensures test/spec code is excluded):**
   ```bash
@@ -49,6 +49,8 @@ specs/                             # GdUnit4 scene specs (*Spec.cs), excluded fr
   ```
 
 ## Conventions & Pitfalls
+
+The scene test project loads the repository's `.runsettings` by default. It supplies `GODOT_BIN` and runs Godot headless. Use `--settings <path>` to select a different Godot installation or test configuration.
 
 - **Naming & language:** Write all test classes, methods, comments, and docs in English. Name xUnit suites `*Tests.cs` (`tests/GdTesting.Simulation.Tests/`) and GdUnit4 suites `*Spec.cs` (`specs/`).
 - **Keep `GdTesting.Simulation` engine-free:** Never add `using Godot;` or reference `GodotSharp` inside `simulation/GdTesting.Simulation/`.

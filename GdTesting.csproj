@@ -7,6 +7,7 @@
     <RootNamespace>GdTesting</RootNamespace>
     <DefaultItemExcludes>$(DefaultItemExcludes);simulation/**;tests/**;tools/**;agents/**;docs/**</DefaultItemExcludes>
     <IsTestProject Condition="'$(Configuration)' != 'ExportRelease'">true</IsTestProject>
+    <RunSettingsFilePath Condition="'$(IsTestProject)' == 'true' and '$(RunSettingsFilePath)' == ''">$(MSBuildProjectDirectory)/.runsettings</RunSettingsFilePath>
   </PropertyGroup>
 
   <ItemGroup Condition="'$(Configuration)' == 'ExportRelease'">
