@@ -26,11 +26,19 @@ public sealed class PlayerControllerState
     public float MoveSpeed { get; }
     public FacingDirection Facing { get; private set; }
     public WeaponStance Stance { get; private set; }
-    private string? _activeAttack;
+    private enum Attack { Primary, Whirlwind, Thrust }
+
+    private Attack? _activeAttack;
+    private double _thrustElapsed;
     public bool IsAttacking => _activeAttack is not null;
     public bool HasWeapon => Stance.HasWeapon();
     public string CurrentIdleAnimation => $"idle_{Facing.ToAnimationSuffix()}";
-    public string CurrentAttackAnimation => _activeAttack ?? $"attack_{Facing.ToAnimationSuffix()}";
+    public string CurrentAttackAnimation => _activeAttack switch
+    {
+        Attack.Thrust => $"thrust_{Facing.ToAnimationSuffix()}",
+        Attack.Whirlwind => $"whirlwind_{Facing.ToAnimationSuffix()}",
+        _ => $"attack_{Facing.ToAnimationSuffix()}",
+    };
 
     /// <summary>
     /// Initializes a new player simulation state.
@@ -66,10 +74,12 @@ public sealed class PlayerControllerState
             return false;
         }
 
+        _thrustElapsed = 0;
         _activeAttack = input switch
         {
-            AttackInput.Primary => $"attack_{Facing.ToAnimationSuffix()}",
-            AttackInput.Secondary when Stance == WeaponStance.Greatsword2H => $"whirlwind_{Facing.ToAnimationSuffix()}",
+            AttackInput.Primary => Attack.Primary,
+            AttackInput.Secondary when Stance == WeaponStance.Greatsword2H => Attack.Whirlwind,
+            AttackInput.Secondary when Stance == WeaponStance.Longsword1H => Attack.Thrust,
             _ => null,
         };
         return IsAttacking;
@@ -92,11 +102,12 @@ public sealed class PlayerControllerState
     /// <summary>
     /// Resolves velocity, facing direction, and target animation for a movement input vector.
     /// </summary>
-    public MovementStep StepMovement(Vector2 rawInput)
+    public MovementStep StepMovement(Vector2 rawInput, double deltaSeconds = 1.0 / 60.0)
     {
         if (IsAttacking)
         {
-            return new MovementStep(Vector2.Zero, Facing, CurrentAttackAnimation);
+            Vector2 velocity = _activeAttack == Attack.Thrust ? StepThrust(deltaSeconds) : Vector2.Zero;
+            return new MovementStep(velocity, Facing, CurrentAttackAnimation);
         }
 
         Vector2 direction = rawInput.LengthSquared() > 1.0f
@@ -113,6 +124,31 @@ public sealed class PlayerControllerState
         }
 
         return new MovementStep(Vector2.Zero, Facing, CurrentIdleAnimation);
+    }
+
+    private Vector2 StepThrust(double deltaSeconds)
+    {
+        if (deltaSeconds <= 0)
+        {
+            return Vector2.Zero;
+        }
+
+        // At 20 fps the first pose chambers the blade, then the next 0.10 s drives the step.
+        const double windup = 0.05;
+        const double drive = 0.10;
+        const double distance = 8.0;
+        double previous = Math.Clamp(_thrustElapsed - windup, 0, drive);
+        _thrustElapsed += deltaSeconds;
+        double current = Math.Clamp(_thrustElapsed - windup, 0, drive);
+        float speed = (float)((current - previous) * distance / drive / deltaSeconds);
+        return Facing switch
+        {
+            FacingDirection.Left => -Vector2.UnitX * speed,
+            FacingDirection.Right => Vector2.UnitX * speed,
+            FacingDirection.Up => -Vector2.UnitY * speed,
+            FacingDirection.Down => Vector2.UnitY * speed,
+            _ => throw new ArgumentOutOfRangeException(nameof(Facing)),
+        };
     }
 
     private static FacingDirection ResolveFacing(Vector2 direction)

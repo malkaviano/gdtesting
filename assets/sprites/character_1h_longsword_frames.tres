@@ -1,4 +1,4 @@
-[gd_resource type="SpriteFrames" load_steps=38 format=3]
+[gd_resource type="SpriteFrames" load_steps=54 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/sprites/character_1h_longsword_64x64.png" id="1_atlas"]
 
@@ -145,6 +145,70 @@ region = Rect2(448, 192, 64, 64)
 [sub_resource type="AtlasTexture" id="AtlasTexture_up_8"]
 atlas = ExtResource("1_atlas")
 region = Rect2(512, 192, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_down_9"]
+atlas = ExtResource("1_atlas")
+region = Rect2(576, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_down_10"]
+atlas = ExtResource("1_atlas")
+region = Rect2(640, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_down_11"]
+atlas = ExtResource("1_atlas")
+region = Rect2(704, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_down_12"]
+atlas = ExtResource("1_atlas")
+region = Rect2(768, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_left_9"]
+atlas = ExtResource("1_atlas")
+region = Rect2(576, 64, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_left_10"]
+atlas = ExtResource("1_atlas")
+region = Rect2(640, 64, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_left_11"]
+atlas = ExtResource("1_atlas")
+region = Rect2(704, 64, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_left_12"]
+atlas = ExtResource("1_atlas")
+region = Rect2(768, 64, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_right_9"]
+atlas = ExtResource("1_atlas")
+region = Rect2(576, 128, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_right_10"]
+atlas = ExtResource("1_atlas")
+region = Rect2(640, 128, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_right_11"]
+atlas = ExtResource("1_atlas")
+region = Rect2(704, 128, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_right_12"]
+atlas = ExtResource("1_atlas")
+region = Rect2(768, 128, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_up_9"]
+atlas = ExtResource("1_atlas")
+region = Rect2(576, 192, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_up_10"]
+atlas = ExtResource("1_atlas")
+region = Rect2(640, 192, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_up_11"]
+atlas = ExtResource("1_atlas")
+region = Rect2(704, 192, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_up_12"]
+atlas = ExtResource("1_atlas")
+region = Rect2(768, 192, 64, 64)
 
 [resource]
 animations = [{
@@ -327,4 +391,24 @@ animations = [{
 "loop": false,
 "name": &"attack_up",
 "speed": 12.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("AtlasTexture_down_9")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_down_10")}, {"duration": 2.0, "texture": SubResource("AtlasTexture_down_11")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_down_12")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_down_8")}],
+"loop": false,
+"name": &"thrust_down",
+"speed": 20.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("AtlasTexture_left_9")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_left_10")}, {"duration": 2.0, "texture": SubResource("AtlasTexture_left_11")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_left_12")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_left_8")}],
+"loop": false,
+"name": &"thrust_left",
+"speed": 20.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("AtlasTexture_right_9")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_right_10")}, {"duration": 2.0, "texture": SubResource("AtlasTexture_right_11")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_right_12")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_right_8")}],
+"loop": false,
+"name": &"thrust_right",
+"speed": 20.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("AtlasTexture_up_9")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_up_10")}, {"duration": 2.0, "texture": SubResource("AtlasTexture_up_11")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_up_12")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_up_8")}],
+"loop": false,
+"name": &"thrust_up",
+"speed": 20.0
 }]

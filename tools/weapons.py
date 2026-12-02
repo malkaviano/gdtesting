@@ -176,18 +176,19 @@ def draw_1h_longsword(c, hand_x, hand_y, orientation, skin, draw_grip_over_hand=
             else:
                 layer.p(bx, by, skin["blade_edge"])
 
-    elif orientation == "down":
-        # Vertical downward blade
+    elif orientation in ("down", "up"):
+        step = 1 if orientation == "down" else -1
+        # Vertical blade
         if draw_grip_over_hand:
             layer.p(hx, hy, skin["grip_mid"])
-            layer.p(hx, hy + 1, skin["grip_shd"])
-        layer.p(hx, hy - 1, skin["guard_hi"])
-        gx, gy = hx, hy + 2
+            layer.p(hx, hy + step, skin["grip_shd"])
+        layer.p(hx, hy - step, skin["guard_hi"])
+        gx, gy = hx, hy + 2 * step
         for k in (-2, -1, 0, 1, 2):
             col = skin["guard_hi"] if k <= 0 else skin["guard_mid"]
             layer.p(gx + k, gy, col)
         for i in range(1, 15):
-            by = gy + i
+            by = gy + i * step
             if i <= 10:
                 layer.p(gx, by, skin["blade_edge"])
                 layer.p(gx + 1, by, skin["blade_mid"])

@@ -97,13 +97,37 @@ public sealed class PlayerControllerStateTests
 
     [Theory]
     [InlineData(WeaponStance.Unarmed)]
-    [InlineData(WeaponStance.Longsword1H)]
     [InlineData(WeaponStance.Crossbow)]
     public void StancesWithoutSecondaryAttackIgnoreIt(WeaponStance stance)
     {
         var state = new PlayerControllerState(stance);
         Assert.False(state.TryStartAttack(AttackInput.Secondary));
         Assert.False(state.IsAttacking);
+    }
+
+    [Theory]
+    [InlineData(FacingDirection.Left, -8, 0, 30)]
+    [InlineData(FacingDirection.Right, 8, 0, 60)]
+    [InlineData(FacingDirection.Up, 0, -8, 120)]
+    [InlineData(FacingDirection.Down, 0, 8, 45)]
+    public void ThrustStepsEightPixelsInLockedFacing(FacingDirection facing, int x, int y, int fps)
+    {
+        var state = new PlayerControllerState(WeaponStance.Longsword1H, facing);
+        Assert.True(state.TryStartAttack(AttackInput.Secondary));
+        Assert.False(state.TryStartAttack());
+        Assert.Equal(Vector2.Zero, state.StepMovement(Vector2.One, 0.05).Velocity);
+        Vector2 travel = Vector2.Zero;
+        double delta = 1.0 / fps;
+        for (int i = 0; i < fps / 4; i++)
+        {
+            var step = state.StepMovement(Vector2.One, delta);
+            Assert.Equal(facing, step.Facing);
+            Assert.Equal($"thrust_{facing.ToAnimationSuffix()}", step.AnimationName);
+            travel += step.Velocity * (float)delta;
+        }
+        Assert.Equal(x, travel.X, precision: 3);
+        Assert.Equal(y, travel.Y, precision: 3);
+        Assert.True(state.CompleteAttack());
     }
 
     [Fact]

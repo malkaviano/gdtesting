@@ -78,6 +78,24 @@ public sealed class PlayerSceneSpec
     }
 
     [TestCase]
+    public async Task RightClickWithLongswordStepsForwardAndRecovers()
+    {
+        ISceneRunner runner = ISceneRunner.Load(PlayerScenePath, autoFree: true);
+        await runner.AwaitIdleFrame();
+        var player = (Player)runner.Scene();
+        var anim = player.GetNode<AnimatedSprite2D>("AnimatedSprite2D");
+        await runner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
+        Vector2 start = player.Position;
+
+        await runner.SimulateMouseButtonPressed(MouseButton.Right).AwaitInputProcessed();
+        AssertString(anim.Animation.ToString()).IsEqual("thrust_down");
+        await runner.AwaitMillis(500);
+        AssertBool(player.Position.IsEqualApprox(start + Vector2.Down * 8)).IsTrue();
+        AssertBool(player.IsAttacking).IsFalse();
+        AssertString(anim.Animation.ToString()).IsEqual("idle_down");
+    }
+
+    [TestCase]
     public async Task SpaceTriggersAttackOnlyWhenArmed()
     {
         ISceneRunner runner = ISceneRunner.Load(PlayerScenePath, autoFree: true);

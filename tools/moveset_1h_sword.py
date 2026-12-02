@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Generates the 9x4 (576x256 px) 64x64-cell RGBA spritesheet for the 1H Longsword moveset
+Generates the 13x4 (832x256 px) 64x64-cell RGBA spritesheet for the 1H Longsword moveset
 plus diagnostic zoom previews in the artifact scratch directory.
 
 Grid layout (64x64 cells, foot pivot at local y=30 -> canvas y=46):
@@ -19,6 +19,7 @@ Columns:
   6: Attack Extension / Follow-through
   7: Attack Settle
   8: Attack Recovery
+  9..12: Thrust chamber, push-off, full reach, and retraction
 """
 
 import base64
@@ -359,10 +360,54 @@ def make_up_frame(col, skin):
     return c.img
 
 
+def make_thrust_frame(direction, pose, skin):
+    if direction == "right":
+        return make_thrust_frame("left", pose, skin).transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+
+    c = Canvas()
+    stance = ("windup", "lunge", "lunge", "follow")[pose]
+    cp.draw_shadow(c, wide=1)
+    if direction == "left":
+        dx = (1, -1, -3, -1)[pose]
+        hand = ((16, 21), (9, 20), (4, 19), (10, 20))[pose]
+        cp.draw_left_far_arm(c, stance, dx=dx)
+        cp.draw_legs_left(c, stance)
+        cp.draw_torso_left(c, dx=dx)
+        cp.draw_arm_to_hand(c, (15 + dx, 17), hand, is_front=True)
+        cp.draw_head_left(c, dx=dx)
+    elif direction == "down":
+        dy = (-1, 1, 2, 1)[pose]
+        hand = ((9, 18), (9, 22), (9, 27), (10, 22))[pose]
+        cp.draw_legs_down(c, stance)
+        cp.draw_torso_down(c, dy=dy)
+        cp.draw_down_viewer_right_arm(c, dy=dy, swing=-2)
+        cp.draw_arm_to_hand(c, (8, 17 + dy), hand, is_front=True)
+        cp.draw_head_down(c, dy=dy)
+    else:
+        dy = (1, -1, -2, 0)[pose]
+        hand = ((23, 21), (24, 15), (25, 9), (24, 15))[pose]
+        cp.draw_legs_up(c, stance)
+        cp.draw_torso_up(c, dy=dy)
+        cp.draw_up_viewer_left_arm(c, dy=dy, swing=1)
+        cp.draw_arm_to_hand(c, (21, 17 + dy), hand, is_front=False)
+        cp.draw_head_up(c, dy=dy)
+
+    if pose in (1, 2):
+        # Two short streaks parallel to the blade mark the forward impulse.
+        ux, uy = {"left": (-1, 0), "up": (0, -1), "down": (0, 1)}[direction]
+        for offset, length in ((3, 7), (-3, 4)):
+            for i in range(length):
+                x = hand[0] + ux * (4 + i) - uy * offset
+                y = hand[1] + uy * (4 + i) + ux * offset
+                c.blend_p(x, y, skin["slash_tail"] if i < 2 else skin["slash_mid"])
+    draw_1h_longsword(c, *hand, direction, skin, draw_grip_over_hand=True)
+    return c.img
+
+
 def _save_diagnostic_previews(atlas: Image.Image, atlas_path: Path):
     ARTIFACT_SCRATCH.mkdir(parents=True, exist_ok=True)
 
-    # 1. Full 9x4 grid scaled 3x with checkerboard & cell grid & foot-baseline guides
+    # 1. Full atlas grid scaled 3x with checkerboard & cell grid & foot-baseline guides
     scale = 3
     pw, ph = atlas.width * scale, atlas.height * scale
     full = Image.new("RGBA", (pw, ph), (34, 38, 50, 255))
@@ -374,7 +419,7 @@ def _save_diagnostic_previews(atlas: Image.Image, atlas_path: Path):
                 draw.rectangle([gx, gy, gx + tile - 1, gy + tile - 1], fill=(42, 47, 62, 255))
 
     full.alpha_composite(atlas.resize((pw, ph), Image.Resampling.NEAREST))
-    for col in range(1, 9):
+    for col in range(1, atlas.width // 64):
         x = col * 64 * scale
         draw.line([(x, 0), (x, ph)], fill=(255, 255, 255, 75), width=2)
     for row in range(4):
@@ -422,7 +467,7 @@ def _save_diagnostic_previews(atlas: Image.Image, atlas_path: Path):
 def build_atlas(out_dir=SPRITES_DIR, skin_name=DEFAULT_SKIN_NAME):
     out_dir.mkdir(parents=True, exist_ok=True)
     skin = WEAPON_SKINS[skin_name]
-    atlas = Image.new("RGBA", (9 * 64, 4 * 64), T)
+    atlas = Image.new("RGBA", (13 * 64, 4 * 64), T)
 
     builders = [
         make_down_frame,   # Row 0: Down
@@ -434,6 +479,10 @@ def build_atlas(out_dir=SPRITES_DIR, skin_name=DEFAULT_SKIN_NAME):
     for row, fn in enumerate(builders):
         for col in range(9):
             atlas.paste(fn(col, skin), (col * 64, row * 64))
+
+        direction = ("down", "left", "right", "up")[row]
+        for pose in range(4):
+            atlas.paste(make_thrust_frame(direction, pose, skin), ((9 + pose) * 64, row * 64))
 
     atlas_path = out_dir / "character_1h_longsword_64x64.png"
     atlas.save(atlas_path)

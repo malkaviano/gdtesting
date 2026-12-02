@@ -84,7 +84,7 @@ public partial class Player : CharacterBody2D
     {
         Vector2 inputDir = ReadMovementInput();
         MovementStep step = Simulation.StepMovement(
-            new System.Numerics.Vector2(inputDir.X, inputDir.Y));
+            new System.Numerics.Vector2(inputDir.X, inputDir.Y), delta);
 
         Velocity = new Vector2(step.Velocity.X, step.Velocity.Y);
         MoveAndSlide();
