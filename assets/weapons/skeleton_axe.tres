@@ -1,24 +1,25 @@
-[gd_resource type="Resource" script_class="WeaponProfile" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="WeaponProfile" format=3 uid="uid://c802s7hmwycet"]
 
-[ext_resource type="Script" path="res://scenes/weapons/WeaponProfile.cs" id="1_script"]
-[ext_resource type="Script" path="res://scenes/weapons/AttackMoveProfile.cs" id="2_move"]
-[ext_resource type="SpriteFrames" path="res://assets/sprites/skeleton_frames.tres" id="3_frames"]
+[ext_resource type="Script" uid="uid://cs7m4liskqssk" path="res://scenes/weapons/WeaponProfile.cs" id="1_weapon"]
+[ext_resource type="Script" uid="uid://byxbtf517asw7" path="res://scenes/weapons/AttackMoveProfile.cs" id="2_move"]
+[ext_resource type="Script" uid="uid://d36nme6rpef8c" path="res://scenes/weapons/MeleeStrikeProfile.cs" id="3_melee"]
+[ext_resource type="SpriteFrames" uid="uid://cj1yxtx5xg80a" path="res://assets/sprites/skeleton_frames.tres" id="4_frames"]
+
+[sub_resource type="Resource" id="Effect_Chop"]
+script = ExtResource("3_melee")
+ForwardOffset = 5.0
+Radius = 13.0
+TriggerTimeSeconds = 0.25
+Knockback = 6.0
 
 [sub_resource type="Resource" id="Move_Chop"]
 script = ExtResource("2_move")
-AnimationPrefix = "attack"
 DurationSeconds = 0.7
-EffectKind = 1
-TriggerTimeSeconds = 0.25
-Damage = 1
-Knockback = 6.0
-MeleeOrigin = 1
-ForwardOffset = 5.0
-Radius = 13.0
+Effect = SubResource("Effect_Chop")
 
 [resource]
-script = ExtResource("1_script")
+script = ExtResource("1_weapon")
 Kind = 8
 CooldownSeconds = 0.45
+Frames = ExtResource("4_frames")
 PrimaryMoves = [SubResource("Move_Chop")]
-Frames = ExtResource("3_frames")

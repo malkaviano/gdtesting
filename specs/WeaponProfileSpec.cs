@@ -3,6 +3,7 @@ using GdUnit4;
 using Godot;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Scenes.Weapons;
+using GdTesting.Simulation;
 using GdTesting.Simulation.Combat;
 using GdTesting.Simulation.Weapons;
 using static GdUnit4.Assertions;
@@ -47,6 +48,25 @@ public sealed class WeaponProfileSpec
             AssertMoveMatches(authored.PrimaryAttack, reference.PrimaryAttack);
             AssertMoveMatches(authored.SecondaryAttack, reference.SecondaryAttack);
 
+            bool expectsEmitter = profile.Kind is WeaponKind.Crossbow or WeaponKind.SpiderVenom;
+            if (expectsEmitter)
+            {
+                AssertObject(profile.ProjectileEmitter).IsNotNull();
+            }
+            else
+            {
+                AssertObject(profile.ProjectileEmitter).IsNull();
+            }
+
+            if (profile.PrimaryMoves.Length > 0 && reference.PrimaryAttack!.Motion == AttackMotion.None)
+            {
+                AssertObject(profile.PrimaryMoves[0].Motion).IsNull();
+            }
+            else if (profile.PrimaryMoves.Length > 0)
+            {
+                AssertObject(profile.PrimaryMoves[0].Motion).IsNotNull();
+            }
+
             if (reference is WerewolfClawsWeapon)
             {
                 var configured = (ConfiguredWeapon)authored;
@@ -81,12 +101,14 @@ public sealed class WeaponProfileSpec
                 {
                     AnimationPrefix = "attack",
                     DurationSeconds = 0.60,
-                    EffectKind = AttackEffectKind.Melee,
-                    TriggerTimeSeconds = 0.15,
-                    ForwardOffset = 10.0f,
-                    Radius = 18.0f,
-                    Damage = 2,
-                    HoldDurationSeconds = 0.0,
+                    Effect = new MeleeStrikeProfile
+                    {
+                        TriggerTimeSeconds = 0.15,
+                        ForwardOffset = 10.0f,
+                        Radius = 18.0f,
+                        Damage = 2,
+                        HoldDurationSeconds = 0.0,
+                    },
                 },
             ],
         };

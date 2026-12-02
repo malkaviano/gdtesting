@@ -1,35 +1,52 @@
-[gd_resource type="Resource" script_class="WeaponProfile" format=3 uid="uid://ch5bmxy2tp341"]
+[gd_resource type="Resource" script_class="WeaponProfile" format=3 uid="uid://cmrwqbolmhbfp"]
 
-[ext_resource type="Script" uid="uid://cs7m4liskqssk" path="res://scenes/weapons/WeaponProfile.cs" id="1_script"]
+[ext_resource type="Script" uid="uid://cs7m4liskqssk" path="res://scenes/weapons/WeaponProfile.cs" id="1_weapon"]
 [ext_resource type="Script" uid="uid://byxbtf517asw7" path="res://scenes/weapons/AttackMoveProfile.cs" id="2_move"]
-[ext_resource type="SpriteFrames" uid="uid://ofgeyvu56sjy" path="res://assets/sprites/character_xbow_frames.tres" id="3_frames"]
-[ext_resource type="PackedScene" path="res://scenes/projectiles/crossbow_bolt.tscn" id="4_bolt"]
+[ext_resource type="Script" uid="uid://bkowubru7f1wx" path="res://scenes/weapons/AttackMotionProfile.cs" id="3_motion"]
+[ext_resource type="Script" uid="uid://60xwtj2kqb5g" path="res://scenes/weapons/ProjectileShotProfile.cs" id="4_shot"]
+[ext_resource type="Script" uid="uid://dne036qldgmyh" path="res://scenes/weapons/ProjectileEmitterProfile.cs" id="5_emitter"]
+[ext_resource type="SpriteFrames" uid="uid://ofgeyvu56sjy" path="res://assets/sprites/character_xbow_frames.tres" id="6_frames"]
+[ext_resource type="PackedScene" path="res://scenes/projectiles/crossbow_bolt.tscn" id="7_bolt"]
+
+[sub_resource type="Resource" id="Effect_Shot"]
+script = ExtResource("4_shot")
+TriggerTimeSeconds = 0.09166666666666666
 
 [sub_resource type="Resource" id="Move_Shot"]
 script = ExtResource("2_move")
 DurationSeconds = 0.38333333333333336
-EffectKind = 2
-TriggerTimeSeconds = 0.09166666666666666
+Effect = SubResource("Effect_Shot")
+
+[sub_resource type="Resource" id="Emitter_Crossbow"]
+script = ExtResource("5_emitter")
+ProjectileScene = ExtResource("7_bolt")
+MuzzleDown = Vector2(-4, -4)
+MuzzleLeft = Vector2(-15, -12)
+MuzzleRight = Vector2(14, -12)
+MuzzleUp = Vector2(4, -27)
+
+[sub_resource type="Resource" id="Effect_Backstep"]
+script = ExtResource("4_shot")
+TriggerTimeSeconds = 0.25
+
+[sub_resource type="Resource" id="Motion_Backstep"]
+script = ExtResource("3_motion")
+WindupSeconds = 0.075
+DriveSeconds = 0.1
+Distance = -24.0
 
 [sub_resource type="Resource" id="Move_Backstep"]
 script = ExtResource("2_move")
 AnimationPrefix = "backstep_shot"
 DurationSeconds = 0.475
-MotionWindupSeconds = 0.075
-MotionDriveSeconds = 0.1
-MotionDistance = -24.0
-EffectKind = 2
-TriggerTimeSeconds = 0.25
+Motion = SubResource("Motion_Backstep")
+Effect = SubResource("Effect_Backstep")
 
 [resource]
-script = ExtResource("1_script")
+script = ExtResource("1_weapon")
 Kind = 2
 CooldownSeconds = 0.35
+Frames = ExtResource("6_frames")
 PrimaryMoves = [SubResource("Move_Shot")]
 SecondaryMoves = [SubResource("Move_Backstep")]
-Frames = ExtResource("3_frames")
-ProjectileScene = ExtResource("4_bolt")
-MuzzleDown = Vector2(-4, -4)
-MuzzleLeft = Vector2(-15, -12)
-MuzzleRight = Vector2(14, -12)
-MuzzleUp = Vector2(4, -27)
+ProjectileEmitter = SubResource("Emitter_Crossbow")

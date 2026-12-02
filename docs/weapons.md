@@ -2,9 +2,11 @@
 
 Current weapon archetypes, pawn controls, simulation-driven attack timings, and combat rules.
 
-## Implemented Weapons (`Weapon`, `WeaponProfile` & `AttackMoveProfile`)
+## Implemented Weapons (`Weapon`, `WeaponProfile` & Compositional Move Resources)
 
-Weapons are defined in `GdTesting.Simulation` via [Weapon.cs](../simulation/GdTesting.Simulation/Weapons/Weapon.cs) and [ConfiguredWeapon.cs](../simulation/GdTesting.Simulation/Weapons/ConfiguredWeapon.cs), executed by [PawnState.cs](../simulation/GdTesting.Simulation/Pawns/PawnState.cs), and authored directly in the Godot Inspector via [WeaponProfile.cs](../scenes/weapons/WeaponProfile.cs) and [AttackMoveProfile.cs](../scenes/weapons/AttackMoveProfile.cs) `.tres` resources under `assets/weapons/` (editing `CooldownSeconds`, attack durations, trigger timings, melee offsets/radii/origins/holds, root motion, projectile specs, or multi-move pools directly on a `.tres` profile takes effect immediately in runtime `Pawn` instances):
+Weapons are defined in `GdTesting.Simulation` via [Weapon.cs](../simulation/GdTesting.Simulation/Weapons/Weapon.cs) and [ConfiguredWeapon.cs](../simulation/GdTesting.Simulation/Weapons/ConfiguredWeapon.cs), executed by [PawnState.cs](../simulation/GdTesting.Simulation/Pawns/PawnState.cs), and authored in the Godot Inspector under `assets/weapons/` using lean, compositional resources matching `GdTesting.Simulation.Combat`:
+- [WeaponProfile.cs](../scenes/weapons/WeaponProfile.cs) (`Kind`, `CooldownSeconds`, `Frames`, `PrimaryMoves`, `SecondaryMoves`, and optional [ProjectileEmitterProfile.cs](../scenes/weapons/ProjectileEmitterProfile.cs) omitted on melee/unarmed weapons)
+- [AttackMoveProfile.cs](../scenes/weapons/AttackMoveProfile.cs) (`AnimationPrefix`, `DurationSeconds`, optional [AttackMotionProfile.cs](../scenes/weapons/AttackMotionProfile.cs), and typed [AttackEffectProfile.cs](../scenes/weapons/AttackEffectProfile.cs) subclass: either [MeleeStrikeProfile.cs](../scenes/weapons/MeleeStrikeProfile.cs) or [ProjectileShotProfile.cs](../scenes/weapons/ProjectileShotProfile.cs)):
 
 | Key | Weapon | Profile Resource | Primary / Secondary Timing | Cooldown | Notes |
 | --- | --- | --- | --- | --- | --- |

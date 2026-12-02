@@ -1,27 +1,32 @@
-[gd_resource type="Resource" script_class="WeaponProfile" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="WeaponProfile" format=3 uid="uid://dqrhepmqfoqng"]
 
-[ext_resource type="Script" path="res://scenes/weapons/WeaponProfile.cs" id="1_script"]
-[ext_resource type="Script" path="res://scenes/weapons/AttackMoveProfile.cs" id="2_move"]
-[ext_resource type="SpriteFrames" path="res://assets/sprites/wolf_frames.tres" id="3_frames"]
+[ext_resource type="Script" uid="uid://cs7m4liskqssk" path="res://scenes/weapons/WeaponProfile.cs" id="1_weapon"]
+[ext_resource type="Script" uid="uid://byxbtf517asw7" path="res://scenes/weapons/AttackMoveProfile.cs" id="2_move"]
+[ext_resource type="Script" uid="uid://bkowubru7f1wx" path="res://scenes/weapons/AttackMotionProfile.cs" id="3_motion"]
+[ext_resource type="Script" uid="uid://d36nme6rpef8c" path="res://scenes/weapons/MeleeStrikeProfile.cs" id="4_melee"]
+[ext_resource type="SpriteFrames" uid="uid://bb00hh0sy3yjh" path="res://assets/sprites/wolf_frames.tres" id="5_frames"]
+
+[sub_resource type="Resource" id="Effect_Bite"]
+script = ExtResource("4_melee")
+Radius = 11.0
+TriggerTimeSeconds = 0.36
+Knockback = 6.0
+
+[sub_resource type="Resource" id="Motion_Bite"]
+script = ExtResource("3_motion")
+WindupSeconds = 0.24
+DriveSeconds = 0.14
+Distance = 16.0
 
 [sub_resource type="Resource" id="Move_Bite"]
 script = ExtResource("2_move")
-AnimationPrefix = "attack"
 DurationSeconds = 0.8
-MotionWindupSeconds = 0.24
-MotionDriveSeconds = 0.14
-MotionDistance = 16.0
-EffectKind = 1
-TriggerTimeSeconds = 0.36
-Damage = 1
-Knockback = 6.0
-MeleeOrigin = 1
-ForwardOffset = 4.0
-Radius = 11.0
+Motion = SubResource("Motion_Bite")
+Effect = SubResource("Effect_Bite")
 
 [resource]
-script = ExtResource("1_script")
+script = ExtResource("1_weapon")
 Kind = 5
 CooldownSeconds = 0.5
+Frames = ExtResource("5_frames")
 PrimaryMoves = [SubResource("Move_Bite")]
-Frames = ExtResource("3_frames")

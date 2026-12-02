@@ -1,19 +1,14 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene format=3 uid="uid://dtbysd0k6opo8"]
 
-[ext_resource type="Script" path="res://scenes/pawns/Pawn.cs" id="1_pawn"]
-[ext_resource type="Script" path="res://scenes/enemies/ChaseAndStrikeController.cs" id="2_controller"]
-[ext_resource type="Resource" path="res://assets/weapons/werewolf_claws.tres" id="3_werewolf_claws"]
-[ext_resource type="SpriteFrames" path="res://assets/sprites/werewolf_frames.tres" id="4_werewolf_frames"]
+[ext_resource type="Script" uid="uid://722um2qibq5w" path="res://scenes/pawns/Pawn.cs" id="1_pawn"]
+[ext_resource type="Script" uid="uid://byf5ssamoprkn" path="res://scenes/enemies/ChaseAndStrikeController.cs" id="2_controller"]
+[ext_resource type="Resource" uid="uid://wi21hjdkoyvr" path="res://assets/weapons/werewolf_claws.tres" id="3_werewolf_claws"]
+[ext_resource type="SpriteFrames" uid="uid://dc1ddh1hagkaw" path="res://assets/sprites/werewolf_frames.tres" id="4_werewolf_frames"]
 
-[sub_resource type="CapsuleShape2D" id="WerewolfBody"]
-radius = 11.0
-height = 34.0
-
-[node name="Werewolf" type="CharacterBody2D"]
+[node name="Werewolf" type="CharacterBody2D" unique_id=1269978257]
 y_sort_enabled = true
 texture_filter = 1
 collision_layer = 2
-collision_mask = 1
 motion_mode = 1
 script = ExtResource("1_pawn")
 Faction = 1
@@ -22,16 +17,15 @@ MaxHealth = 4
 InitialFacing = 1
 InitialWeapon = ExtResource("3_werewolf_claws")
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1708367171]
 sprite_frames = ExtResource("4_werewolf_frames")
 animation = &"idle_left"
 autoplay = "idle_left"
 offset = Vector2(0, -18)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-position = Vector2(0, -16)
-shape = SubResource("WerewolfBody")
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="." unique_id=481719970]
+polygon = PackedVector2Array(-3, 0, 7, 0, 7, -12, 10, -17, 9, -26, 1, -29, 0, -38, -19, -32, -16, -27, -8, -26, -8, -12)
 
-[node name="Controller" type="Node" parent="."]
+[node name="Controller" type="Node" parent="." unique_id=1885434812]
 script = ExtResource("2_controller")
 EngagementRange = 18.0

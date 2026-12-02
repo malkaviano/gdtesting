@@ -7,7 +7,7 @@ using GdTesting.Simulation.Weapons;
 namespace GdTesting.Scenes.Weapons;
 
 /// <summary>
-/// Godot resource pairing editor-authored combat tuning with visual and projectile assets.
+/// Godot resource pairing editor-authored movesets and visuals with optional projectile emission.
 /// </summary>
 [GlobalClass]
 public partial class WeaponProfile : Resource
@@ -19,29 +19,18 @@ public partial class WeaponProfile : Resource
     public double CooldownSeconds { get; set; }
 
     [Export]
+    public SpriteFrames? Frames { get; set; }
+
+    [Export]
     public AttackMoveProfile[] PrimaryMoves { get; set; } = [];
 
     [Export]
     public AttackMoveProfile[] SecondaryMoves { get; set; } = [];
 
-    [ExportGroup("Visuals & Projectiles")]
     [Export]
-    public SpriteFrames? Frames { get; set; }
+    public ProjectileEmitterProfile? ProjectileEmitter { get; set; }
 
-    [Export]
-    public PackedScene? ProjectileScene { get; set; }
-
-    [Export]
-    public Vector2 MuzzleDown { get; set; }
-
-    [Export]
-    public Vector2 MuzzleLeft { get; set; }
-
-    [Export]
-    public Vector2 MuzzleRight { get; set; }
-
-    [Export]
-    public Vector2 MuzzleUp { get; set; }
+    public PackedScene? ProjectileScene => ProjectileEmitter?.ProjectileScene;
 
     /// <summary>
     /// Instantiates a <see cref="ConfiguredWeapon"/> from authored move profiles, falling back to <see cref="WeaponCatalog"/> when none are authored.
@@ -68,12 +57,6 @@ public partial class WeaponProfile : Resource
     /// <summary>
     /// Returns the local projectile spawn offset for <paramref name="facing"/> relative to the pawn pivot.
     /// </summary>
-    public Vector2 GetMuzzleOffset(FacingDirection facing) => facing switch
-    {
-        FacingDirection.Down => MuzzleDown,
-        FacingDirection.Left => MuzzleLeft,
-        FacingDirection.Right => MuzzleRight,
-        FacingDirection.Up => MuzzleUp,
-        _ => throw new ArgumentOutOfRangeException(nameof(facing), facing, "Unsupported facing direction."),
-    };
+    public Vector2 GetMuzzleOffset(FacingDirection facing) =>
+        ProjectileEmitter?.GetMuzzleOffset(facing) ?? Vector2.Zero;
 }
