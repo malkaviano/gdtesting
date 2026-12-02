@@ -23,7 +23,7 @@ internal static class MeleeCombat
             center += attacker.MoveAndCollide(displacement, testOnly: true)?.GetTravel() ?? displacement;
         }
 
-        return QueryMeleeHits(attacker, center, melee.Radius).Any(hit => hit["collider"].AsGodotObject() == target);
+        return QueryMeleeHits(attacker, center, melee.Radius).Any(hit => hit[PhysicsHitKeys.Collider].AsGodotObject() == target);
     }
 
     public static Vector2 StrikeCenter(Pawn attacker, MeleeStrikeEffect melee, FacingDirection facing)
@@ -57,7 +57,7 @@ internal static class MeleeCombat
         Vector2 knockback = new Vector2(direction.X, direction.Y) * melee.Knockback;
         foreach (var hit in QueryMeleeHits(attacker, center, melee.Radius))
         {
-            if (hit["collider"].AsGodotObject() is IDamageable target)
+            if (hit[PhysicsHitKeys.Collider].AsGodotObject() is IDamageable target)
             {
                 target.ReceiveHit(new HitInfo(melee.Damage, knockback, attacker, melee.HoldDurationSeconds));
                 hitAny = true;

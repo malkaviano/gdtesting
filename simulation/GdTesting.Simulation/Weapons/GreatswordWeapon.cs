@@ -8,7 +8,7 @@ namespace GdTesting.Simulation.Weapons;
 public sealed class GreatswordWeapon : Weapon
 {
     private static readonly AttackMove SweepMove = new(
-        "attack",
+        AnimationNames.Attack,
         6.4 / 12.0,
         AttackMotion.None,
         new MeleeStrikeEffect(
@@ -19,7 +19,7 @@ public sealed class GreatswordWeapon : Weapon
             Origin: MeleeOrigin.FrontSurface));
 
     private static readonly AttackMove WhirlwindMove = new(
-        "whirlwind",
+        AnimationNames.Whirlwind,
         11.0 / 24.0,
         AttackMotion.None,
         new MeleeStrikeEffect(

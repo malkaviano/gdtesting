@@ -32,12 +32,12 @@ public partial class TeleportPad : Area2D
         CollisionLayer = 0;
         CollisionMask = PhysicsLayers.Player;
 
-        if (GetNodeOrNull<Sprite2D>("Sprite2D") is { } sprite)
+        if (GetNodeOrNull<Sprite2D>(nameof(Sprite2D)) is { } sprite)
         {
             sprite.Modulate = PadTint;
         }
 
-        if (GetNodeOrNull<Label>("Label") is { } label)
+        if (GetNodeOrNull<Label>(nameof(Label)) is { } label)
         {
             label.Text = DestinationLabel;
         }

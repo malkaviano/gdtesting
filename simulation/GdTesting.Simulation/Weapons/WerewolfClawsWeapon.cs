@@ -8,7 +8,7 @@ namespace GdTesting.Simulation.Weapons;
 public sealed class WerewolfClawsWeapon : Weapon
 {
     private static readonly AttackMove SlashMove = new(
-        "attack",
+        AnimationNames.Attack,
         0.65,
         new AttackMotion(WindupSeconds: 0.16, DriveSeconds: 0.10, Distance: 6.0f),
         new MeleeStrikeEffect(
@@ -20,7 +20,7 @@ public sealed class WerewolfClawsWeapon : Weapon
             Origin: MeleeOrigin.FrontSurface));
 
     private static readonly AttackMove RendMove = new(
-        "rend",
+        AnimationNames.Rend,
         0.85,
         new AttackMotion(WindupSeconds: 0.24, DriveSeconds: 0.12, Distance: 10.0f),
         new MeleeStrikeEffect(
@@ -32,7 +32,7 @@ public sealed class WerewolfClawsWeapon : Weapon
             Origin: MeleeOrigin.FrontSurface));
 
     private static readonly AttackMove PounceMove = new(
-        "pounce",
+        AnimationNames.Pounce,
         0.75,
         new AttackMotion(WindupSeconds: 0.18, DriveSeconds: 0.14, Distance: 20.0f),
         new MeleeStrikeEffect(

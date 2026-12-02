@@ -14,7 +14,7 @@ public sealed class SpiderVenomWeapon : Weapon
         Knockback: 0.0f);
 
     private static readonly AttackMove SpitMove = new(
-        "attack",
+        AnimationNames.Attack,
         1.20,
         AttackMotion.None,
         new ProjectileShotEffect(0.35, VenomSpec));

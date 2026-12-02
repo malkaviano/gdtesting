@@ -8,7 +8,7 @@ namespace GdTesting.Simulation.Weapons;
 public sealed class BearClawsWeapon : Weapon
 {
     private static readonly AttackMove SwipeMove = new(
-        "attack",
+        AnimationNames.Attack,
         1.10,
         AttackMotion.None,
         new MeleeStrikeEffect(

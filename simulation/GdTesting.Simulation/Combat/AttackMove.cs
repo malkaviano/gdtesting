@@ -13,5 +13,5 @@ public sealed record AttackMove(
     /// Returns the direction-suffixed animation name for <paramref name="facing"/>.
     /// </summary>
     public string GetAnimationName(FacingDirection facing) =>
-        $"{AnimationPrefix}_{facing.ToAnimationSuffix()}";
+        AnimationNames.ForDirection(AnimationPrefix, facing);
 }

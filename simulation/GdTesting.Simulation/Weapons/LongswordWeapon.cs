@@ -8,7 +8,7 @@ namespace GdTesting.Simulation.Weapons;
 public sealed class LongswordWeapon : Weapon
 {
     private static readonly AttackMove SlashMove = new(
-        "attack",
+        AnimationNames.Attack,
         4.4 / 12.0,
         AttackMotion.None,
         new MeleeStrikeEffect(
@@ -19,7 +19,7 @@ public sealed class LongswordWeapon : Weapon
             Origin: MeleeOrigin.FrontSurface));
 
     private static readonly AttackMove ThrustMove = new(
-        "thrust",
+        AnimationNames.Thrust,
         6.0 / 20.0,
         new AttackMotion(WindupSeconds: 0.05, DriveSeconds: 0.10, Distance: 8.0f),
         new MeleeStrikeEffect(

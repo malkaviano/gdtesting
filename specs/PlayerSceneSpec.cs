@@ -5,6 +5,7 @@ using Godot;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Scenes.Player;
 using GdTesting.Scenes.Projectiles;
+using GdTesting.Scenes.Weapons;
 using GdTesting.Simulation;
 using GdTesting.Simulation.Weapons;
 using static GdUnit4.Assertions;
@@ -15,16 +16,14 @@ namespace GdTesting.Specs;
 [RequireGodotRuntime]
 public sealed class PlayerSceneSpec
 {
-    private const string PlayerScenePath = "res://scenes/player/player.tscn";
-
     [TestCase]
     public async Task DefaultsToGreatsword2HWithFootPivotOffset()
     {
-        ISceneRunner runner = ISceneRunner.Load(PlayerScenePath, autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.Player, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var player = (Pawn)runner.Scene();
-        var anim = player.GetNode<AnimatedSprite2D>("AnimatedSprite2D");
+        var anim = player.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
         AssertObject(player.Controller).IsInstanceOf<PlayerController>();
         var controller = (PlayerController)player.Controller!;
 
@@ -43,12 +42,12 @@ public sealed class PlayerSceneSpec
     [TestCase]
     public async Task HotkeysSwitchWeaponLoadoutAndFrames()
     {
-        ISceneRunner runner = ISceneRunner.Load(PlayerScenePath, autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.Player, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var player = (Pawn)runner.Scene();
         var controller = (PlayerController)player.Controller!;
-        var anim = player.GetNode<AnimatedSprite2D>("AnimatedSprite2D");
+        var anim = player.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
 
         await runner.SimulateKeyPressed(Key.Key1).AwaitInputProcessed();
         AssertThat(player.WeaponKind).IsEqual(WeaponKind.Unarmed);
@@ -75,11 +74,11 @@ public sealed class PlayerSceneSpec
     [TestCase]
     public async Task RightClickPlaysWhirlwindAndReturnsToIdle()
     {
-        ISceneRunner runner = ISceneRunner.Load(PlayerScenePath, autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.Player, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var player = (Pawn)runner.Scene();
-        var anim = player.GetNode<AnimatedSprite2D>("AnimatedSprite2D");
+        var anim = player.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
 
         await runner.SimulateMouseButtonPressed(MouseButton.Right).AwaitInputProcessed();
         AssertBool(player.IsAttacking).IsTrue();
@@ -100,11 +99,11 @@ public sealed class PlayerSceneSpec
     [TestCase]
     public async Task RightClickWithLongswordStepsForwardAndRecovers()
     {
-        ISceneRunner runner = ISceneRunner.Load(PlayerScenePath, autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.Player, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var player = (Pawn)runner.Scene();
-        var anim = player.GetNode<AnimatedSprite2D>("AnimatedSprite2D");
+        var anim = player.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
         await runner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
         Vector2 start = player.Position;
 
@@ -119,16 +118,16 @@ public sealed class PlayerSceneSpec
     [TestCase]
     public async Task PawnAnnouncesShotsWhileWeaponEffectsIsDetached()
     {
-        ISceneRunner runner = ISceneRunner.Load("res://scenes/demo_world.tscn", autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.Hub, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var world = runner.Scene();
-        var player = world.GetNode<Pawn>("Player");
+        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
         ((PlayerController)player.Controller!).SelectSlot(2);
         int notifications = 0;
         player.EffectTriggered += (_, _, _) => notifications++;
 
-        var effects = player.GetNode("WeaponEffects");
+        var effects = player.GetNode<WeaponEffects>(nameof(WeaponEffects));
         player.RemoveChild(effects);
         try
         {
@@ -151,11 +150,11 @@ public sealed class PlayerSceneSpec
     [TestCase]
     public async Task CrossbowReleasesOneIndependentBoltOnTheFireTime()
     {
-        ISceneRunner runner = ISceneRunner.Load("res://scenes/demo_world.tscn", autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.Hub, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var world = runner.Scene();
-        var player = world.GetNode<Pawn>("Player");
+        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
         var controller = (PlayerController)player.Controller!;
 
         controller.SelectSlot(2);
@@ -191,14 +190,14 @@ public sealed class PlayerSceneSpec
     [TestCase]
     public async Task RightClickWithCrossbowFiresOnceAfterLanding()
     {
-        ISceneRunner runner = ISceneRunner.Load("res://scenes/demo_world.tscn", autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.Hub, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var world = runner.Scene();
-        var player = world.GetNode<Pawn>("Player");
+        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
         var controller = (PlayerController)player.Controller!;
         controller.SelectSlot(2);
-        var anim = player.GetNode<AnimatedSprite2D>("AnimatedSprite2D");
+        var anim = player.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
         Vector2 landing = player.Position + Vector2.Up * 24;
         Vector2? positionAtRelease = null;
         world.ChildEnteredTree += child =>
@@ -222,11 +221,11 @@ public sealed class PlayerSceneSpec
     [TestCase]
     public async Task SpaceTriggersAttackOnlyWhenArmed()
     {
-        ISceneRunner runner = ISceneRunner.Load(PlayerScenePath, autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.Player, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var player = (Pawn)runner.Scene();
-        var anim = player.GetNode<AnimatedSprite2D>("AnimatedSprite2D");
+        var anim = player.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
 
         // Unarmed: Space must not start an attack.
         await runner.SimulateKeyPressed(Key.Key1).AwaitInputProcessed();

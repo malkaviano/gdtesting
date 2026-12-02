@@ -17,17 +17,14 @@ namespace GdTesting.Specs;
 [RequireGodotRuntime]
 public sealed class ZombieSceneSpec
 {
-    private const string ZombieScenePath = "res://scenes/enemies/zombie.tscn";
-    private const string ArenaScenePath = "res://scenes/arenas/zombie_arena.tscn";
-
     [TestCase]
     public async Task DefaultsToSlowShambleAndZombieBiteWeapon()
     {
-        ISceneRunner runner = ISceneRunner.Load(ZombieScenePath, autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.Zombie, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var zombie = (Pawn)runner.Scene();
-        var anim = zombie.GetNode<AnimatedSprite2D>("AnimatedSprite2D");
+        var anim = zombie.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
         AssertObject(zombie.Controller).IsInstanceOf<ChaseAndStrikeController>();
 
         AssertThat(zombie.Faction).IsEqual(Faction.Enemy);
@@ -50,12 +47,12 @@ public sealed class ZombieSceneSpec
     [TestCase(0, -36)]
     public async Task ZombieApproachesBitesAndHoldsPlayerFromAllFourDirections(float spawnOffsetX, float spawnOffsetY)
     {
-        ISceneRunner runner = ISceneRunner.Load(ArenaScenePath, autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.ZombieArena, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var world = runner.Scene();
-        var player = world.GetNode<Pawn>("Player");
-        var zombie = world.GetNode<Pawn>("Zombie");
+        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
+        var zombie = world.GetNode<Pawn>(SceneNodeNames.Zombie);
         zombie.Position = player.Position + new Vector2(spawnOffsetX, spawnOffsetY);
 
         await runner.AwaitMillis(1400);
@@ -67,12 +64,12 @@ public sealed class ZombieSceneSpec
     [TestCase]
     public async Task DefeatingGrabbingZombieReleasesPlayerHoldEarly()
     {
-        ISceneRunner runner = ISceneRunner.Load(ArenaScenePath, autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.ZombieArena, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var world = runner.Scene();
-        var player = world.GetNode<Pawn>("Player");
-        var zombie = world.GetNode<Pawn>("Zombie");
+        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
+        var zombie = world.GetNode<Pawn>(SceneNodeNames.Zombie);
         var controller = (PlayerController)player.Controller!;
         controller.SelectSlot(1);
         zombie.Position = player.Position + Vector2.Right * 17;
@@ -94,19 +91,19 @@ public sealed class ZombieSceneSpec
         await runner.AwaitMillis(220);
 
         await runner.AwaitIdleFrame();
-        AssertObject(world.GetNodeOrNull("Zombie")).IsNull();
+        AssertObject(world.GetNodeOrNull(SceneNodeNames.Zombie)).IsNull();
         AssertBool(player.IsHeld).IsFalse();
     }
 
     [TestCase]
     public async Task ZombieReleasesPlayerAfterBiteAndRespectsCooldown()
     {
-        ISceneRunner runner = ISceneRunner.Load(ArenaScenePath, autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.ZombieArena, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var world = runner.Scene();
-        var player = world.GetNode<Pawn>("Player");
-        var zombie = world.GetNode<Pawn>("Zombie");
+        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
+        var zombie = world.GetNode<Pawn>(SceneNodeNames.Zombie);
         zombie.Position = player.Position + Vector2.Right * 17;
 
         await runner.AwaitMillis(100);
@@ -134,11 +131,11 @@ public sealed class ZombieSceneSpec
     [TestCase]
     public async Task ZombieAbortsBiteIntoCooldownWhenGrabMisses()
     {
-        ISceneRunner runner = ISceneRunner.Load(ArenaScenePath, autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.ZombieArena, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var world = runner.Scene();
-        var zombie = world.GetNode<Pawn>("Zombie");
+        var zombie = world.GetNode<Pawn>(SceneNodeNames.Zombie);
         zombie.Position = Vector2.Right * 150;
 
         AssertBool(zombie.TryTriggerAttack()).IsTrue();
@@ -150,19 +147,19 @@ public sealed class ZombieSceneSpec
 
         AssertBool(zombie.IsAttacking).IsFalse();
         AssertBool(zombie.IsOnCooldown).IsTrue();
-        var sprite = zombie.GetNode<AnimatedSprite2D>("AnimatedSprite2D");
+        var sprite = zombie.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
         AssertString(sprite.Animation.ToString()).IsEqual(zombie.Simulation.CurrentIdleAnimation);
     }
 
     [TestCase]
     public async Task ZombieIsDefeatedInThreeCrossbowShots()
     {
-        ISceneRunner runner = ISceneRunner.Load(ArenaScenePath, autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.ZombieArena, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var world = runner.Scene();
-        var player = world.GetNode<Pawn>("Player");
-        var zombie = world.GetNode<Pawn>("Zombie");
+        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
+        var zombie = world.GetNode<Pawn>(SceneNodeNames.Zombie);
         var controller = (PlayerController)player.Controller!;
 
         zombie.SetPhysicsProcess(false);
@@ -181,7 +178,7 @@ public sealed class ZombieSceneSpec
             }
         }
 
-        AssertObject(world.GetNodeOrNull("Zombie")).IsNull();
+        AssertObject(world.GetNodeOrNull(SceneNodeNames.Zombie)).IsNull();
         AssertInt(world.GetChildren().OfType<Pawn>().Count(pawn => pawn.Faction == Faction.Enemy)).IsEqual(0);
     }
 }

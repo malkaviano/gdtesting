@@ -109,7 +109,7 @@ public static class SurfaceTrace
         bool useGlobalTransform,
         out float extent)
     {
-        if (body.GetNodeOrNull<CollisionShape2D>("CollisionShape2D") is { Shape: { } shape } shapeNode && !shapeNode.Disabled)
+        if (body.GetNodeOrNull<CollisionShape2D>(nameof(CollisionShape2D)) is { Shape: { } shape } shapeNode && !shapeNode.Disabled)
         {
             Transform2D xform = useGlobalTransform ? shapeNode.GlobalTransform : shapeNode.Transform;
             float centerProjection = (xform.Origin - referenceOrigin).Dot(unitDir);
@@ -121,7 +121,7 @@ public static class SurfaceTrace
             }
         }
 
-        if (body.GetNodeOrNull<CollisionPolygon2D>("CollisionPolygon2D") is { Polygon.Length: >= 3 } polygon && !polygon.Disabled)
+        if (body.GetNodeOrNull<CollisionPolygon2D>(nameof(CollisionPolygon2D)) is { Polygon.Length: >= 3 } polygon && !polygon.Disabled)
         {
             Transform2D xform = useGlobalTransform ? polygon.GlobalTransform : polygon.Transform;
             float best = float.NegativeInfinity;
@@ -190,17 +190,17 @@ public static class SurfaceTrace
             query.HitFromInside = true;
 
             var hit = space.IntersectRay(query);
-            if (!hit.TryGetValue("collider", out Variant colliderVar))
+            if (!hit.TryGetValue(PhysicsHitKeys.Collider, out Variant colliderVar))
             {
                 return null;
             }
 
             if (colliderVar.AsGodotObject() == wanted)
             {
-                return hit["position"].AsVector2();
+                return hit[PhysicsHitKeys.Position].AsVector2();
             }
 
-            if (!hit.TryGetValue("rid", out Variant ridVar))
+            if (!hit.TryGetValue(PhysicsHitKeys.Rid, out Variant ridVar))
             {
                 return null;
             }

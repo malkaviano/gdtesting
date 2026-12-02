@@ -52,7 +52,7 @@ public sealed class PawnState
     public bool IsHeld => _holdRemaining > 0.0;
     public double HoldRemainingSeconds => _holdRemaining;
     public bool CanAttack => EquippedWeapon.CanAttack;
-    public string CurrentIdleAnimation => $"idle_{Facing.ToAnimationSuffix()}";
+    public string CurrentIdleAnimation => AnimationNames.ForDirection(AnimationNames.Idle, Facing);
     public string CurrentAttackAnimation => _activeAttack?.GetAnimationName(Facing) ?? CurrentIdleAnimation;
 
     /// <summary>
@@ -255,7 +255,7 @@ public sealed class PawnState
             return new PawnStep(
                 direction * MoveSpeed,
                 Facing,
-                $"walk_{Facing.ToAnimationSuffix()}");
+                AnimationNames.ForDirection(AnimationNames.Walk, Facing));
         }
 
         return new PawnStep(Vector2.Zero, Facing, CurrentIdleAnimation);

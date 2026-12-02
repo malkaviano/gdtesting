@@ -11,6 +11,11 @@ namespace GdTesting.Scenes.Player;
 /// </summary>
 public partial class PlayerController : PawnController
 {
+    private static readonly StringName MoveLeft = "ui_left";
+    private static readonly StringName MoveRight = "ui_right";
+    private static readonly StringName MoveUp = "ui_up";
+    private static readonly StringName MoveDown = "ui_down";
+
     [Export]
     public WeaponProfile[] Loadout { get; set; } = [];
 
@@ -105,7 +110,7 @@ public partial class PlayerController : PawnController
 
     private static Vector2 ReadMovementInput()
     {
-        Vector2 dir = Input.GetVector("ui_left", "ui_right", "ui_up", "ui_down");
+        Vector2 dir = Input.GetVector(MoveLeft, MoveRight, MoveUp, MoveDown);
         if (dir != Vector2.Zero)
         {
             return dir;

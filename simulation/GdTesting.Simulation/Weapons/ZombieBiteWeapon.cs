@@ -8,7 +8,7 @@ namespace GdTesting.Simulation.Weapons;
 public sealed class ZombieBiteWeapon : Weapon
 {
     private static readonly AttackMove BiteMove = new(
-        "attack",
+        AnimationNames.Attack,
         2.00,
         AttackMotion.None,
         new MeleeStrikeEffect(

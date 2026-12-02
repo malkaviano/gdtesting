@@ -8,7 +8,7 @@ namespace GdTesting.Simulation.Weapons;
 public sealed class WolfBiteWeapon : Weapon
 {
     private static readonly AttackMove BiteMove = new(
-        "attack",
+        AnimationNames.Attack,
         0.80,
         new AttackMotion(WindupSeconds: 0.24, DriveSeconds: 0.14, Distance: 16.0f),
         new MeleeStrikeEffect(

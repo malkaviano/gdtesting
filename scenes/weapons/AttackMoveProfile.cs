@@ -1,4 +1,5 @@
 using Godot;
+using GdTesting.Simulation;
 using GdTesting.Simulation.Combat;
 
 namespace GdTesting.Scenes.Weapons;
@@ -11,7 +12,7 @@ namespace GdTesting.Scenes.Weapons;
 public partial class AttackMoveProfile : Resource
 {
     [Export]
-    public string AnimationPrefix { get; set; } = "attack";
+    public string AnimationPrefix { get; set; } = AnimationNames.Attack;
 
     [Export(PropertyHint.Range, "0.01,10,0.01,or_greater,suffix:s")]
     public double DurationSeconds { get; set; } = 0.50;

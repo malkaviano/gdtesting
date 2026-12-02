@@ -16,17 +16,14 @@ namespace GdTesting.Specs;
 [RequireGodotRuntime]
 public sealed class WolfSceneSpec
 {
-    private const string WolfScenePath = "res://scenes/enemies/wolf.tscn";
-    private const string ArenaScenePath = "res://scenes/arenas/wolf_arena.tscn";
-
     [TestCase]
     public async Task DefaultsToSmallerBodyAndWolfBiteWeapon()
     {
-        ISceneRunner runner = ISceneRunner.Load(WolfScenePath, autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.Wolf, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var wolf = (Pawn)runner.Scene();
-        var anim = wolf.GetNode<AnimatedSprite2D>("AnimatedSprite2D");
+        var anim = wolf.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
         AssertObject(wolf.Controller).IsInstanceOf<ChaseAndStrikeController>();
 
         AssertThat(wolf.Faction).IsEqual(Faction.Enemy);
@@ -43,11 +40,11 @@ public sealed class WolfSceneSpec
     [TestCase]
     public async Task WolfBiteJumpsForwardSixteenPixelsAndRecovers()
     {
-        ISceneRunner runner = ISceneRunner.Load(WolfScenePath, autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.Wolf, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var wolf = (Pawn)runner.Scene();
-        var anim = wolf.GetNode<AnimatedSprite2D>("AnimatedSprite2D");
+        var anim = wolf.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
         Vector2 start = wolf.Position;
 
         AssertBool(wolf.TryTriggerAttack()).IsTrue();
@@ -70,12 +67,12 @@ public sealed class WolfSceneSpec
         float expectedPushX,
         float expectedPushY)
     {
-        ISceneRunner runner = ISceneRunner.Load(ArenaScenePath, autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.WolfArena, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var world = runner.Scene();
-        var player = world.GetNode<Pawn>("Player");
-        var wolf = world.GetNode<Pawn>("Wolf");
+        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
+        var wolf = world.GetNode<Pawn>(SceneNodeNames.Wolf);
         wolf.Position = player.Position + new Vector2(spawnOffsetX, spawnOffsetY);
         Vector2 start = player.Position;
         var expectedPush = new Vector2(expectedPushX, expectedPushY);
@@ -89,12 +86,12 @@ public sealed class WolfSceneSpec
     [TestCase]
     public async Task WolfIsDefeatedInTwoHits()
     {
-        ISceneRunner runner = ISceneRunner.Load(ArenaScenePath, autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.WolfArena, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var world = runner.Scene();
-        var player = world.GetNode<Pawn>("Player");
-        var wolf = world.GetNode<Pawn>("Wolf");
+        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
+        var wolf = world.GetNode<Pawn>(SceneNodeNames.Wolf);
         var controller = (PlayerController)player.Controller!;
 
         wolf.SetPhysicsProcess(false);
@@ -113,7 +110,7 @@ public sealed class WolfSceneSpec
             }
         }
 
-        AssertObject(world.GetNodeOrNull("Wolf")).IsNull();
+        AssertObject(world.GetNodeOrNull(SceneNodeNames.Wolf)).IsNull();
         AssertInt(world.GetChildren().OfType<Pawn>().Count(pawn => pawn.Faction == Faction.Enemy)).IsEqual(0);
     }
 }

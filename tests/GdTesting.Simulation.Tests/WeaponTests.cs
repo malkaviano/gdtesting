@@ -128,12 +128,12 @@ public sealed class WeaponTests
     public void ConfiguredWeaponSupportsCustomCooldownMovesAndRandomization()
     {
         var primaryA = new AttackMove(
-            "attack",
+            AnimationNames.Attack,
             0.50,
             AttackMotion.None,
             new MeleeStrikeEffect(0.20, 3.0f, 8.0f, Damage: 2, HoldDurationSeconds: 1.5));
         var primaryB = new AttackMove(
-            "rend",
+            AnimationNames.Rend,
             0.70,
             new AttackMotion(0.10, 0.15, 12.0f),
             new MeleeStrikeEffect(0.25, 4.0f, 10.0f, Damage: 3, Knockback: 9.0f));

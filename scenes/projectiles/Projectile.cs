@@ -11,7 +11,7 @@ namespace GdTesting.Scenes.Projectiles;
 public partial class Projectile : AnimatedSprite2D
 {
     [Export]
-    public string AnimationPrefix { get; set; } = "bolt";
+    public string AnimationPrefix { get; set; } = AnimationNames.Bolt;
 
     private ProjectileFlight? _flight;
     private uint _targetMask;
@@ -31,7 +31,7 @@ public partial class Projectile : AnimatedSprite2D
         _flight = new ProjectileFlight(direction, spec);
         _targetMask = targetMask;
         _source = source;
-        Play($"{AnimationPrefix}_{spriteFacing.ToAnimationSuffix()}");
+        Play(AnimationNames.ForDirection(AnimationPrefix, spriteFacing));
     }
 
     /// <summary>
@@ -59,7 +59,7 @@ public partial class Projectile : AnimatedSprite2D
         }
 
         var hit = GetWorld2D().DirectSpaceState.IntersectRay(ray);
-        if (hit.TryGetValue("collider", out Variant collider)
+        if (hit.TryGetValue(PhysicsHitKeys.Collider, out Variant collider)
             && collider.AsGodotObject() is IDamageable target)
         {
             System.Numerics.Vector2 dir = _flight.Direction;

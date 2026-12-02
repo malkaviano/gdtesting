@@ -70,7 +70,7 @@ public partial class Pawn : CharacterBody2D, IDamageable
 
     public override void _Ready()
     {
-        _anim = GetNodeOrNull<AnimatedSprite2D>("AnimatedSprite2D")!;
+        _anim = GetNodeOrNull<AnimatedSprite2D>(nameof(AnimatedSprite2D))!;
         _localBodyCenter = ResolveLocalBodyCenter();
         if (Engine.IsEditorHint())
         {
@@ -216,12 +216,12 @@ public partial class Pawn : CharacterBody2D, IDamageable
 
     private Vector2 ResolveLocalBodyCenter()
     {
-        if (GetNodeOrNull<CollisionShape2D>("CollisionShape2D") is { } shape)
+        if (GetNodeOrNull<CollisionShape2D>(nameof(CollisionShape2D)) is { } shape)
         {
             return shape.Position;
         }
 
-        if (GetNodeOrNull<CollisionPolygon2D>("CollisionPolygon2D") is { Polygon.Length: > 0 } polygon)
+        if (GetNodeOrNull<CollisionPolygon2D>(nameof(CollisionPolygon2D)) is { Polygon.Length: > 0 } polygon)
         {
             Vector2 first = polygon.Transform * polygon.Polygon[0];
             Vector2 min = first;

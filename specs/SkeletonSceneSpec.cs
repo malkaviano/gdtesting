@@ -16,17 +16,14 @@ namespace GdTesting.Specs;
 [RequireGodotRuntime]
 public sealed class SkeletonSceneSpec
 {
-    private const string SkeletonScenePath = "res://scenes/enemies/skeleton.tscn";
-    private const string ArenaScenePath = "res://scenes/arenas/skeleton_arena.tscn";
-
     [TestCase]
     public async Task DefaultsToNormalWalkSpeedAndSkeletonAxeWeapon()
     {
-        ISceneRunner runner = ISceneRunner.Load(SkeletonScenePath, autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.Skeleton, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var skeleton = (Pawn)runner.Scene();
-        var anim = skeleton.GetNode<AnimatedSprite2D>("AnimatedSprite2D");
+        var anim = skeleton.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
         AssertObject(skeleton.Controller).IsInstanceOf<ChaseAndStrikeController>();
 
         AssertThat(skeleton.Faction).IsEqual(Faction.Enemy);
@@ -50,12 +47,12 @@ public sealed class SkeletonSceneSpec
         float expectedPushX,
         float expectedPushY)
     {
-        ISceneRunner runner = ISceneRunner.Load(ArenaScenePath, autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.SkeletonArena, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var world = runner.Scene();
-        var player = world.GetNode<Pawn>("Player");
-        var skeleton = world.GetNode<Pawn>("Skeleton");
+        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
+        var skeleton = world.GetNode<Pawn>(SceneNodeNames.Skeleton);
         skeleton.Position = player.Position + new Vector2(spawnOffsetX, spawnOffsetY);
         Vector2 start = player.Position;
         var expectedPush = new Vector2(expectedPushX, expectedPushY);
@@ -70,12 +67,12 @@ public sealed class SkeletonSceneSpec
     [TestCase(22, 23)]
     public async Task FirstAxeChopHitsStationaryPlayerOnDiagonal(float offsetX, float offsetY)
     {
-        ISceneRunner runner = ISceneRunner.Load(ArenaScenePath, autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.SkeletonArena, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var world = runner.Scene();
-        var player = world.GetNode<Pawn>("Player");
-        var skeleton = world.GetNode<Pawn>("Skeleton");
+        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
+        var skeleton = world.GetNode<Pawn>(SceneNodeNames.Skeleton);
         // Offset the collider centers so each case favors a different cardinal swing.
         skeleton.GlobalPosition += player.BodyCenter - skeleton.BodyCenter + new Vector2(offsetX, offsetY);
 
@@ -93,12 +90,12 @@ public sealed class SkeletonSceneSpec
     [TestCase]
     public async Task SkeletonIsDefeatedInTwoCrossbowShots()
     {
-        ISceneRunner runner = ISceneRunner.Load(ArenaScenePath, autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.SkeletonArena, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var world = runner.Scene();
-        var player = world.GetNode<Pawn>("Player");
-        var skeleton = world.GetNode<Pawn>("Skeleton");
+        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
+        var skeleton = world.GetNode<Pawn>(SceneNodeNames.Skeleton);
         var controller = (PlayerController)player.Controller!;
 
         skeleton.SetPhysicsProcess(false);
@@ -117,7 +114,7 @@ public sealed class SkeletonSceneSpec
             }
         }
 
-        AssertObject(world.GetNodeOrNull("Skeleton")).IsNull();
+        AssertObject(world.GetNodeOrNull(SceneNodeNames.Skeleton)).IsNull();
         AssertInt(world.GetChildren().OfType<Pawn>().Count(pawn => pawn.Faction == Faction.Enemy)).IsEqual(0);
     }
 }

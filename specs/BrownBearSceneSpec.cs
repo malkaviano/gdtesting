@@ -16,17 +16,15 @@ namespace GdTesting.Specs;
 [RequireGodotRuntime]
 public sealed class BrownBearSceneSpec
 {
-    private const string ArenaScenePath = "res://scenes/arenas/brown_bear_arena.tscn";
-
     [TestCase]
     public async Task HorizontalBoltsAtMuzzleHeightHitAndDefeatBear()
     {
-        ISceneRunner runner = ISceneRunner.Load(ArenaScenePath, autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.BrownBearArena, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var world = runner.Scene();
-        var bear = world.GetNode<Pawn>("BrownBear");
-        var player = world.GetNode<Pawn>("Player");
+        var bear = world.GetNode<Pawn>(SceneNodeNames.BrownBear);
+        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
         var controller = (PlayerController)player.Controller!;
 
         AssertThat(bear.Faction).IsEqual(Faction.Enemy);
@@ -48,19 +46,19 @@ public sealed class BrownBearSceneSpec
             }
         }
 
-        AssertObject(world.GetNodeOrNull("BrownBear")).IsNull();
+        AssertObject(world.GetNodeOrNull(SceneNodeNames.BrownBear)).IsNull();
         AssertInt(world.GetChildren().OfType<Pawn>().Count(pawn => pawn.Faction == Faction.Enemy)).IsEqual(0);
     }
 
     [TestCase]
     public async Task DefaultSwordHitsOnceAndBearSwipesBackWithDamageAndKnockback()
     {
-        ISceneRunner runner = ISceneRunner.Load(ArenaScenePath, autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.BrownBearArena, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var world = runner.Scene();
-        var player = world.GetNode<Pawn>("Player");
-        var bear = world.GetNode<Pawn>("BrownBear");
+        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
+        var bear = world.GetNode<Pawn>(SceneNodeNames.BrownBear);
         bear.Position = player.Position + Vector2.Right * 28;
         Vector2 start = player.Position;
 
@@ -84,12 +82,12 @@ public sealed class BrownBearSceneSpec
         float expectedPushX,
         float expectedPushY)
     {
-        ISceneRunner runner = ISceneRunner.Load(ArenaScenePath, autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.BrownBearArena, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var world = runner.Scene();
-        var player = world.GetNode<Pawn>("Player");
-        var bear = world.GetNode<Pawn>("BrownBear");
+        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
+        var bear = world.GetNode<Pawn>(SceneNodeNames.BrownBear);
         bear.Position = player.Position + new Vector2(spawnOffsetX, spawnOffsetY);
         Vector2 start = player.Position;
         var expectedPush = new Vector2(expectedPushX, expectedPushY);
@@ -111,12 +109,12 @@ public sealed class BrownBearSceneSpec
     {
         foreach (int slot in new[] { 1, 3 })
         {
-            ISceneRunner runner = ISceneRunner.Load(ArenaScenePath, autoFree: true);
+            ISceneRunner runner = ISceneRunner.Load(SpecScenes.BrownBearArena, autoFree: true);
             await runner.AwaitIdleFrame();
 
             var world = runner.Scene();
-            var player = world.GetNode<Pawn>("Player");
-            var bear = world.GetNode<Pawn>("BrownBear");
+            var player = world.GetNode<Pawn>(SceneNodeNames.Player);
+            var bear = world.GetNode<Pawn>(SceneNodeNames.BrownBear);
             var controller = (PlayerController)player.Controller!;
 
             bear.SetPhysicsProcess(false);

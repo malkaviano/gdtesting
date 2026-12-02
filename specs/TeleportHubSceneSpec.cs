@@ -13,12 +13,10 @@ namespace GdTesting.Specs;
 [RequireGodotRuntime]
 public sealed class TeleportHubSceneSpec
 {
-    private const string HubScenePath = "res://scenes/demo_world.tscn";
-
     [TestCase]
     public async Task HubHasNoEnemiesAndSixValidTwoWayArenaPads()
     {
-        ISceneRunner hubRunner = ISceneRunner.Load(HubScenePath, autoFree: true);
+        ISceneRunner hubRunner = ISceneRunner.Load(SpecScenes.Hub, autoFree: true);
         await hubRunner.AwaitIdleFrame();
 
         var hub = hubRunner.Scene();
@@ -39,19 +37,19 @@ public sealed class TeleportHubSceneSpec
             AssertInt(arena.GetChildren().OfType<Pawn>().Count(pawn => pawn.Faction == Faction.Enemy)).IsEqual(1);
 
             var returnPad = arena.GetChildren().OfType<TeleportPad>().Single();
-            AssertString(returnPad.TargetScenePath).IsEqual(HubScenePath);
+            AssertString(returnPad.TargetScenePath).IsEqual(SpecScenes.Hub);
         }
     }
 
     [TestCase]
     public async Task PlayerTriggeringTeleportPadEmitsTargetInBothDirectionsAndEnemiesDoNot()
     {
-        ISceneRunner hubRunner = ISceneRunner.Load(HubScenePath, autoFree: true);
+        ISceneRunner hubRunner = ISceneRunner.Load(SpecScenes.Hub, autoFree: true);
         await hubRunner.AwaitIdleFrame();
 
         var hub = hubRunner.Scene();
-        var hubPlayer = hub.GetNode<Pawn>("Player");
-        var bearPad = hub.GetNode<TeleportPad>("BearPad");
+        var hubPlayer = hub.GetNode<Pawn>(SceneNodeNames.Player);
+        var bearPad = hub.GetNode<TeleportPad>(SceneNodeNames.BearPad);
         bearPad.AutoChangeScene = false;
 
         string? hubRequestedTarget = null;
@@ -59,15 +57,15 @@ public sealed class TeleportHubSceneSpec
 
         hubPlayer.Position = bearPad.Position;
         await hubRunner.AwaitMillis(120);
-        AssertString(hubRequestedTarget ?? string.Empty).IsEqual("res://scenes/arenas/brown_bear_arena.tscn");
+        AssertString(hubRequestedTarget ?? string.Empty).IsEqual(SpecScenes.BrownBearArena);
 
-        ISceneRunner arenaRunner = ISceneRunner.Load("res://scenes/arenas/brown_bear_arena.tscn", autoFree: true);
+        ISceneRunner arenaRunner = ISceneRunner.Load(SpecScenes.BrownBearArena, autoFree: true);
         await arenaRunner.AwaitIdleFrame();
 
         var arena = arenaRunner.Scene();
-        var arenaPlayer = arena.GetNode<Pawn>("Player");
-        var bear = arena.GetNode<Pawn>("BrownBear");
-        var returnPad = arena.GetNode<TeleportPad>("ReturnPad");
+        var arenaPlayer = arena.GetNode<Pawn>(SceneNodeNames.Player);
+        var bear = arena.GetNode<Pawn>(SceneNodeNames.BrownBear);
+        var returnPad = arena.GetNode<TeleportPad>(SceneNodeNames.ReturnPad);
         returnPad.AutoChangeScene = false;
 
         string? arenaRequestedTarget = null;
@@ -82,6 +80,6 @@ public sealed class TeleportHubSceneSpec
         // Player walking onto the ReturnPad requests transition back to the Hub.
         arenaPlayer.Position = returnPad.Position;
         await arenaRunner.AwaitMillis(120);
-        AssertString(arenaRequestedTarget ?? string.Empty).IsEqual(HubScenePath);
+        AssertString(arenaRequestedTarget ?? string.Empty).IsEqual(SpecScenes.Hub);
     }
 }

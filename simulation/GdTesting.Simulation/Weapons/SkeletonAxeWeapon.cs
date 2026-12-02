@@ -8,7 +8,7 @@ namespace GdTesting.Simulation.Weapons;
 public sealed class SkeletonAxeWeapon : Weapon
 {
     private static readonly AttackMove ChopMove = new(
-        "attack",
+        AnimationNames.Attack,
         0.70,
         AttackMotion.None,
         new MeleeStrikeEffect(

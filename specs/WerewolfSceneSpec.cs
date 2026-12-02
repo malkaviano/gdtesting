@@ -16,17 +16,14 @@ namespace GdTesting.Specs;
 [RequireGodotRuntime]
 public sealed class WerewolfSceneSpec
 {
-    private const string WerewolfScenePath = "res://scenes/enemies/werewolf.tscn";
-    private const string ArenaScenePath = "res://scenes/arenas/werewolf_arena.tscn";
-
     [TestCase]
     public async Task DefaultsToLargerBodyFasterSpeedAndWerewolfClaws()
     {
-        ISceneRunner runner = ISceneRunner.Load(WerewolfScenePath, autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.Werewolf, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var werewolf = (Pawn)runner.Scene();
-        var anim = werewolf.GetNode<AnimatedSprite2D>("AnimatedSprite2D");
+        var anim = werewolf.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
         AssertObject(werewolf.Controller).IsInstanceOf<ChaseAndStrikeController>();
 
         AssertThat(werewolf.Faction).IsEqual(Faction.Enemy);
@@ -43,14 +40,14 @@ public sealed class WerewolfSceneSpec
 
     private static float MeasureBodyHeight(Pawn pawn)
     {
-        if (pawn.GetNodeOrNull<CollisionPolygon2D>("CollisionPolygon2D") is { Polygon.Length: > 0 } polygon)
+        if (pawn.GetNodeOrNull<CollisionPolygon2D>(nameof(CollisionPolygon2D)) is { Polygon.Length: > 0 } polygon)
         {
             float minY = polygon.Polygon.Min(vertex => (polygon.Transform * vertex).Y);
             float maxY = polygon.Polygon.Max(vertex => (polygon.Transform * vertex).Y);
             return maxY - minY;
         }
 
-        return ((CapsuleShape2D)pawn.GetNode<CollisionShape2D>("CollisionShape2D").Shape).Height;
+        return ((CapsuleShape2D)pawn.GetNode<CollisionShape2D>(nameof(CollisionShape2D)).Shape).Height;
     }
 
     [TestCase(64, 0, -1, 0)]
@@ -63,12 +60,12 @@ public sealed class WerewolfSceneSpec
         float expectedPushX,
         float expectedPushY)
     {
-        ISceneRunner runner = ISceneRunner.Load(ArenaScenePath, autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.WerewolfArena, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var world = runner.Scene();
-        var player = world.GetNode<Pawn>("Player");
-        var werewolf = world.GetNode<Pawn>("Werewolf");
+        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
+        var werewolf = world.GetNode<Pawn>(SceneNodeNames.Werewolf);
         werewolf.Position = player.Position + new Vector2(spawnOffsetX, spawnOffsetY);
         Vector2 start = player.Position;
         var expectedPush = new Vector2(expectedPushX, expectedPushY);
@@ -83,12 +80,12 @@ public sealed class WerewolfSceneSpec
     [TestCase]
     public async Task WerewolfIsDefeatedInFourCrossbowShots()
     {
-        ISceneRunner runner = ISceneRunner.Load(ArenaScenePath, autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.WerewolfArena, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var world = runner.Scene();
-        var player = world.GetNode<Pawn>("Player");
-        var werewolf = world.GetNode<Pawn>("Werewolf");
+        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
+        var werewolf = world.GetNode<Pawn>(SceneNodeNames.Werewolf);
         var controller = (PlayerController)player.Controller!;
 
         werewolf.SetPhysicsProcess(false);
@@ -107,7 +104,7 @@ public sealed class WerewolfSceneSpec
             }
         }
 
-        AssertObject(world.GetNodeOrNull("Werewolf")).IsNull();
+        AssertObject(world.GetNodeOrNull(SceneNodeNames.Werewolf)).IsNull();
         AssertInt(world.GetChildren().OfType<Pawn>().Count(pawn => pawn.Faction == Faction.Enemy)).IsEqual(0);
     }
 }
