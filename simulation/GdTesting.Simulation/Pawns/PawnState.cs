@@ -33,6 +33,7 @@ public sealed class PawnState
     public const int DefaultMaxHealth = 5;
 
     private readonly Func<int, int> _randomIndex;
+    private AttackMove? _nextPrimaryAttack;
     private AttackMove? _activeAttack;
     private double _attackElapsed;
     private bool _effectTriggered;
@@ -80,6 +81,7 @@ public sealed class PawnState
     {
         ArgumentNullException.ThrowIfNull(weapon);
         EquippedWeapon = weapon;
+        _nextPrimaryAttack = null;
         ClearActiveAttack();
         _attackCooldownRemaining = 0.0;
     }
@@ -131,6 +133,12 @@ public sealed class PawnState
     }
 
     /// <summary>
+    /// Selects the next primary move once so targeting and execution use the same attack.
+    /// </summary>
+    public AttackMove? PreviewPrimaryAttack() =>
+        _nextPrimaryAttack ??= EquippedWeapon.ResolveAttack(AttackInput.Primary, _randomIndex);
+
+    /// <summary>
     /// Starts the attack bound to <paramref name="input"/> if alive, off cooldown, and supported by the weapon.
     /// </summary>
     public bool TryStartAttack(AttackInput input = AttackInput.Primary)
@@ -140,12 +148,15 @@ public sealed class PawnState
             return false;
         }
 
-        AttackMove? move = EquippedWeapon.ResolveAttack(input, _randomIndex);
+        AttackMove? move = input == AttackInput.Primary
+            ? PreviewPrimaryAttack()
+            : EquippedWeapon.ResolveAttack(input, _randomIndex);
         if (move is null)
         {
             return false;
         }
 
+        _nextPrimaryAttack = null;
         _activeAttack = move;
         _attackElapsed = 0.0;
         _effectTriggered = false;

@@ -287,31 +287,53 @@ public partial class Pawn : CharacterBody2D, IDamageable
         }
     }
 
-    private bool ResolveMeleeStrike(MeleeStrikeEffect melee)
+    internal bool CanReachWithPrimaryAttack(Pawn target, FacingDirection facing, double delta)
     {
-        uint targetMask = PhysicsLayers.HostileMaskFor(Faction);
-        if (targetMask == 0)
+        var move = Simulation.PreviewPrimaryAttack();
+        if (move?.Effect is not MeleeStrikeEffect melee)
         {
-            return false;
+            return true;
         }
 
-        System.Numerics.Vector2 dir = Facing.ToUnitVector();
-        Vector2 facingVec = new(dir.X, dir.Y);
-        PhysicsDirectSpaceState2D space = GetWorld2D().DirectSpaceState;
-        Vector2 origin = melee.Origin == MeleeOrigin.FrontSurface
-            ? SurfaceTrace.FindFrontSurface(space, this, BodyCenter, Facing)
-            : BodyCenter;
-        Vector2 center = origin + facingVec * melee.ForwardOffset;
+        Vector2 center = MeleeStrikeCenter(melee, facing);
+        double impactTick = Math.Max(1, Math.Ceiling(melee.TriggerTimeSeconds / delta));
+        float advance = move.Motion.SampleDisplacement(impactTick * delta);
+        if (advance != 0.0f && !IsHeld)
+        {
+            var direction = facing.ToUnitVector();
+            var motion = new Vector2(direction.X, direction.Y) * advance;
+            center += MoveAndCollide(motion, testOnly: true)?.GetTravel() ?? motion;
+        }
 
-        using var disk = new CircleShape2D { Radius = melee.Radius };
+        return QueryMeleeHits(center, melee.Radius).Any(hit => hit["collider"].AsGodotObject() == target);
+    }
+
+    private Vector2 MeleeStrikeCenter(MeleeStrikeEffect melee, FacingDirection facing)
+    {
+        var direction = facing.ToUnitVector();
+        Vector2 origin = melee.Origin == MeleeOrigin.FrontSurface
+            ? SurfaceTrace.FindFrontSurface(GetWorld2D().DirectSpaceState, this, BodyCenter, facing)
+            : BodyCenter;
+        return origin + new Vector2(direction.X, direction.Y) * melee.ForwardOffset;
+    }
+
+    private Godot.Collections.Array<Godot.Collections.Dictionary> QueryMeleeHits(Vector2 center, float radius)
+    {
+        using var disk = new CircleShape2D { Radius = radius };
         using var query = new PhysicsShapeQueryParameters2D
         {
             Shape = disk,
             Transform = new Transform2D(0.0f, center),
-            CollisionMask = targetMask,
+            CollisionMask = PhysicsLayers.HostileMaskFor(Faction),
             Exclude = [GetRid()],
         };
 
+        return GetWorld2D().DirectSpaceState.IntersectShape(query);
+    }
+
+    private bool ResolveMeleeStrike(MeleeStrikeEffect melee)
+    {
+        Vector2 center = MeleeStrikeCenter(melee, Facing);
         if (ShowGizmosInGame || (GetTree()?.DebugCollisionsHint ?? false))
         {
             _lastStrikeWorldCenter = center;
@@ -321,8 +343,9 @@ public partial class Pawn : CharacterBody2D, IDamageable
         }
 
         bool hitAny = false;
-        Vector2 knockback = facingVec * melee.Knockback;
-        foreach (var hit in space.IntersectShape(query))
+        var direction = Facing.ToUnitVector();
+        Vector2 knockback = new Vector2(direction.X, direction.Y) * melee.Knockback;
+        foreach (var hit in QueryMeleeHits(center, melee.Radius))
         {
             if (hit["collider"].AsGodotObject() is IDamageable target)
             {

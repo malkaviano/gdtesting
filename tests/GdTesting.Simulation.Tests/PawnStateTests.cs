@@ -332,6 +332,8 @@ public sealed class PawnStateTests
             maxHealth: 4,
             randomIndex: _ => nextIndex++);
 
+        Assert.Equal("attack", werewolf.PreviewPrimaryAttack()!.AnimationPrefix);
+        Assert.Equal("attack", werewolf.PreviewPrimaryAttack()!.AnimationPrefix);
         Assert.True(werewolf.TryStartAttack());
         Assert.Equal("attack_right", werewolf.CurrentAttackAnimation);
         werewolf.Step(default, 0.70);

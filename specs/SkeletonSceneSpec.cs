@@ -66,6 +66,30 @@ public sealed class SkeletonSceneSpec
         AssertFloat((player.Position - start).Dot(expectedPush)).IsGreater(4.0f);
     }
 
+    [TestCase(23, 22)]
+    [TestCase(22, 23)]
+    public async Task FirstAxeChopHitsStationaryPlayerOnDiagonal(float offsetX, float offsetY)
+    {
+        ISceneRunner runner = ISceneRunner.Load(ArenaScenePath, autoFree: true);
+        await runner.AwaitIdleFrame();
+
+        var world = runner.Scene();
+        var player = world.GetNode<Pawn>("Player");
+        var skeleton = world.GetNode<Pawn>("Skeleton");
+        // Offset the collider centers so each case favors a different cardinal swing.
+        skeleton.GlobalPosition += player.BodyCenter - skeleton.BodyCenter + new Vector2(offsetX, offsetY);
+
+        var tree = world.GetTree();
+        int maxTicks = 2 * Engine.PhysicsTicksPerSecond;
+        for (int tick = 0; tick < maxTicks && !skeleton.IsOnCooldown; tick++)
+        {
+            await world.ToSignal(tree, SceneTree.SignalName.PhysicsFrame);
+        }
+
+        AssertBool(skeleton.IsOnCooldown).IsTrue();
+        AssertInt(player.Health).IsEqual(player.MaxHealth - 1);
+    }
+
     [TestCase]
     public async Task SkeletonIsDefeatedInTwoCrossbowShots()
     {
