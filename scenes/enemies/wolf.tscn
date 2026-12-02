@@ -17,13 +17,12 @@ script = ExtResource("1_pawn")
 Faction = 1
 MoveSpeed = 52.0
 MaxHealth = 2
-InitialFacing = 1
 InitialWeapon = ExtResource("3_wolf_bite")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1543842132]
 sprite_frames = ExtResource("4_wolf_frames")
-animation = &"idle_left"
-autoplay = "idle_left"
+animation = &"idle_right"
+autoplay = "idle_right"
 offset = Vector2(0, -13)
 
 [node name="HurtboxCollider" type="CollisionPolygon2D" parent="." unique_id=1661046902]

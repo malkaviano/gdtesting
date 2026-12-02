@@ -28,9 +28,6 @@ public partial class Pawn : CharacterBody2D, IDamageable
     public int MaxHealth { get; set; } = PawnState.DefaultMaxHealth;
 
     [Export]
-    public FacingDirection InitialFacing { get; set; } = FacingDirection.Down;
-
-    [Export]
     public WeaponProfile? InitialWeapon { get; set; }
 
     [ExportGroup("Debug Gizmos")]
@@ -45,7 +42,7 @@ public partial class Pawn : CharacterBody2D, IDamageable
 
     private AnimatedSprite2D _anim = null!;
     private IHurtbox? _hurtbox;
-    private FacingDirection _appliedFacing = FacingDirection.Down;
+    private FacingDirection _appliedFacing = PawnState.DefaultFacing;
     private double _flashTime;
     private Pawn? _heldBy;
 
@@ -92,10 +89,10 @@ public partial class Pawn : CharacterBody2D, IDamageable
 
         Simulation = new PawnState(
             InitialWeapon?.CreateWeapon() ?? new UnarmedWeapon(),
-            InitialFacing,
+            PawnState.DefaultFacing,
             MoveSpeed,
             MaxHealth);
-        ApplyHurtboxFacing(InitialFacing);
+        ApplyHurtboxFacing(PawnState.DefaultFacing);
 
         if (InitialWeapon is not null)
         {

@@ -30,7 +30,8 @@ public sealed class HurtboxSpec
         var hurtboxNode = pawn.GetNodeOrNull<Hurtbox>(nameof(Hurtbox));
         AssertObject(hurtboxNode).IsNotNull();
         AssertObject(pawn.Hurtbox).IsEqual(hurtboxNode);
-        AssertThat(pawn.Hurtbox.ActiveFacing).IsEqual(pawn.InitialFacing);
+        AssertThat(pawn.Facing).IsEqual(FacingDirection.Right);
+        AssertThat(pawn.Hurtbox.ActiveFacing).IsEqual(FacingDirection.Right);
         AssertThat(pawn.BodyCenter).IsEqual(pawn.Hurtbox.WorldCenter);
         AssertObject(pawn.GetNodeOrNull(Hurtbox.DefaultColliderNodeName)).IsNotNull();
         AssertObject(pawn.GetNodeOrNull("CollisionShape2D")).IsNull();
@@ -130,16 +131,16 @@ public sealed class HurtboxSpec
         var wolf = (Pawn)runner.Scene();
         var preview = wolf.GetNode<PawnPreview>(nameof(PawnPreview));
 
-        AssertThat(wolf.Hurtbox.ActiveFacing).IsEqual(FacingDirection.Left);
+        AssertThat(wolf.Hurtbox.ActiveFacing).IsEqual(FacingDirection.Right);
         AssertBool(preview.ApplyIdlePose(FacingDirection.Up)).IsTrue();
         AssertThat(wolf.Hurtbox.ActiveFacing).IsEqual(FacingDirection.Up);
 
-        AssertBool(preview.ApplyIdlePose(wolf.InitialFacing, syncAutoplay: true)).IsTrue();
-        AssertThat(wolf.Hurtbox.ActiveFacing).IsEqual(FacingDirection.Left);
-
-        wolf.Simulation.SetFacing(FacingDirection.Right);
-        await runner.AwaitMillis(50);
+        AssertBool(preview.ApplyIdlePose(FacingDirection.Right, syncAutoplay: true)).IsTrue();
         AssertThat(wolf.Hurtbox.ActiveFacing).IsEqual(FacingDirection.Right);
+
+        wolf.Simulation.SetFacing(FacingDirection.Left);
+        await runner.AwaitMillis(50);
+        AssertThat(wolf.Hurtbox.ActiveFacing).IsEqual(FacingDirection.Left);
     }
 
     [TestCase]
@@ -183,7 +184,7 @@ public sealed class HurtboxSpec
         finally
         {
             hurtbox.DefaultCollider = originalDefault;
-            hurtbox.SetFacing(spider.InitialFacing);
+            hurtbox.SetFacing(FacingDirection.Right);
         }
     }
 }

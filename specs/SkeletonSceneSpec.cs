@@ -34,7 +34,7 @@ public sealed class SkeletonSceneSpec
         AssertFloat(skeleton.EquippedWeapon.EngagementRange).IsEqual(skeleton.EquippedProfile!.EngagementRange);
         AssertFloat(skeleton.EquippedWeapon.EngagementRange).IsGreater(0.0f);
         AssertThat(anim.Offset).IsEqual(new Vector2(0, -14));
-        AssertString(anim.Animation.ToString()).IsEqual("idle_left");
+        AssertString(anim.Animation.ToString()).IsEqual("idle_right");
     }
 
     [TestCase(48, 0, -1, 0)]

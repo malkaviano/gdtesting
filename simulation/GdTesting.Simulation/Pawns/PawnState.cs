@@ -34,6 +34,7 @@ public sealed class PawnState
 {
     public const float DefaultMoveSpeed = 90.0f;
     public const int DefaultMaxHealth = 5;
+    public const FacingDirection DefaultFacing = FacingDirection.Right;
 
     private readonly Func<int, int> _randomIndex;
     private int _attackSequence;
@@ -66,7 +67,7 @@ public sealed class PawnState
     /// </summary>
     public PawnState(
         Weapon? initialWeapon = null,
-        FacingDirection initialFacing = FacingDirection.Down,
+        FacingDirection initialFacing = DefaultFacing,
         float moveSpeed = DefaultMoveSpeed,
         int maxHealth = DefaultMaxHealth,
         Func<int, int>? randomIndex = null)

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using Godot;
-using GdTesting.Scenes.Pawns;
 using GdTesting.Simulation;
+using GdTesting.Simulation.Pawns;
 
 namespace GdTesting.Scenes.Combat;
 
@@ -30,8 +30,7 @@ public partial class Hurtbox : Node, IHurtbox
     public Node2D? UpCollider { get; set; }
 
     private Node2D? _owner;
-    private FacingDirection _activeFacing = FacingDirection.Down;
-    private bool _hasExplicitFacing;
+    private FacingDirection _activeFacing = PawnState.DefaultFacing;
 
     public FacingDirection ActiveFacing => _activeFacing;
     public CollisionObject2D? PhysicsBody => OwnerNode as CollisionObject2D;
@@ -60,9 +59,7 @@ public partial class Hurtbox : Node, IHurtbox
     public override void _Ready()
     {
         _owner = GetParentOrNull<Node2D>();
-        FacingDirection targetFacing = !_hasExplicitFacing && _owner is Pawn pawn
-            ? pawn.InitialFacing
-            : _activeFacing;
+        FacingDirection targetFacing = _activeFacing;
 
         if (Engine.IsEditorHint())
         {
@@ -87,7 +84,6 @@ public partial class Hurtbox : Node, IHurtbox
     public void SetFacing(FacingDirection facing)
     {
         _activeFacing = facing;
-        _hasExplicitFacing = true;
 
         Node2D? active = Engine.IsEditorHint()
             ? (HasCollider(facing) ? ResolveCollider(facing) : null)

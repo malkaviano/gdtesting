@@ -5,6 +5,7 @@ using GdTesting.Scenes.Pawns;
 using GdTesting.Scenes.Weapons;
 using GdTesting.Simulation;
 using GdTesting.Simulation.Combat;
+using GdTesting.Simulation.Pawns;
 
 namespace GdTesting.Scenes.Debug;
 
@@ -87,7 +88,7 @@ public partial class CombatGizmos : Node2D
         WeaponProfile? profile = Engine.IsEditorHint() ? _pawn.InitialWeapon : _pawn.EquippedProfile ?? _pawn.InitialWeapon;
         if (Engine.IsEditorHint())
         {
-            FacingDirection editorFacing = _pawn.GetNodeOrNull<PawnPreview>(nameof(PawnPreview))?.Facing ?? _pawn.InitialFacing;
+            FacingDirection editorFacing = _pawn.GetNodeOrNull<PawnPreview>(nameof(PawnPreview))?.Facing ?? PawnState.DefaultFacing;
             if (hurtbox is not Hurtbox editorHurtbox || editorHurtbox.HasCollider(editorFacing))
             {
                 Vector2 localCenter = hurtbox.LocalCenter;

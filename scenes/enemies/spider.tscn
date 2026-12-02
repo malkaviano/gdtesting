@@ -23,8 +23,8 @@ InitialWeapon = ExtResource("3_spider_venom")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1366888765]
 sprite_frames = ExtResource("4_spider_frames")
-animation = &"idle_down"
-autoplay = "idle_down"
+animation = &"idle_right"
+autoplay = "idle_right"
 offset = Vector2(0, -10)
 
 [node name="HurtboxCollider" type="CollisionShape2D" parent="." unique_id=1119035915]

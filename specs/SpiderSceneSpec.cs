@@ -34,7 +34,7 @@ public sealed class SpiderSceneSpec
         AssertFloat(spider.EquippedWeapon.EngagementRange).IsEqual(spider.EquippedProfile!.EngagementRange);
         AssertFloat(spider.EquippedWeapon.EngagementRange).IsGreater(50.0f);
         AssertThat(anim.Offset).IsEqual(new Vector2(0, -10));
-        AssertString(anim.Animation.ToString()).IsEqual("idle_down");
+        AssertString(anim.Animation.ToString()).IsEqual("idle_right");
     }
 
     [TestCase(80, 0)]

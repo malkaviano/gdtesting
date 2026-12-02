@@ -35,7 +35,7 @@ public sealed class WerewolfSceneSpec
         AssertFloat(werewolf.EquippedWeapon.EngagementRange).IsGreater(0.0f);
         AssertFloat(werewolf.Hurtbox.GetLocalBounds(werewolf.Facing).Size.Y).IsGreater(26.0f);
         AssertThat(anim.Offset).IsEqual(new Vector2(0, -18));
-        AssertString(anim.Animation.ToString()).IsEqual("idle_left");
+        AssertString(anim.Animation.ToString()).IsEqual("idle_right");
     }
 
     [TestCase(64, 0, -1, 0)]

@@ -34,7 +34,7 @@ public sealed class PawnEditorPreviewSpec
     }
 
     [TestCase]
-    public async Task PreviewFacingDoesNotMutateInitialFacingAndSyncsWhenPawnChanges()
+    public async Task PreviewFacingDefaultsToRightAndDoesNotMutateRuntimePawnFacing()
     {
         ISceneRunner runner = ISceneRunner.Load(SpecScenes.Wolf, autoFree: true);
         await runner.AwaitIdleFrame();
@@ -43,17 +43,13 @@ public sealed class PawnEditorPreviewSpec
         var anim = wolf.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
         var preview = wolf.GetNode<PawnPreview>(nameof(PawnPreview));
 
-        AssertThat(wolf.InitialFacing).IsEqual(FacingDirection.Left);
-        AssertThat(preview.Facing).IsEqual(FacingDirection.Left);
-
-        preview.Facing = FacingDirection.Up;
-        AssertThat(wolf.InitialFacing).IsEqual(FacingDirection.Left);
-        AssertThat(preview.Facing).IsEqual(FacingDirection.Up);
-
-        wolf.InitialFacing = FacingDirection.Right;
-        AssertBool(preview.SyncFromPawn()).IsTrue();
+        AssertThat(wolf.Facing).IsEqual(FacingDirection.Right);
         AssertThat(preview.Facing).IsEqual(FacingDirection.Right);
         AssertString(anim.Animation.ToString()).IsEqual("idle_right");
+
+        preview.Facing = FacingDirection.Up;
+        AssertThat(wolf.Facing).IsEqual(FacingDirection.Right);
+        AssertThat(preview.Facing).IsEqual(FacingDirection.Up);
     }
 
     [TestCase(SpecScenes.Player)]
@@ -101,7 +97,7 @@ public sealed class PawnEditorPreviewSpec
         AssertBool(preview.SyncFromPawn()).IsTrue();
 
         AssertObject(anim.SpriteFrames).IsEqual(crossbow.Frames!);
-        AssertString(anim.Animation.ToString()).IsEqual("idle_down");
+        AssertString(anim.Animation.ToString()).IsEqual("idle_right");
     }
 
     [TestCase]

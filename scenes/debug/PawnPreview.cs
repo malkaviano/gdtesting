@@ -3,6 +3,7 @@ using Godot;
 using GdTesting.Scenes.Combat;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Simulation;
+using GdTesting.Simulation.Pawns;
 
 namespace GdTesting.Scenes.Debug;
 
@@ -16,9 +17,7 @@ public partial class PawnPreview : Node
     private const string PropertyUsageKey = "usage";
 
     private Pawn? _pawn;
-    private FacingDirection _facing = FacingDirection.Down;
-    private bool _hasExplicitFacing;
-    private FacingDirection _lastPawnInitialFacing = FacingDirection.Down;
+    private FacingDirection _facing = PawnState.DefaultFacing;
     private SpriteFrames? _lastPawnWeaponFrames;
 
     [Export]
@@ -28,7 +27,6 @@ public partial class PawnPreview : Node
         set
         {
             _facing = value;
-            _hasExplicitFacing = true;
             if (Engine.IsEditorHint() && IsInsideTree())
             {
                 ApplyIdlePose(_facing);
@@ -52,15 +50,7 @@ public partial class PawnPreview : Node
     public override void _Ready()
     {
         _pawn = GetParentOrNull<Pawn>();
-        if (_pawn is not null)
-        {
-            _lastPawnInitialFacing = _pawn.InitialFacing;
-            _lastPawnWeaponFrames = _pawn.InitialWeapon?.Frames;
-            if (!_hasExplicitFacing)
-            {
-                _facing = _pawn.InitialFacing;
-            }
-        }
+        _lastPawnWeaponFrames = _pawn?.InitialWeapon?.Frames;
 
         if (!Engine.IsEditorHint())
         {
@@ -88,7 +78,7 @@ public partial class PawnPreview : Node
 
         if (what == NotificationEditorPreSave)
         {
-            ApplyIdlePose(_pawn.InitialFacing, syncAutoplay: true);
+            ApplyIdlePose(PawnState.DefaultFacing, syncAutoplay: true);
         }
         else if (what == NotificationEditorPostSave)
         {
@@ -103,33 +93,15 @@ public partial class PawnPreview : Node
             return false;
         }
 
-        bool changed = false;
-        if (_pawn.InitialFacing != _lastPawnInitialFacing)
-        {
-            _lastPawnInitialFacing = _pawn.InitialFacing;
-            _facing = _pawn.InitialFacing;
-            _hasExplicitFacing = false;
-            if (Engine.IsEditorHint() && IsInsideTree())
-            {
-                NotifyPropertyListChanged();
-            }
-
-            changed = true;
-        }
-
         SpriteFrames? weaponFrames = _pawn.InitialWeapon?.Frames;
-        if (weaponFrames != _lastPawnWeaponFrames)
+        if (weaponFrames == _lastPawnWeaponFrames)
         {
-            _lastPawnWeaponFrames = weaponFrames;
-            changed = true;
+            return false;
         }
 
-        if (changed)
-        {
-            ApplyIdlePose(_facing);
-        }
-
-        return changed;
+        _lastPawnWeaponFrames = weaponFrames;
+        ApplyIdlePose(_facing);
+        return true;
     }
 
     internal bool ApplyIdlePose(FacingDirection facing, bool syncAutoplay = false)

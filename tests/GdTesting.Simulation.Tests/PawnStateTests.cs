@@ -9,16 +9,16 @@ namespace GdTesting.Simulation.Tests;
 public sealed class PawnStateTests
 {
     [Fact]
-    public void DefaultsToUnarmedAliveFacingDownIdle()
+    public void DefaultsToUnarmedAliveFacingRightIdle()
     {
         var pawn = new PawnState();
 
         Assert.IsType<UnarmedWeapon>(pawn.EquippedWeapon);
         Assert.False(pawn.CanAttack);
         Assert.True(pawn.IsAlive);
-        Assert.Equal(FacingDirection.Down, pawn.Facing);
+        Assert.Equal(FacingDirection.Right, pawn.Facing);
         Assert.False(pawn.IsAttacking);
-        Assert.Equal("idle_down", pawn.CurrentIdleAnimation);
+        Assert.Equal("idle_right", pawn.CurrentIdleAnimation);
     }
 
     [Fact]

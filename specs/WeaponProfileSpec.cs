@@ -152,6 +152,7 @@ public sealed class WeaponProfileSpec
 
         // With extended authored melee range, zombie hits from 28 px away even without hold.
         zombie.Position = player.Position + Vector2.Right * 28;
+        zombie.Simulation.SetFacing(FacingDirection.Left);
         AssertBool(zombie.TryTriggerAttack()).IsTrue();
         await runner.AwaitMillis(250);
 

@@ -38,7 +38,7 @@ public sealed class ZombieSceneSpec
         AssertFloat(bite.Radius).IsGreater(0.0f);
         AssertFloat((float)bite.HoldDurationSeconds).IsEqualApprox(2.0f, 0.0001f);
         AssertThat(anim.Offset).IsEqual(new Vector2(0, -13));
-        AssertString(anim.Animation.ToString()).IsEqual("idle_left");
+        AssertString(anim.Animation.ToString()).IsEqual("idle_right");
     }
 
     [TestCase(36, 0)]

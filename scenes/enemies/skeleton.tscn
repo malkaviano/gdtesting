@@ -21,7 +21,6 @@ script = ExtResource("1_pawn")
 Faction = 1
 MoveSpeed = 48.0
 MaxHealth = 2
-InitialFacing = 2
 InitialWeapon = ExtResource("3_skeleton_axe")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=882197528]

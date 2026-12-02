@@ -34,7 +34,7 @@ public sealed class WolfSceneSpec
         AssertFloat(wolf.EquippedWeapon.EngagementRange).IsEqual(wolf.EquippedProfile!.EngagementRange);
         AssertFloat(wolf.EquippedWeapon.EngagementRange).IsGreater(0.0f);
         AssertThat(anim.Offset).IsEqual(new Vector2(0, -13));
-        AssertString(anim.Animation.ToString()).IsEqual("idle_left");
+        AssertString(anim.Animation.ToString()).IsEqual("idle_right");
     }
 
     [TestCase]
@@ -48,13 +48,13 @@ public sealed class WolfSceneSpec
         Vector2 start = wolf.Position;
 
         AssertBool(wolf.TryTriggerAttack()).IsTrue();
-        AssertString(anim.Animation.ToString()).IsEqual("attack_left");
+        AssertString(anim.Animation.ToString()).IsEqual("attack_right");
 
         await runner.AwaitMillis(900);
 
-        AssertBool(wolf.Position.IsEqualApprox(start + Vector2.Left * 16)).IsTrue();
+        AssertBool(wolf.Position.IsEqualApprox(start + Vector2.Right * 16)).IsTrue();
         AssertBool(wolf.IsAttacking).IsFalse();
-        AssertString(anim.Animation.ToString()).IsEqual("idle_left");
+        AssertString(anim.Animation.ToString()).IsEqual("idle_right");
     }
 
     [TestCase(60, 0, -1, 0)]

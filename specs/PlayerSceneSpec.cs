@@ -34,7 +34,7 @@ public sealed class PlayerSceneSpec
         AssertInt(player.MaxHealth).IsEqual(5);
         AssertInt(player.Health).IsEqual(5);
         AssertThat(anim.Offset).IsEqual(new Vector2(0, -14));
-        AssertString(anim.Animation.ToString()).IsEqual("idle_down");
+        AssertString(anim.Animation.ToString()).IsEqual("idle_right");
         AssertObject(controller.Loadout[3].Frames).IsNotNull();
         AssertObject(anim.SpriteFrames).IsEqual(controller.Loadout[3].Frames!);
     }
@@ -82,18 +82,18 @@ public sealed class PlayerSceneSpec
 
         await runner.SimulateMouseButtonPressed(MouseButton.Right).AwaitInputProcessed();
         AssertBool(player.IsAttacking).IsTrue();
-        AssertString(anim.Animation.ToString()).IsEqual("whirlwind_down");
+        AssertString(anim.Animation.ToString()).IsEqual("whirlwind_right");
 
         await runner.AwaitMillis(500);
         AssertBool(player.IsAttacking).IsFalse();
         AssertBool(player.IsOnCooldown).IsTrue();
-        AssertString(anim.Animation.ToString()).IsEqual("idle_down");
+        AssertString(anim.Animation.ToString()).IsEqual("idle_right");
 
         await runner.AwaitMillis(250);
         AssertBool(player.IsOnCooldown).IsFalse();
 
         await runner.SimulateMouseButtonPressed(MouseButton.Left).AwaitInputProcessed();
-        AssertString(anim.Animation.ToString()).IsEqual("attack_down");
+        AssertString(anim.Animation.ToString()).IsEqual("attack_right");
     }
 
     [TestCase]
@@ -108,11 +108,11 @@ public sealed class PlayerSceneSpec
         Vector2 start = player.Position;
 
         await runner.SimulateMouseButtonPressed(MouseButton.Right).AwaitInputProcessed();
-        AssertString(anim.Animation.ToString()).IsEqual("thrust_down");
+        AssertString(anim.Animation.ToString()).IsEqual("thrust_right");
         await runner.AwaitMillis(450);
-        AssertBool(player.Position.IsEqualApprox(start + Vector2.Down * 8)).IsTrue();
+        AssertBool(player.Position.IsEqualApprox(start + Vector2.Right * 8)).IsTrue();
         AssertBool(player.IsAttacking).IsFalse();
-        AssertString(anim.Animation.ToString()).IsEqual("idle_down");
+        AssertString(anim.Animation.ToString()).IsEqual("idle_right");
     }
 
     [TestCase]
@@ -169,20 +169,20 @@ public sealed class PlayerSceneSpec
         await runner.AwaitMillis(200);
 
         var bolt = world.GetChildren().OfType<Projectile>().Single();
-        AssertString(bolt.Animation.ToString()).IsEqual("bolt_down");
+        AssertString(bolt.Animation.ToString()).IsEqual("bolt_right");
         Vector2 released = bolt.GlobalPosition;
 
         controller.SelectSlot(1);
-        player.Position += new Vector2(24, 0);
+        player.Position += new Vector2(0, 24);
 
         await runner.AwaitMillis(1000);
-        AssertFloat(bolt.GlobalPosition.X).IsEqual(released.X);
-        AssertBool(bolt.GlobalPosition.Y > released.Y).IsTrue();
+        AssertFloat(bolt.GlobalPosition.Y).IsEqual(released.Y);
+        AssertBool(bolt.GlobalPosition.X > released.X).IsTrue();
         Vector2 beforeShooterRemoval = bolt.GlobalPosition;
         player.QueueFree();
         await runner.AwaitMillis(100);
         AssertBool(GodotObject.IsInstanceValid(player)).IsFalse();
-        AssertFloat(bolt.GlobalPosition.Y).IsGreater(beforeShooterRemoval.Y);
+        AssertFloat(bolt.GlobalPosition.X).IsGreater(beforeShooterRemoval.X);
         await runner.AwaitMillis(2200);
         AssertInt(world.GetChildren().OfType<Projectile>().Count()).IsEqual(0);
     }
@@ -198,7 +198,7 @@ public sealed class PlayerSceneSpec
         var controller = (PlayerController)player.Controller!;
         controller.SelectSlot(2);
         var anim = player.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
-        Vector2 landing = player.Position + Vector2.Up * 24;
+        Vector2 landing = player.Position + Vector2.Left * 24;
         Vector2? positionAtRelease = null;
         world.ChildEnteredTree += child =>
         {
@@ -209,13 +209,13 @@ public sealed class PlayerSceneSpec
         };
 
         await runner.SimulateMouseButtonPressed(MouseButton.Right).AwaitInputProcessed();
-        AssertString(anim.Animation.ToString()).IsEqual("backstep_shot_down");
+        AssertString(anim.Animation.ToString()).IsEqual("backstep_shot_right");
         await runner.AwaitMillis(650);
 
         var bolt = world.GetChildren().OfType<Projectile>().Single();
         AssertBool(positionAtRelease?.IsEqualApprox(landing) == true).IsTrue();
-        AssertString(bolt.Animation.ToString()).IsEqual("bolt_down");
-        AssertString(anim.Animation.ToString()).IsEqual("idle_down");
+        AssertString(bolt.Animation.ToString()).IsEqual("bolt_right");
+        AssertString(anim.Animation.ToString()).IsEqual("idle_right");
     }
 
     [TestCase]
@@ -232,13 +232,13 @@ public sealed class PlayerSceneSpec
         await runner.SimulateKeyPressed(Key.Space).AwaitInputProcessed();
 
         AssertBool(player.IsAttacking).IsFalse();
-        AssertString(anim.Animation.ToString()).IsEqual("idle_down");
+        AssertString(anim.Animation.ToString()).IsEqual("idle_right");
 
-        // Armed (Crossbow): Space triggers attack_down.
+        // Armed (Crossbow): Space triggers attack_right.
         await runner.SimulateKeyPressed(Key.Key3).AwaitInputProcessed();
         await runner.SimulateKeyPressed(Key.Space).AwaitInputProcessed();
 
         AssertBool(player.IsAttacking).IsTrue();
-        AssertString(anim.Animation.ToString()).IsEqual("attack_down");
+        AssertString(anim.Animation.ToString()).IsEqual("attack_right");
     }
 }
