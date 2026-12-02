@@ -1,9 +1,57 @@
-[gd_resource type="Resource" script_class="WeaponProfile" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="WeaponProfile" load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scenes/weapons/WeaponProfile.cs" id="1_script"]
-[ext_resource type="SpriteFrames" path="res://assets/sprites/werewolf_frames.tres" id="2_frames"]
+[ext_resource type="Script" path="res://scenes/weapons/AttackMoveProfile.cs" id="2_move"]
+[ext_resource type="SpriteFrames" path="res://assets/sprites/werewolf_frames.tres" id="3_frames"]
+
+[sub_resource type="Resource" id="Move_Slash"]
+script = ExtResource("2_move")
+AnimationPrefix = "attack"
+DurationSeconds = 0.65
+MotionWindupSeconds = 0.16
+MotionDriveSeconds = 0.1
+MotionDistance = 6.0
+EffectKind = 1
+TriggerTimeSeconds = 0.22
+Damage = 1
+Knockback = 10.0
+MeleeOrigin = 1
+ForwardOffset = 6.0
+Radius = 18.0
+
+[sub_resource type="Resource" id="Move_Rend"]
+script = ExtResource("2_move")
+AnimationPrefix = "rend"
+DurationSeconds = 0.85
+MotionWindupSeconds = 0.24
+MotionDriveSeconds = 0.12
+MotionDistance = 10.0
+EffectKind = 1
+TriggerTimeSeconds = 0.34
+Damage = 2
+Knockback = 14.0
+MeleeOrigin = 1
+ForwardOffset = 8.0
+Radius = 17.0
+
+[sub_resource type="Resource" id="Move_Pounce"]
+script = ExtResource("2_move")
+AnimationPrefix = "pounce"
+DurationSeconds = 0.75
+MotionWindupSeconds = 0.18
+MotionDriveSeconds = 0.14
+MotionDistance = 20.0
+EffectKind = 1
+TriggerTimeSeconds = 0.3
+Damage = 1
+Knockback = 8.0
+MeleeOrigin = 1
+ForwardOffset = 6.0
+Radius = 15.0
 
 [resource]
 script = ExtResource("1_script")
 Kind = 9
-Frames = ExtResource("2_frames")
+CooldownSeconds = 0.4
+PrimaryMoves = [SubResource("Move_Slash"), SubResource("Move_Rend"), SubResource("Move_Pounce")]
+Frames = ExtResource("3_frames")

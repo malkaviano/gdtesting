@@ -2,9 +2,9 @@
 
 Current weapon archetypes, pawn controls, simulation-driven attack timings, and combat rules.
 
-## Implemented Weapons (`Weapon` & `WeaponProfile`)
+## Implemented Weapons (`Weapon`, `WeaponProfile` & `AttackMoveProfile`)
 
-Weapons are defined as concrete subclasses of [Weapon.cs](../simulation/GdTesting.Simulation/Weapons/Weapon.cs) in `GdTesting.Simulation`, executed by [PawnState.cs](../simulation/GdTesting.Simulation/Pawns/PawnState.cs), and paired with assets via [WeaponProfile.cs](../scenes/weapons/WeaponProfile.cs) resources in `assets/weapons/`:
+Weapons are defined in `GdTesting.Simulation` via [Weapon.cs](../simulation/GdTesting.Simulation/Weapons/Weapon.cs) and [ConfiguredWeapon.cs](../simulation/GdTesting.Simulation/Weapons/ConfiguredWeapon.cs), executed by [PawnState.cs](../simulation/GdTesting.Simulation/Pawns/PawnState.cs), and authored directly in the Godot Inspector via [WeaponProfile.cs](../scenes/weapons/WeaponProfile.cs) and [AttackMoveProfile.cs](../scenes/weapons/AttackMoveProfile.cs) `.tres` resources under `assets/weapons/` (editing `CooldownSeconds`, attack durations, trigger timings, melee offsets/radii/origins/holds, root motion, projectile specs, or multi-move pools directly on a `.tres` profile takes effect immediately in runtime `Pawn` instances):
 
 | Key | Weapon | Profile Resource | Primary / Secondary Timing | Cooldown | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -15,7 +15,7 @@ Weapons are defined as concrete subclasses of [Weapon.cs](../simulation/GdTestin
 | — | `BearClawsWeapon` *(bear default)* | [bear_claws.tres](../assets/weapons/bear_claws.tres) | `1.100 s` swipe (`0.400 s` hit) | `0.60 s` | Deals `1` damage + `12 px` knockback |
 | — | `WolfBiteWeapon` *(wolf default)* | [wolf_bite.tres](../assets/weapons/wolf_bite.tres) | `0.800 s` bite (`0.360 s` hit) | `0.50 s` | `0.24 s` crouch, `16 px` forward pounce, `1` damage + `6 px` knockback |
 | — | `SpiderVenomWeapon` *(spider default)* | [spider_venom.tres](../assets/weapons/spider_venom.tres) | `1.200 s` spit (`0.350 s` fire) | `0.80 s` | Fires aimed `ProjectileSpec(135 px/s, 2 s, 1 dmg)` |
-| — | `ZombieBiteWeapon` *(zombie default)* | [zombie_bite.tres](../assets/weapons/zombie_bite.tres) | `2.300 s` bite (`0.300 s` hit) | `1.50 s` | `0.30 s` windup + `2.0 s` root hold while biting, then `1.50 s` recovery window |
+| — | `ZombieBiteWeapon` *(zombie default)* | [zombie_bite.tres](../assets/weapons/zombie_bite.tres) | `2.300 s` bite (`0.300 s` hit) | `1.50 s` | `0.30 s` windup + `2.0 s` root hold (`ForwardOffset = 2 px`, `Radius = 6 px`), then `1.50 s` recovery window |
 | — | `SkeletonAxeWeapon` *(skeleton default)* | [skeleton_axe.tres](../assets/weapons/skeleton_axe.tres) | `0.700 s` chop (`0.250 s` hit) | `0.45 s` | Deals `1` damage + `6 px` knockback |
 | — | `WerewolfClawsWeapon` *(werewolf default)* | [werewolf_claws.tres](../assets/weapons/werewolf_claws.tres) | Randomized (`0.65 s` / `0.85 s` / `0.75 s`) | `0.40 s` | Randomly selects lateral slash (`1 dmg`), heavy rend (`2 dmg`), or forward pounce (`20 px`, `1 dmg`) |
 
@@ -33,6 +33,6 @@ Weapons are defined as concrete subclasses of [Weapon.cs](../simulation/GdTestin
 - **Brown Bear ([brown_bear_arena.tscn](../scenes/arenas/brown_bear_arena.tscn)):** `MaxHealth = 3`, `MoveSpeed = 30.0f`, `BearClawsWeapon` (`10 px` surface engagement, `1` damage + `12 px` knockback at `0.40 s`, `0.60 s` cooldown).
 - **Wolf ([wolf_arena.tscn](../scenes/arenas/wolf_arena.tscn)):** `MaxHealth = 2`, `MoveSpeed = 52.0f`, `WolfBiteWeapon` (`18 px` surface engagement, `0.24 s` crouch, `16 px` forward pounce, `1` damage + `6 px` knockback at `0.36 s`, `0.50 s` cooldown).
 - **Spider ([spider_arena.tscn](../scenes/arenas/spider_arena.tscn)):** Top-down `MaxHealth = 2`, `MoveSpeed = 42.0f`, `SpiderVenomWeapon` (`90 px` surface engagement, `0.35 s` charge, aimed [venom_glob.tscn](../scenes/projectiles/venom_glob.tscn) at `135 px/s`, `1` damage, `0.80 s` cooldown).
-- **Zombie ([zombie_arena.tscn](../scenes/arenas/zombie_arena.tscn)):** `MaxHealth = 3`, `MoveSpeed = 24.0f`, `ZombieBiteWeapon` (`8 px` surface engagement, arms-forward shamble, `0.30 s` bite windup, `1` damage + `2.0 s` root hold across the `2.30 s` attack followed by a `1.50 s` cooldown; defeated zombie releases hold immediately).
+- **Zombie ([zombie_arena.tscn](../scenes/arenas/zombie_arena.tscn)):** `MaxHealth = 3`, `MoveSpeed = 24.0f`, `ZombieBiteWeapon` (`3 px` surface engagement, `2 px` offset / `6 px` bite radius, arms-forward shamble, `0.30 s` bite windup, `1` damage + `2.0 s` root hold across the `2.30 s` attack followed by a `1.50 s` cooldown; defeated zombie releases hold immediately).
 - **Skeleton ([skeleton_arena.tscn](../scenes/arenas/skeleton_arena.tscn)):** `MaxHealth = 2`, `MoveSpeed = 48.0f`, `SkeletonAxeWeapon` (`12 px` surface engagement, hand-axe chop for `1` damage + `6 px` knockback, `0.45 s` cooldown).
 - **Werewolf ([werewolf_arena.tscn](../scenes/arenas/werewolf_arena.tscn)):** `MaxHealth = 4`, `MoveSpeed = 68.0f`, ~25% larger than the player, `WerewolfClawsWeapon` (`18 px` surface engagement, `0.40 s` cooldown, randomizes per attack between lateral slash, heavy `2`-damage rend, and `20 px` forward pounce).

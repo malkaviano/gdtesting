@@ -13,8 +13,8 @@ public sealed class ZombieBiteWeapon : Weapon
         AttackMotion.None,
         new MeleeStrikeEffect(
             TriggerTimeSeconds: 0.30,
-            ForwardOffset: 4.0f,
-            Radius: 12.0f,
+            ForwardOffset: 2.0f,
+            Radius: 6.0f,
             Damage: 1,
             Knockback: 0.0f,
             Origin: MeleeOrigin.FrontSurface,

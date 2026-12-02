@@ -1,9 +1,24 @@
-[gd_resource type="Resource" script_class="WeaponProfile" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="WeaponProfile" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scenes/weapons/WeaponProfile.cs" id="1_script"]
-[ext_resource type="SpriteFrames" path="res://assets/sprites/brown_bear_frames.tres" id="2_frames"]
+[ext_resource type="Script" path="res://scenes/weapons/AttackMoveProfile.cs" id="2_move"]
+[ext_resource type="SpriteFrames" path="res://assets/sprites/brown_bear_frames.tres" id="3_frames"]
+
+[sub_resource type="Resource" id="Move_Swipe"]
+script = ExtResource("2_move")
+AnimationPrefix = "attack"
+DurationSeconds = 1.1
+EffectKind = 1
+TriggerTimeSeconds = 0.4
+Damage = 1
+Knockback = 12.0
+MeleeOrigin = 1
+ForwardOffset = 4.0
+Radius = 14.0
 
 [resource]
 script = ExtResource("1_script")
 Kind = 4
-Frames = ExtResource("2_frames")
+CooldownSeconds = 0.6
+PrimaryMoves = [SubResource("Move_Swipe")]
+Frames = ExtResource("3_frames")

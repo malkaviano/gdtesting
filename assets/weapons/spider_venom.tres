@@ -1,14 +1,28 @@
-[gd_resource type="Resource" script_class="WeaponProfile" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="WeaponProfile" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scenes/weapons/WeaponProfile.cs" id="1_script"]
-[ext_resource type="SpriteFrames" path="res://assets/sprites/spider_frames.tres" id="2_frames"]
-[ext_resource type="PackedScene" path="res://scenes/projectiles/venom_glob.tscn" id="3_venom"]
+[ext_resource type="Script" path="res://scenes/weapons/AttackMoveProfile.cs" id="2_move"]
+[ext_resource type="SpriteFrames" path="res://assets/sprites/spider_frames.tres" id="3_frames"]
+[ext_resource type="PackedScene" path="res://scenes/projectiles/venom_glob.tscn" id="4_venom"]
+
+[sub_resource type="Resource" id="Move_Spit"]
+script = ExtResource("2_move")
+AnimationPrefix = "attack"
+DurationSeconds = 1.2
+EffectKind = 2
+TriggerTimeSeconds = 0.35
+Damage = 1
+Knockback = 0.0
+ProjectileSpeed = 135.0
+ProjectileLifetimeSeconds = 2.0
 
 [resource]
 script = ExtResource("1_script")
 Kind = 6
-Frames = ExtResource("2_frames")
-ProjectileScene = ExtResource("3_venom")
+CooldownSeconds = 0.8
+PrimaryMoves = [SubResource("Move_Spit")]
+Frames = ExtResource("3_frames")
+ProjectileScene = ExtResource("4_venom")
 MuzzleDown = Vector2(0, 1)
 MuzzleLeft = Vector2(-11, -10)
 MuzzleRight = Vector2(11, -10)

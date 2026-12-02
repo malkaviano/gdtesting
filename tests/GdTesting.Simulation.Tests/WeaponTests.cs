@@ -116,10 +116,52 @@ public sealed class WeaponTests
         Assert.Equal(1.50, weapon.CooldownSeconds);
         var bite = Assert.IsType<MeleeStrikeEffect>(weapon.PrimaryAttack.Effect);
         Assert.Equal(0.30, bite.TriggerTimeSeconds);
+        Assert.Equal(2.0f, bite.ForwardOffset);
+        Assert.Equal(6.0f, bite.Radius);
         Assert.Equal(2.0, bite.HoldDurationSeconds);
         Assert.Equal(1, bite.Damage);
         Assert.Equal(0.0f, bite.Knockback);
         Assert.Equal(MeleeOrigin.FrontSurface, bite.Origin);
+    }
+
+    [Fact]
+    public void ConfiguredWeaponSupportsCustomCooldownMovesAndRandomization()
+    {
+        var primaryA = new AttackMove(
+            "attack",
+            0.50,
+            AttackMotion.None,
+            new MeleeStrikeEffect(0.20, 3.0f, 8.0f, Damage: 2, HoldDurationSeconds: 1.5));
+        var primaryB = new AttackMove(
+            "rend",
+            0.70,
+            new AttackMotion(0.10, 0.15, 12.0f),
+            new MeleeStrikeEffect(0.25, 4.0f, 10.0f, Damage: 3, Knockback: 9.0f));
+        var secondary = new AttackMove(
+            "spit",
+            0.90,
+            AttackMotion.None,
+            new ProjectileShotEffect(0.30, new ProjectileSpec(150.0f, 2.5, Damage: 1)));
+
+        var configured = new ConfiguredWeapon(
+            WeaponKind.ZombieBite,
+            cooldownSeconds: 1.25,
+            primaryMoves: [primaryA, primaryB],
+            secondaryMoves: [secondary]);
+
+        Assert.True(configured.CanAttack);
+        Assert.Equal(WeaponKind.ZombieBite, configured.Kind);
+        Assert.Equal(1.25, configured.CooldownSeconds);
+        Assert.Equal(primaryA, configured.ResolveAttack(AttackInput.Primary, _ => 0));
+        Assert.Equal(primaryB, configured.ResolveAttack(AttackInput.Primary, _ => 1));
+        Assert.Equal(secondary, configured.ResolveAttack(AttackInput.Secondary, _ => 0));
+
+        var unarmed = new ConfiguredWeapon(WeaponKind.Unarmed, cooldownSeconds: 0.0);
+        Assert.False(unarmed.CanAttack);
+        Assert.Null(unarmed.ResolveAttack(AttackInput.Primary));
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new ConfiguredWeapon(WeaponKind.Unarmed, cooldownSeconds: -0.1));
     }
 
     [Fact]

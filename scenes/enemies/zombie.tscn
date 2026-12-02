@@ -33,4 +33,4 @@ shape = SubResource("ZombieBody")
 
 [node name="Controller" type="Node" parent="." unique_id=752722282]
 script = ExtResource("2_controller")
-EngagementRange = 8.0
+EngagementRange = 3.0

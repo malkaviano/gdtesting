@@ -13,7 +13,7 @@ namespace GdTesting.Scenes.Enemies;
 /// </summary>
 public partial class ChaseAndStrikeController : PawnController
 {
-    [Export]
+    [Export(PropertyHint.Range, "0,300,0.5,or_greater,suffix:px")]
     public float EngagementRange { get; set; } = ChaseAndStrikeBrain.DefaultEngagementRange;
 
     public Pawn? TargetOverride { get; set; }

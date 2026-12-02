@@ -1,14 +1,34 @@
-[gd_resource type="Resource" script_class="WeaponProfile" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="WeaponProfile" format=3 uid="uid://ch5bmxy2tp341"]
 
-[ext_resource type="Script" path="res://scenes/weapons/WeaponProfile.cs" id="1_script"]
-[ext_resource type="SpriteFrames" path="res://assets/sprites/character_xbow_frames.tres" id="2_frames"]
-[ext_resource type="PackedScene" path="res://scenes/projectiles/crossbow_bolt.tscn" id="3_bolt"]
+[ext_resource type="Script" uid="uid://cs7m4liskqssk" path="res://scenes/weapons/WeaponProfile.cs" id="1_script"]
+[ext_resource type="Script" uid="uid://byxbtf517asw7" path="res://scenes/weapons/AttackMoveProfile.cs" id="2_move"]
+[ext_resource type="SpriteFrames" uid="uid://ofgeyvu56sjy" path="res://assets/sprites/character_xbow_frames.tres" id="3_frames"]
+[ext_resource type="PackedScene" path="res://scenes/projectiles/crossbow_bolt.tscn" id="4_bolt"]
+
+[sub_resource type="Resource" id="Move_Shot"]
+script = ExtResource("2_move")
+DurationSeconds = 0.38333333333333336
+EffectKind = 2
+TriggerTimeSeconds = 0.09166666666666666
+
+[sub_resource type="Resource" id="Move_Backstep"]
+script = ExtResource("2_move")
+AnimationPrefix = "backstep_shot"
+DurationSeconds = 0.475
+MotionWindupSeconds = 0.075
+MotionDriveSeconds = 0.1
+MotionDistance = -24.0
+EffectKind = 2
+TriggerTimeSeconds = 0.25
 
 [resource]
 script = ExtResource("1_script")
 Kind = 2
-Frames = ExtResource("2_frames")
-ProjectileScene = ExtResource("3_bolt")
+CooldownSeconds = 0.35
+PrimaryMoves = [SubResource("Move_Shot")]
+SecondaryMoves = [SubResource("Move_Backstep")]
+Frames = ExtResource("3_frames")
+ProjectileScene = ExtResource("4_bolt")
 MuzzleDown = Vector2(-4, -4)
 MuzzleLeft = Vector2(-15, -12)
 MuzzleRight = Vector2(14, -12)

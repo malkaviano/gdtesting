@@ -7,6 +7,7 @@ using GdTesting.Scenes.Pawns;
 using GdTesting.Scenes.Player;
 using GdTesting.Scenes.Projectiles;
 using GdTesting.Simulation;
+using GdTesting.Simulation.Combat;
 using GdTesting.Simulation.Weapons;
 using static GdUnit4.Assertions;
 
@@ -35,7 +36,10 @@ public sealed class ZombieSceneSpec
         AssertInt(zombie.MaxHealth).IsEqual(3);
         AssertInt(zombie.Health).IsEqual(3);
         AssertFloat(zombie.MoveSpeed).IsEqual(24.0f);
-        AssertFloat(controller.EngagementRange).IsEqual(8.0f);
+        AssertFloat(controller.EngagementRange).IsEqual(3.0f);
+        var bite = (MeleeStrikeEffect)zombie.EquippedWeapon.PrimaryAttack!.Effect!;
+        AssertFloat(bite.ForwardOffset).IsEqual(2.0f);
+        AssertFloat(bite.Radius).IsEqual(6.0f);
         AssertThat(anim.Offset).IsEqual(new Vector2(0, -13));
         AssertString(anim.Animation.ToString()).IsEqual("idle_left");
     }
@@ -54,7 +58,7 @@ public sealed class ZombieSceneSpec
         var zombie = world.GetNode<Pawn>("Zombie");
         zombie.Position = player.Position + new Vector2(spawnOffsetX, spawnOffsetY);
 
-        await runner.AwaitMillis(1100);
+        await runner.AwaitMillis(1400);
 
         AssertInt(player.Health).IsEqual(player.MaxHealth - 1);
         AssertBool(player.IsHeld).IsTrue();
@@ -71,7 +75,7 @@ public sealed class ZombieSceneSpec
         var zombie = world.GetNode<Pawn>("Zombie");
         var controller = (PlayerController)player.Controller!;
         controller.SelectSlot(1);
-        zombie.Position = player.Position + Vector2.Right * 20;
+        zombie.Position = player.Position + Vector2.Right * 17;
 
         await runner.AwaitMillis(360);
         AssertInt(player.Health).IsEqual(player.MaxHealth - 1);
@@ -103,7 +107,7 @@ public sealed class ZombieSceneSpec
         var world = runner.Scene();
         var player = world.GetNode<Pawn>("Player");
         var zombie = world.GetNode<Pawn>("Zombie");
-        zombie.Position = player.Position + Vector2.Right * 20;
+        zombie.Position = player.Position + Vector2.Right * 17;
 
         await runner.AwaitMillis(420);
         AssertBool(player.IsHeld).IsTrue();
