@@ -1,17 +1,17 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene format=3 uid="uid://bnge2xecih4a7"]
 
-[ext_resource type="Script" path="res://scenes/player/Player.cs" id="1_script"]
+[ext_resource type="Script" uid="uid://b8dodnsoi846a" path="res://scenes/player/Player.cs" id="1_script"]
 [ext_resource type="SpriteFrames" path="res://assets/sprites/character_sprite_frames.tres" id="2_frames"]
 [ext_resource type="SpriteFrames" path="res://assets/sprites/character_1h_longsword_frames.tres" id="3_sword_frames"]
 [ext_resource type="SpriteFrames" path="res://assets/sprites/character_xbow_frames.tres" id="4_xbow_frames"]
 [ext_resource type="SpriteFrames" path="res://assets/sprites/character_2h_greatsword_frames.tres" id="5_sword_2h_frames"]
-
 [ext_resource type="PackedScene" path="res://scenes/projectiles/crossbow_bolt.tscn" id="6_bolt"]
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_feet"]
-radius = 6.0
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_wdfsr"]
+radius = 8.0
+height = 26.0
 
-[node name="Player" type="CharacterBody2D"]
+[node name="Player" type="CharacterBody2D" unique_id=1075012638]
 y_sort_enabled = true
 texture_filter = 1
 motion_mode = 1
@@ -22,12 +22,12 @@ XbowFrames = ExtResource("4_xbow_frames")
 Sword2HFrames = ExtResource("5_sword_2h_frames")
 BoltScene = ExtResource("6_bolt")
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=499818717]
 sprite_frames = ExtResource("5_sword_2h_frames")
 animation = &"idle_down"
 autoplay = "idle_down"
 offset = Vector2(0, -14)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-position = Vector2(0, -3)
-shape = SubResource("CircleShape2D_feet")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1443072342]
+position = Vector2(0, -12)
+shape = SubResource("CapsuleShape2D_wdfsr")

@@ -1,6 +1,6 @@
-[gd_resource type="SpriteFrames" load_steps=6 format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://cg637cro63kg0"]
 
-[ext_resource type="Texture2D" path="res://assets/sprites/bolt_xbow_16x16.png" id="1_bolt"]
+[ext_resource type="Texture2D" uid="uid://bsxy1mgfnmdsh" path="res://assets/sprites/bolt_xbow_16x16.png" id="1_bolt"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_down"]
 atlas = ExtResource("1_bolt")
@@ -20,23 +20,35 @@ region = Rect2(48, 0, 16, 16)
 
 [resource]
 animations = [{
-"frames": [{"duration": 1.0, "texture": SubResource("AtlasTexture_down")}],
-"loop": true,
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_down")
+}],
+"loop": 1,
 "name": &"bolt_down",
 "speed": 5.0
 }, {
-"frames": [{"duration": 1.0, "texture": SubResource("AtlasTexture_left")}],
-"loop": true,
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_left")
+}],
+"loop": 1,
 "name": &"bolt_left",
 "speed": 5.0
 }, {
-"frames": [{"duration": 1.0, "texture": SubResource("AtlasTexture_right")}],
-"loop": true,
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_right")
+}],
+"loop": 1,
 "name": &"bolt_right",
 "speed": 5.0
 }, {
-"frames": [{"duration": 1.0, "texture": SubResource("AtlasTexture_up")}],
-"loop": true,
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_up")
+}],
+"loop": 1,
 "name": &"bolt_up",
 "speed": 5.0
 }]
