@@ -9,7 +9,7 @@
 [sub_resource type="Resource" id="Effect_Slash"]
 script = ExtResource("4_melee")
 ForwardOffset = 6.0
-Radius = 18.0
+Radius = 15.0
 TriggerTimeSeconds = 0.22
 Knockback = 10.0
 
@@ -27,8 +27,8 @@ Effect = SubResource("Effect_Slash")
 
 [sub_resource type="Resource" id="Effect_Rend"]
 script = ExtResource("4_melee")
-ForwardOffset = 8.0
-Radius = 17.0
+ForwardOffset = 6.0
+Radius = 15.0
 TriggerTimeSeconds = 0.34
 Damage = 2
 Knockback = 14.0
@@ -70,5 +70,6 @@ Effect = SubResource("Effect_Pounce")
 script = ExtResource("1_weapon")
 Kind = 9
 CooldownSeconds = 0.4
+EngagementRange = 18.0
 Frames = ExtResource("5_frames")
 PrimaryMoves = [SubResource("Move_Slash"), SubResource("Move_Rend"), SubResource("Move_Pounce")]

@@ -387,28 +387,29 @@ public sealed class PawnStateTests
         var player = new PawnState(new LongswordWeapon(), FacingDirection.Left, moveSpeed: 90.0f, maxHealth: 5);
 
         const double dt = 0.05;
-        for (int tick = 0; tick < 46; tick++)
+        for (int tick = 0; tick < 40; tick++)
         {
             PawnStep zStep = zombie.Step(new PawnIntent(Vector2.Zero, AttackInput.Primary, FacingDirection.Right), dt);
-            if (zStep.TriggeredEffect is MeleeStrikeEffect melee)
+            if (tick == 0)
             {
+                var melee = Assert.IsType<MeleeStrikeEffect>(zStep.TriggeredEffect);
                 player.TakeDamage(melee.Damage);
                 player.ApplyHold(melee.HoldDurationSeconds);
             }
 
             PawnStep pStep = player.Step(new PawnIntent(Vector2.UnitX), dt);
-            if (tick >= 5 && tick <= 43)
+            if (tick <= 38)
             {
                 Assert.True(player.IsHeld);
                 Assert.Equal(Vector2.Zero, pStep.Velocity);
             }
-            else if (tick == 44)
+            else
             {
                 Assert.Equal(Vector2.Zero, pStep.Velocity);
             }
         }
 
-        // Bite completes at 2.30 s (0.30 windup + 2.00 hold): hold clears and 1.50 s cooldown starts.
+        // Immediate 2.00 s grab completes cleanly: hold clears and 1.50 s cooldown starts.
         Assert.False(player.IsHeld);
         Assert.False(zombie.IsAttacking);
         Assert.True(zombie.IsOnCooldown);
@@ -429,5 +430,20 @@ public sealed class PawnStateTests
         zombie.Step(default, 0.50);
         Assert.False(zombie.IsOnCooldown);
         Assert.True(zombie.TryStartAttack());
+    }
+
+    [Fact]
+    public void AbortActiveAttackCancelsAttackAndAppliesCooldown()
+    {
+        var zombie = new PawnState(new ZombieBiteWeapon(), FacingDirection.Right);
+        Assert.True(zombie.TryStartAttack());
+        Assert.True(zombie.IsAttacking);
+
+        zombie.AbortActiveAttack(applyCooldown: true);
+
+        Assert.False(zombie.IsAttacking);
+        Assert.True(zombie.IsOnCooldown);
+        Assert.Equal(1.50, zombie.AttackCooldownRemainingSeconds, precision: 3);
+        Assert.False(zombie.TryStartAttack());
     }
 }

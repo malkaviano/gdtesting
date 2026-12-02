@@ -6,6 +6,7 @@ namespace GdTesting.Scenes.Weapons;
 /// <summary>
 /// Base editor resource for single-shot combat effects emitted at <see cref="TriggerTimeSeconds"/>.
 /// </summary>
+[Tool]
 [GlobalClass]
 public abstract partial class AttackEffectProfile : Resource
 {

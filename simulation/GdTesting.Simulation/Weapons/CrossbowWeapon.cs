@@ -28,4 +28,5 @@ public sealed class CrossbowWeapon : Weapon
     public override AttackMove? PrimaryAttack => ShotMove;
     public override AttackMove? SecondaryAttack => BackstepShotMove;
     public override double CooldownSeconds => 0.35;
+    public override float EngagementRange => 110.0f;
 }

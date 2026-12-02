@@ -46,6 +46,7 @@ Effect = SubResource("Effect_Backstep")
 script = ExtResource("1_weapon")
 Kind = 2
 CooldownSeconds = 0.35
+EngagementRange = 110.0
 Frames = ExtResource("6_frames")
 PrimaryMoves = [SubResource("Move_Shot")]
 SecondaryMoves = [SubResource("Move_Backstep")]

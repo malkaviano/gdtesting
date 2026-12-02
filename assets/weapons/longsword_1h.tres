@@ -40,6 +40,7 @@ Effect = SubResource("Effect_Thrust")
 script = ExtResource("1_weapon")
 Kind = 1
 CooldownSeconds = 0.15
+EngagementRange = 14.0
 Frames = ExtResource("5_frames")
 PrimaryMoves = [SubResource("Move_Slash")]
 SecondaryMoves = [SubResource("Move_Thrust")]

@@ -29,4 +29,3 @@ shape = SubResource("SpiderBody")
 
 [node name="Controller" type="Node" parent="." unique_id=1254662441]
 script = ExtResource("2_controller")
-EngagementRange = 90.0

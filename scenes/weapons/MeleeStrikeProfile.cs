@@ -6,6 +6,7 @@ namespace GdTesting.Scenes.Weapons;
 /// <summary>
 /// Editor resource configuring a melee overlap strike without projectile properties.
 /// </summary>
+[Tool]
 [GlobalClass]
 public partial class MeleeStrikeProfile : AttackEffectProfile
 {

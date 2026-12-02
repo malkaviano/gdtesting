@@ -8,18 +8,19 @@
 [sub_resource type="Resource" id="Effect_Bite"]
 script = ExtResource("3_melee")
 ForwardOffset = 2.0
-Radius = 6.0
+Radius = 4.0
 HoldDurationSeconds = 2.0
-TriggerTimeSeconds = 0.3
+TriggerTimeSeconds = 0.0
 
 [sub_resource type="Resource" id="Move_Bite"]
 script = ExtResource("2_move")
-DurationSeconds = 2.3
+DurationSeconds = 2.0
 Effect = SubResource("Effect_Bite")
 
 [resource]
 script = ExtResource("1_weapon")
 Kind = 7
 CooldownSeconds = 1.5
+EngagementRange = 3.0
 Frames = ExtResource("4_frames")
 PrimaryMoves = [SubResource("Move_Bite")]

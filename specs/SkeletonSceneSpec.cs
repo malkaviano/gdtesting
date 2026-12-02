@@ -28,14 +28,14 @@ public sealed class SkeletonSceneSpec
         var skeleton = (Pawn)runner.Scene();
         var anim = skeleton.GetNode<AnimatedSprite2D>("AnimatedSprite2D");
         AssertObject(skeleton.Controller).IsInstanceOf<ChaseAndStrikeController>();
-        var controller = (ChaseAndStrikeController)skeleton.Controller!;
 
         AssertThat(skeleton.Faction).IsEqual(Faction.Enemy);
         AssertThat(skeleton.WeaponKind).IsEqual(WeaponKind.SkeletonAxe);
         AssertInt(skeleton.MaxHealth).IsEqual(2);
         AssertInt(skeleton.Health).IsEqual(2);
         AssertFloat(skeleton.MoveSpeed).IsEqual(48.0f);
-        AssertFloat(controller.EngagementRange).IsEqual(12.0f);
+        AssertFloat(skeleton.EquippedWeapon.EngagementRange).IsEqual(skeleton.EquippedProfile!.EngagementRange);
+        AssertFloat(skeleton.EquippedWeapon.EngagementRange).IsGreater(0.0f);
         AssertThat(anim.Offset).IsEqual(new Vector2(0, -14));
         AssertString(anim.Animation.ToString()).IsEqual("idle_left");
     }

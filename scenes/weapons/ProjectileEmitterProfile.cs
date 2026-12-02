@@ -6,6 +6,7 @@ namespace GdTesting.Scenes.Weapons;
 /// <summary>
 /// Optional ranged-weapon emitter binding a projectile scene and directional muzzle offsets.
 /// </summary>
+[Tool]
 [GlobalClass]
 public partial class ProjectileEmitterProfile : Resource
 {

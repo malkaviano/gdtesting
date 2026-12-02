@@ -9,22 +9,14 @@ using GdTesting.Simulation.Pawns;
 namespace GdTesting.Scenes.Enemies;
 
 /// <summary>
-/// AI controller that locates the nearest hostile <see cref="Pawn"/> and drives <see cref="ChaseAndStrikeBrain"/>.
+/// AI controller that locates the nearest hostile <see cref="Pawn"/> and drives <see cref="ChaseAndStrikeBrain"/>
+/// using the currently equipped weapon's <see cref="Simulation.Weapons.Weapon.EngagementRange"/>.
 /// </summary>
 public partial class ChaseAndStrikeController : PawnController
 {
-    [Export(PropertyHint.Range, "0,300,0.5,or_greater,suffix:px")]
-    public float EngagementRange { get; set; } = ChaseAndStrikeBrain.DefaultEngagementRange;
-
     public Pawn? TargetOverride { get; set; }
 
-    private ChaseAndStrikeBrain _brain = new();
-
-    public override void Attach(Pawn pawn)
-    {
-        base.Attach(pawn);
-        _brain = new ChaseAndStrikeBrain(EngagementRange);
-    }
+    private readonly ChaseAndStrikeBrain _brain = new();
 
     public override PawnIntent ReadIntent(Pawn pawn, double delta)
     {
@@ -41,7 +33,7 @@ public partial class ChaseAndStrikeController : PawnController
             pawn.BodyCenter,
             target,
             target.BodyCenter);
-        return _brain.Decide(new System.Numerics.Vector2(offset.X, offset.Y), surfaceGap);
+        return _brain.Decide(new System.Numerics.Vector2(offset.X, offset.Y), surfaceGap, pawn.EquippedWeapon.EngagementRange);
     }
 
     private Pawn? ResolveTarget(Pawn self)

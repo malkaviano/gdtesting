@@ -6,6 +6,7 @@ namespace GdTesting.Scenes.Weapons;
 /// <summary>
 /// Editor resource configuring a ranged projectile launch without melee hitbox properties.
 /// </summary>
+[Tool]
 [GlobalClass]
 public partial class ProjectileShotProfile : AttackEffectProfile
 {

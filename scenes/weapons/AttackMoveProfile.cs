@@ -6,6 +6,7 @@ namespace GdTesting.Scenes.Weapons;
 /// <summary>
 /// Lean editor-authorable attack move composed from optional root motion and a typed effect resource.
 /// </summary>
+[Tool]
 [GlobalClass]
 public partial class AttackMoveProfile : Resource
 {

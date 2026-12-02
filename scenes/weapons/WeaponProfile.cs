@@ -9,6 +9,7 @@ namespace GdTesting.Scenes.Weapons;
 /// <summary>
 /// Godot resource pairing editor-authored movesets and visuals with optional projectile emission.
 /// </summary>
+[Tool]
 [GlobalClass]
 public partial class WeaponProfile : Resource
 {
@@ -17,6 +18,9 @@ public partial class WeaponProfile : Resource
 
     [Export(PropertyHint.Range, "0,10,0.01,or_greater,suffix:s")]
     public double CooldownSeconds { get; set; }
+
+    [Export(PropertyHint.Range, "0,300,0.5,or_greater,suffix:px")]
+    public float EngagementRange { get; set; }
 
     [Export]
     public SpriteFrames? Frames { get; set; }
@@ -51,7 +55,7 @@ public partial class WeaponProfile : Resource
             .Select(move => move.ToAttackMove())
             .ToArray();
 
-        return new ConfiguredWeapon(Kind, CooldownSeconds, primary, secondary);
+        return new ConfiguredWeapon(Kind, CooldownSeconds, primary, secondary, EngagementRange);
     }
 
     /// <summary>

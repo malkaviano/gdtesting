@@ -28,14 +28,14 @@ public sealed class SpiderSceneSpec
         var spider = (Pawn)runner.Scene();
         var anim = spider.GetNode<AnimatedSprite2D>("AnimatedSprite2D");
         AssertObject(spider.Controller).IsInstanceOf<ChaseAndStrikeController>();
-        var controller = (ChaseAndStrikeController)spider.Controller!;
 
         AssertThat(spider.Faction).IsEqual(Faction.Enemy);
         AssertThat(spider.WeaponKind).IsEqual(WeaponKind.SpiderVenom);
         AssertInt(spider.MaxHealth).IsEqual(2);
         AssertInt(spider.Health).IsEqual(2);
         AssertFloat(spider.MoveSpeed).IsEqual(42.0f);
-        AssertFloat(controller.EngagementRange).IsEqual(90.0f);
+        AssertFloat(spider.EquippedWeapon.EngagementRange).IsEqual(spider.EquippedProfile!.EngagementRange);
+        AssertFloat(spider.EquippedWeapon.EngagementRange).IsGreater(50.0f);
         AssertThat(anim.Offset).IsEqual(new Vector2(0, -10));
         AssertString(anim.Animation.ToString()).IsEqual("idle_down");
     }

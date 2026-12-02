@@ -6,6 +6,7 @@ namespace GdTesting.Scenes.Weapons;
 /// <summary>
 /// Optional root-motion displacement curve authored on an <see cref="AttackMoveProfile"/>.
 /// </summary>
+[Tool]
 [GlobalClass]
 public partial class AttackMotionProfile : Resource
 {

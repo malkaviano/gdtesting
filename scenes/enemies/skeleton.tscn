@@ -32,4 +32,3 @@ shape = SubResource("SkeletonBody")
 
 [node name="Controller" type="Node" parent="." unique_id=86187346]
 script = ExtResource("2_controller")
-EngagementRange = 12.0

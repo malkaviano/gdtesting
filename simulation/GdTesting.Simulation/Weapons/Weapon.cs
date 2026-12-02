@@ -16,6 +16,11 @@ public abstract class Weapon
     /// </summary>
     public abstract double CooldownSeconds { get; }
 
+    /// <summary>
+    /// Preferred surface-to-surface distance in pixels at which AI stops chasing and engages with this weapon.
+    /// </summary>
+    public abstract float EngagementRange { get; }
+
     public bool CanAttack => PrimaryAttack is not null || SecondaryAttack is not null;
 
     /// <summary>

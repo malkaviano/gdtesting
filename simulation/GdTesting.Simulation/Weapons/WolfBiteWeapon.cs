@@ -22,4 +22,5 @@ public sealed class WolfBiteWeapon : Weapon
     public override WeaponKind Kind => WeaponKind.WolfBite;
     public override AttackMove? PrimaryAttack => BiteMove;
     public override double CooldownSeconds => 0.50;
+    public override float EngagementRange => 18.0f;
 }

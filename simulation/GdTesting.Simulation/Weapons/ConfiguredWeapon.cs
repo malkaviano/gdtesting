@@ -17,12 +17,15 @@ public sealed class ConfiguredWeapon : Weapon
         WeaponKind kind,
         double cooldownSeconds,
         IReadOnlyList<AttackMove>? primaryMoves = null,
-        IReadOnlyList<AttackMove>? secondaryMoves = null)
+        IReadOnlyList<AttackMove>? secondaryMoves = null,
+        float engagementRange = 0.0f)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(cooldownSeconds);
+        ArgumentOutOfRangeException.ThrowIfNegative(engagementRange);
 
         Kind = kind;
         CooldownSeconds = cooldownSeconds;
+        EngagementRange = engagementRange;
         _primaryMoves = primaryMoves is null ? [] : primaryMoves.ToArray();
         _secondaryMoves = secondaryMoves is null ? [] : secondaryMoves.ToArray();
     }
@@ -31,6 +34,7 @@ public sealed class ConfiguredWeapon : Weapon
     public override AttackMove? PrimaryAttack => _primaryMoves.Count > 0 ? _primaryMoves[0] : null;
     public override AttackMove? SecondaryAttack => _secondaryMoves.Count > 0 ? _secondaryMoves[0] : null;
     public override double CooldownSeconds { get; }
+    public override float EngagementRange { get; }
 
     public IReadOnlyList<AttackMove> PrimaryMoves => _primaryMoves;
     public IReadOnlyList<AttackMove> SecondaryMoves => _secondaryMoves;

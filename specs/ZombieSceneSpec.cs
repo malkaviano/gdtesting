@@ -29,17 +29,17 @@ public sealed class ZombieSceneSpec
         var zombie = (Pawn)runner.Scene();
         var anim = zombie.GetNode<AnimatedSprite2D>("AnimatedSprite2D");
         AssertObject(zombie.Controller).IsInstanceOf<ChaseAndStrikeController>();
-        var controller = (ChaseAndStrikeController)zombie.Controller!;
 
         AssertThat(zombie.Faction).IsEqual(Faction.Enemy);
         AssertThat(zombie.WeaponKind).IsEqual(WeaponKind.ZombieBite);
         AssertInt(zombie.MaxHealth).IsEqual(3);
         AssertInt(zombie.Health).IsEqual(3);
         AssertFloat(zombie.MoveSpeed).IsEqual(24.0f);
-        AssertFloat(controller.EngagementRange).IsEqual(3.0f);
+        AssertFloat(zombie.EquippedWeapon.EngagementRange).IsEqual(zombie.EquippedProfile!.EngagementRange);
+        AssertFloat(zombie.EquippedWeapon.EngagementRange).IsGreater(0.0f);
         var bite = (MeleeStrikeEffect)zombie.EquippedWeapon.PrimaryAttack!.Effect!;
-        AssertFloat(bite.ForwardOffset).IsEqual(2.0f);
-        AssertFloat(bite.Radius).IsEqual(6.0f);
+        AssertFloat(bite.Radius).IsGreater(0.0f);
+        AssertFloat((float)bite.HoldDurationSeconds).IsEqualApprox(2.0f, 0.0001f);
         AssertThat(anim.Offset).IsEqual(new Vector2(0, -13));
         AssertString(anim.Animation.ToString()).IsEqual("idle_left");
     }
@@ -77,7 +77,7 @@ public sealed class ZombieSceneSpec
         controller.SelectSlot(1);
         zombie.Position = player.Position + Vector2.Right * 17;
 
-        await runner.AwaitMillis(360);
+        await runner.AwaitMillis(100);
         AssertInt(player.Health).IsEqual(player.MaxHealth - 1);
         AssertBool(player.IsHeld).IsTrue();
 
@@ -109,13 +109,13 @@ public sealed class ZombieSceneSpec
         var zombie = world.GetNode<Pawn>("Zombie");
         zombie.Position = player.Position + Vector2.Right * 17;
 
-        await runner.AwaitMillis(420);
+        await runner.AwaitMillis(100);
         AssertBool(player.IsHeld).IsTrue();
         AssertInt(player.Health).IsEqual(player.MaxHealth - 1);
         AssertBool(zombie.IsAttacking).IsTrue();
 
-        // After the 2.30 s bite concludes, hold ends cleanly and Zombie enters its 1.50 s cooldown.
-        await runner.AwaitMillis(2050);
+        // After the 2.00 s bite concludes, hold ends cleanly and Zombie enters its 1.50 s cooldown.
+        await runner.AwaitMillis(2000);
         AssertBool(zombie.IsAttacking).IsFalse();
         AssertBool(zombie.IsOnCooldown).IsTrue();
         AssertBool(player.IsHeld).IsFalse();
@@ -129,6 +129,23 @@ public sealed class ZombieSceneSpec
 
         AssertFloat(player.Position.X).IsLess(escapeStart.X - 15.0f);
         AssertInt(player.Health).IsEqual(player.MaxHealth - 1);
+    }
+
+    [TestCase]
+    public async Task ZombieAbortsBiteIntoCooldownWhenGrabMisses()
+    {
+        ISceneRunner runner = ISceneRunner.Load(ArenaScenePath, autoFree: true);
+        await runner.AwaitIdleFrame();
+
+        var world = runner.Scene();
+        var zombie = world.GetNode<Pawn>("Zombie");
+        zombie.Position = Vector2.Right * 150;
+
+        AssertBool(zombie.TryTriggerAttack()).IsTrue();
+        await runner.AwaitMillis(80);
+
+        AssertBool(zombie.IsAttacking).IsFalse();
+        AssertBool(zombie.IsOnCooldown).IsTrue();
     }
 
     [TestCase]

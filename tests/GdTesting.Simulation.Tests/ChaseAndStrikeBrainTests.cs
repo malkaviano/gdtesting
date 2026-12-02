@@ -27,6 +27,13 @@ public sealed class ChaseAndStrikeBrainTests
         Assert.Equal(FacingDirection.Left, strike.DesiredFacing);
         Assert.Equal(-Vector2.UnitX, strike.AimDirection);
 
+        // Passing an explicit weapon engagement range dynamically overrides the brain's default threshold.
+        PawnIntent rangedStrike = brain.Decide(new Vector2(60.0f, 0.0f), surfaceDistance: 50.0f, engagementRange: 90.0f);
+        Assert.Equal(AttackInput.Primary, rangedStrike.Attack);
+        PawnIntent tightChase = brain.Decide(new Vector2(60.0f, 0.0f), surfaceDistance: 5.0f, engagementRange: 3.0f);
+        Assert.Null(tightChase.Attack);
+        Assert.True(tightChase.MoveDirection.X > 0.0f);
+
         PawnIntent diagonal = brain.Decide(new Vector2(3.0f, -4.0f), surfaceDistance: 5.0f);
         Assert.Equal(AttackInput.Primary, diagonal.Attack);
         Assert.Equal(FacingDirection.Up, diagonal.DesiredFacing);

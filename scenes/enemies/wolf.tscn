@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://722um2qibq5w" path="res://scenes/pawns/Pawn.cs" id="1_pawn"]
 [ext_resource type="Script" uid="uid://byf5ssamoprkn" path="res://scenes/enemies/ChaseAndStrikeController.cs" id="2_controller"]
-[ext_resource type="Resource" path="res://assets/weapons/wolf_bite.tres" id="3_wolf_bite"]
+[ext_resource type="Resource" uid="uid://dqrhepmqfoqng" path="res://assets/weapons/wolf_bite.tres" id="3_wolf_bite"]
 [ext_resource type="SpriteFrames" uid="uid://bb00hh0sy3yjh" path="res://assets/sprites/wolf_frames.tres" id="4_wolf_frames"]
 
 [node name="Wolf" type="CharacterBody2D" unique_id=1945638556]
@@ -29,4 +29,3 @@ polygon = PackedVector2Array(4.4773903, 2.2255287, 7.633155, 12.951252, -4.45632
 
 [node name="Controller" type="Node" parent="." unique_id=1983781854]
 script = ExtResource("2_controller")
-EngagementRange = 18.0

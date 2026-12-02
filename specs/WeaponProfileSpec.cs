@@ -1,6 +1,8 @@
+using System;
 using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
+using GdTesting.Scenes.Combat;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Scenes.Weapons;
 using GdTesting.Simulation;
@@ -29,7 +31,7 @@ public sealed class WeaponProfileSpec
     ];
 
     [TestCase]
-    public async Task AllAuthoredWeaponProfilesLoadAndMatchSimulationDefaults()
+    public async Task AllAuthoredWeaponProfilesLoadAndProduceValidConfiguredWeapons()
     {
         ISceneRunner runner = ISceneRunner.Load("res://scenes/demo_world.tscn", autoFree: true);
         await runner.AwaitIdleFrame();
@@ -38,43 +40,59 @@ public sealed class WeaponProfileSpec
         {
             var profile = ResourceLoader.Load<WeaponProfile>(path);
             AssertObject(profile).IsNotNull();
+            AssertObject(profile.Frames).IsNotNull();
 
-            Weapon authored = profile.CreateWeapon();
-            Weapon reference = WeaponCatalog.Create(profile.Kind);
+            var authored = profile.CreateWeapon() as ConfiguredWeapon;
+            AssertObject(authored).IsNotNull();
+            AssertThat(authored!.Kind).IsEqual(profile.Kind);
+            AssertFloat((float)authored.CooldownSeconds).IsEqualApprox((float)profile.CooldownSeconds, 0.0001f);
+            AssertFloat(authored.EngagementRange).IsEqualApprox(profile.EngagementRange, 0.0001f);
 
-            AssertObject(authored).IsInstanceOf<ConfiguredWeapon>();
-            AssertThat(authored.Kind).IsEqual(reference.Kind);
-            AssertFloat((float)authored.CooldownSeconds).IsEqualApprox((float)reference.CooldownSeconds, 0.0001f);
-            AssertMoveMatches(authored.PrimaryAttack, reference.PrimaryAttack);
-            AssertMoveMatches(authored.SecondaryAttack, reference.SecondaryAttack);
+            if (profile.Kind == WeaponKind.Unarmed)
+            {
+                AssertBool(authored.CanAttack).IsFalse();
+                AssertInt(profile.PrimaryMoves.Length).IsEqual(0);
+                AssertInt(profile.SecondaryMoves.Length).IsEqual(0);
+                AssertObject(profile.ProjectileEmitter).IsNull();
+                continue;
+            }
 
-            bool expectsEmitter = profile.Kind is WeaponKind.Crossbow or WeaponKind.SpiderVenom;
-            if (expectsEmitter)
+            AssertBool(authored.CanAttack).IsTrue();
+            AssertFloat((float)authored.CooldownSeconds).IsGreaterEqual(0.0f);
+            AssertFloat(authored.EngagementRange).IsGreater(0.0f);
+            AssertInt(profile.PrimaryMoves.Length).IsGreaterEqual(1);
+            AssertInt(authored.PrimaryMoves.Count).IsEqual(profile.PrimaryMoves.Length);
+            AssertInt(authored.SecondaryMoves.Count).IsEqual(profile.SecondaryMoves.Length);
+
+            if (profile.Kind == WeaponKind.WerewolfClaws)
+            {
+                AssertInt(profile.PrimaryMoves.Length).IsGreaterEqual(2);
+            }
+
+            if (profile.Kind is WeaponKind.Longsword1H or WeaponKind.Greatsword2H or WeaponKind.Crossbow)
+            {
+                AssertInt(profile.SecondaryMoves.Length).IsGreaterEqual(1);
+            }
+
+            bool isRanged = profile.Kind is WeaponKind.Crossbow or WeaponKind.SpiderVenom;
+            if (isRanged)
             {
                 AssertObject(profile.ProjectileEmitter).IsNotNull();
+                AssertObject(profile.ProjectileScene).IsNotNull();
             }
             else
             {
                 AssertObject(profile.ProjectileEmitter).IsNull();
             }
 
-            if (profile.PrimaryMoves.Length > 0 && reference.PrimaryAttack!.Motion == AttackMotion.None)
+            for (int i = 0; i < profile.PrimaryMoves.Length; i++)
             {
-                AssertObject(profile.PrimaryMoves[0].Motion).IsNull();
-            }
-            else if (profile.PrimaryMoves.Length > 0)
-            {
-                AssertObject(profile.PrimaryMoves[0].Motion).IsNotNull();
+                AssertMoveProfileValid(profile.PrimaryMoves[i], authored.PrimaryMoves[i], isRanged);
             }
 
-            if (reference is WerewolfClawsWeapon)
+            for (int i = 0; i < profile.SecondaryMoves.Length; i++)
             {
-                var configured = (ConfiguredWeapon)authored;
-                AssertInt(configured.PrimaryMoves.Count).IsEqual(WerewolfClawsWeapon.PrimaryMoves.Count);
-                for (int i = 0; i < WerewolfClawsWeapon.PrimaryMoves.Count; i++)
-                {
-                    AssertMoveMatches(configured.PrimaryMoves[i], WerewolfClawsWeapon.PrimaryMoves[i]);
-                }
+                AssertMoveProfileValid(profile.SecondaryMoves[i], authored.SecondaryMoves[i], isRanged);
             }
         }
     }
@@ -129,6 +147,90 @@ public sealed class WeaponProfileSpec
 
         AssertInt(player.Health).IsEqual(player.MaxHealth - 2);
         AssertBool(player.IsHeld).IsFalse();
+    }
+
+    [TestCase("res://scenes/enemies/skeleton.tscn")]
+    [TestCase("res://scenes/enemies/brown_bear.tscn")]
+    [TestCase("res://scenes/enemies/spider.tscn")]
+    [TestCase("res://scenes/enemies/wolf.tscn")]
+    [TestCase("res://scenes/enemies/werewolf.tscn")]
+    public async Task EstimatedLocalFrontSurfaceMatchesPhysicsSurfaceTraceAcrossAllColliderTypes(string scenePath)
+    {
+        ISceneRunner runner = ISceneRunner.Load(scenePath, autoFree: true);
+        await runner.AwaitIdleFrame();
+
+        var pawn = (Pawn)runner.Scene();
+        pawn.SetPhysicsProcess(false);
+        Vector2 localCenter = pawn.ToLocal(pawn.BodyCenter);
+        PhysicsDirectSpaceState2D space = pawn.GetWorld2D().DirectSpaceState;
+
+        foreach (FacingDirection facing in Enum.GetValues<FacingDirection>())
+        {
+            Vector2 physicsFront = SurfaceTrace.FindFrontSurface(space, pawn, pawn.BodyCenter, facing);
+            Vector2 analyticalFront = pawn.ToGlobal(SurfaceTrace.EstimateLocalFrontSurface(pawn, localCenter, facing));
+            AssertFloat(analyticalFront.DistanceTo(physicsFront)).IsLessEqual(1.5f);
+        }
+    }
+
+    [TestCase("res://scenes/enemies/wolf.tscn", -20.0f)]
+    [TestCase("res://scenes/enemies/werewolf.tscn", -18.0f)]
+    public async Task FrontSurfaceTracksProtrudingPolygonFeaturesOnWolfAndWerewolf(string scenePath, float expectedMaxLocalX)
+    {
+        ISceneRunner runner = ISceneRunner.Load(scenePath, autoFree: true);
+        await runner.AwaitIdleFrame();
+
+        var pawn = (Pawn)runner.Scene();
+        pawn.SetPhysicsProcess(false);
+        PhysicsDirectSpaceState2D space = pawn.GetWorld2D().DirectSpaceState;
+
+        Vector2 leftFront = pawn.ToLocal(SurfaceTrace.FindFrontSurface(space, pawn, pawn.BodyCenter, FacingDirection.Left));
+        AssertFloat(leftFront.X).IsLessEqual(expectedMaxLocalX);
+    }
+
+    [TestCase]
+    public async Task SwappingEnemyWeaponDynamicallyUpdatesAiEngagementRange()
+    {
+        ISceneRunner runner = ISceneRunner.Load("res://scenes/arenas/skeleton_arena.tscn", autoFree: true);
+        await runner.AwaitIdleFrame();
+
+        var world = runner.Scene();
+        var player = world.GetNode<Pawn>("Player");
+        var skeleton = world.GetNode<Pawn>("Skeleton");
+
+        // 70 px offset (~54 px surface gap) is outside SkeletonAxe (12 px) but inside Crossbow (110 px).
+        Vector2 startPos = player.Position + Vector2.Right * 70;
+        skeleton.Position = startPos;
+        skeleton.EquipWeapon(ResourceLoader.Load<WeaponProfile>("res://assets/weapons/crossbow.tres"));
+
+        await runner.AwaitMillis(650);
+
+        AssertInt(player.Health).IsEqual(player.MaxHealth - 1);
+        AssertFloat(skeleton.Position.X).IsEqualApprox(startPos.X, 1.0f);
+    }
+
+    private static void AssertMoveProfileValid(AttackMoveProfile authoredProfile, AttackMove resolvedMove, bool expectProjectile)
+    {
+        AssertObject(authoredProfile).IsNotNull();
+        AssertFloat((float)authoredProfile.DurationSeconds).IsGreater(0.0f);
+
+        if (expectProjectile)
+        {
+            var shotProfile = authoredProfile.Effect as ProjectileShotProfile;
+            AssertObject(shotProfile).IsNotNull();
+            AssertFloat(shotProfile!.Speed).IsGreater(0.0f);
+            AssertFloat((float)shotProfile.LifetimeSeconds).IsGreater(0.0f);
+            AssertFloat((float)shotProfile.TriggerTimeSeconds).IsLess((float)authoredProfile.DurationSeconds);
+        }
+        else
+        {
+            var meleeProfile = authoredProfile.Effect as MeleeStrikeProfile;
+            AssertObject(meleeProfile).IsNotNull();
+            AssertFloat(meleeProfile!.Radius).IsGreater(0.0f);
+            AssertInt(meleeProfile.Damage).IsGreater(0);
+            AssertFloat((float)meleeProfile.TriggerTimeSeconds).IsLess((float)authoredProfile.DurationSeconds);
+        }
+
+        AssertMoveMatches(resolvedMove, authoredProfile.ToAttackMove());
     }
 
     private static void AssertMoveMatches(AttackMove? actual, AttackMove? expected)

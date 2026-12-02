@@ -28,4 +28,3 @@ polygon = PackedVector2Array(-3, 0, 7, 0, 7, -12, 10, -17, 9, -26, 1, -29, 0, -3
 
 [node name="Controller" type="Node" parent="." unique_id=1885434812]
 script = ExtResource("2_controller")
-EngagementRange = 18.0

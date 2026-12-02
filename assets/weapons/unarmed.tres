@@ -7,4 +7,5 @@
 script = ExtResource("1_weapon")
 Kind = 0
 CooldownSeconds = 0.0
+EngagementRange = 0.0
 Frames = ExtResource("2_frames")

@@ -158,8 +158,8 @@ def write_sprite_frames_tres(path: Path) -> None:
             '"speed": 5.0\n'
             "}"
         )
-        # Windup 0.30 s, then lean head forward and back across the 2.00 s hold window (2.30 s total).
-        attack_specs = ((4, 3.0), (5, 4.0), (4, 4.0), (5, 4.0), (4, 4.0), (0, 4.0))
+        # Grab immediately (pose 5) and bite/lean head across the 2.00 s hold window.
+        attack_specs = ((5, 3.0), (4, 3.5), (5, 3.5), (4, 3.5), (5, 3.5), (0, 3.0))
         attack_frames = ", ".join(
             f'{{\n"duration": {dur},\n"texture": SubResource("AtlasTexture_{direction}_{col}")\n}}'
             for col, dur in attack_specs

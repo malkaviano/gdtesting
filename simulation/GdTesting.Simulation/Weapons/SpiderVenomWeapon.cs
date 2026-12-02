@@ -22,4 +22,5 @@ public sealed class SpiderVenomWeapon : Weapon
     public override WeaponKind Kind => WeaponKind.SpiderVenom;
     public override AttackMove? PrimaryAttack => SpitMove;
     public override double CooldownSeconds => 0.80;
+    public override float EngagementRange => 90.0f;
 }

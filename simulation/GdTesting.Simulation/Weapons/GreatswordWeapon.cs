@@ -33,4 +33,5 @@ public sealed class GreatswordWeapon : Weapon
     public override AttackMove? PrimaryAttack => SweepMove;
     public override AttackMove? SecondaryAttack => WhirlwindMove;
     public override double CooldownSeconds => 0.20;
+    public override float EngagementRange => 20.0f;
 }

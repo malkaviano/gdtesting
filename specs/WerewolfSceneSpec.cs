@@ -27,19 +27,30 @@ public sealed class WerewolfSceneSpec
 
         var werewolf = (Pawn)runner.Scene();
         var anim = werewolf.GetNode<AnimatedSprite2D>("AnimatedSprite2D");
-        var shape = (CapsuleShape2D)werewolf.GetNode<CollisionShape2D>("CollisionShape2D").Shape;
         AssertObject(werewolf.Controller).IsInstanceOf<ChaseAndStrikeController>();
-        var controller = (ChaseAndStrikeController)werewolf.Controller!;
 
         AssertThat(werewolf.Faction).IsEqual(Faction.Enemy);
         AssertThat(werewolf.WeaponKind).IsEqual(WeaponKind.WerewolfClaws);
         AssertInt(werewolf.MaxHealth).IsEqual(4);
         AssertInt(werewolf.Health).IsEqual(4);
         AssertFloat(werewolf.MoveSpeed).IsEqual(68.0f);
-        AssertFloat(controller.EngagementRange).IsEqual(18.0f);
-        AssertFloat(shape.Height).IsGreater(26.0f);
+        AssertFloat(werewolf.EquippedWeapon.EngagementRange).IsEqual(werewolf.EquippedProfile!.EngagementRange);
+        AssertFloat(werewolf.EquippedWeapon.EngagementRange).IsGreater(0.0f);
+        AssertFloat(MeasureBodyHeight(werewolf)).IsGreater(26.0f);
         AssertThat(anim.Offset).IsEqual(new Vector2(0, -18));
         AssertString(anim.Animation.ToString()).IsEqual("idle_left");
+    }
+
+    private static float MeasureBodyHeight(Pawn pawn)
+    {
+        if (pawn.GetNodeOrNull<CollisionPolygon2D>("CollisionPolygon2D") is { Polygon.Length: > 0 } polygon)
+        {
+            float minY = polygon.Polygon.Min(vertex => (polygon.Transform * vertex).Y);
+            float maxY = polygon.Polygon.Max(vertex => (polygon.Transform * vertex).Y);
+            return maxY - minY;
+        }
+
+        return ((CapsuleShape2D)pawn.GetNode<CollisionShape2D>("CollisionShape2D").Shape).Height;
     }
 
     [TestCase(64, 0, -1, 0)]

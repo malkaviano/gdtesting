@@ -23,9 +23,9 @@ public sealed class ChaseAndStrikeBrain
     }
 
     /// <summary>
-    /// Computes the next movement/attack <see cref="PawnIntent"/> using an optional surface-to-surface distance.
+    /// Computes the next movement/attack <see cref="PawnIntent"/> using optional surface-to-surface distance and engagement range.
     /// </summary>
-    public PawnIntent Decide(Vector2 toTarget, float? surfaceDistance = null)
+    public PawnIntent Decide(Vector2 toTarget, float? surfaceDistance = null, float? engagementRange = null)
     {
         if (toTarget == Vector2.Zero)
         {
@@ -34,10 +34,12 @@ public sealed class ChaseAndStrikeBrain
 
         float distance = surfaceDistance ?? toTarget.Length();
         ArgumentOutOfRangeException.ThrowIfNegative(distance);
+        float activeRange = engagementRange ?? EngagementRange;
+        ArgumentOutOfRangeException.ThrowIfNegative(activeRange);
 
         FacingDirection facing = FacingDirectionExtensions.FromVector(toTarget);
         Vector2 aim = Vector2.Normalize(toTarget);
-        if (distance > EngagementRange)
+        if (distance > activeRange)
         {
             return new PawnIntent(aim, null, facing);
         }

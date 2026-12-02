@@ -7,8 +7,7 @@
 
 [sub_resource type="Resource" id="Effect_Chop"]
 script = ExtResource("3_melee")
-ForwardOffset = 5.0
-Radius = 13.0
+Radius = 9.0
 TriggerTimeSeconds = 0.25
 Knockback = 6.0
 
@@ -21,5 +20,6 @@ Effect = SubResource("Effect_Chop")
 script = ExtResource("1_weapon")
 Kind = 8
 CooldownSeconds = 0.45
+EngagementRange = 11.0
 Frames = ExtResource("4_frames")
 PrimaryMoves = [SubResource("Move_Chop")]

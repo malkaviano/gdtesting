@@ -48,6 +48,7 @@ public sealed class WerewolfClawsWeapon : Weapon
     public override WeaponKind Kind => WeaponKind.WerewolfClaws;
     public override AttackMove? PrimaryAttack => SlashMove;
     public override double CooldownSeconds => 0.40;
+    public override float EngagementRange => 18.0f;
 
     /// <summary>
     /// Selects a randomized primary claw attack using <paramref name="randomIndex"/>.

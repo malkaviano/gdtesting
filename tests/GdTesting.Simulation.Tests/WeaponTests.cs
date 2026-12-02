@@ -112,12 +112,12 @@ public sealed class WeaponTests
         Weapon weapon = WeaponCatalog.Create(WeaponKind.ZombieBite);
 
         Assert.IsType<ZombieBiteWeapon>(weapon);
-        Assert.Equal(2.30, weapon.PrimaryAttack!.DurationSeconds);
+        Assert.Equal(2.00, weapon.PrimaryAttack!.DurationSeconds);
         Assert.Equal(1.50, weapon.CooldownSeconds);
         var bite = Assert.IsType<MeleeStrikeEffect>(weapon.PrimaryAttack.Effect);
-        Assert.Equal(0.30, bite.TriggerTimeSeconds);
+        Assert.Equal(0.0, bite.TriggerTimeSeconds);
         Assert.Equal(2.0f, bite.ForwardOffset);
-        Assert.Equal(6.0f, bite.Radius);
+        Assert.Equal(5.0f, bite.Radius);
         Assert.Equal(2.0, bite.HoldDurationSeconds);
         Assert.Equal(1, bite.Damage);
         Assert.Equal(0.0f, bite.Knockback);
@@ -147,21 +147,26 @@ public sealed class WeaponTests
             WeaponKind.ZombieBite,
             cooldownSeconds: 1.25,
             primaryMoves: [primaryA, primaryB],
-            secondaryMoves: [secondary]);
+            secondaryMoves: [secondary],
+            engagementRange: 16.0f);
 
         Assert.True(configured.CanAttack);
         Assert.Equal(WeaponKind.ZombieBite, configured.Kind);
         Assert.Equal(1.25, configured.CooldownSeconds);
+        Assert.Equal(16.0f, configured.EngagementRange);
         Assert.Equal(primaryA, configured.ResolveAttack(AttackInput.Primary, _ => 0));
         Assert.Equal(primaryB, configured.ResolveAttack(AttackInput.Primary, _ => 1));
         Assert.Equal(secondary, configured.ResolveAttack(AttackInput.Secondary, _ => 0));
 
         var unarmed = new ConfiguredWeapon(WeaponKind.Unarmed, cooldownSeconds: 0.0);
         Assert.False(unarmed.CanAttack);
+        Assert.Equal(0.0f, unarmed.EngagementRange);
         Assert.Null(unarmed.ResolveAttack(AttackInput.Primary));
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             new ConfiguredWeapon(WeaponKind.Unarmed, cooldownSeconds: -0.1));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new ConfiguredWeapon(WeaponKind.Unarmed, cooldownSeconds: 0.0, engagementRange: -1.0f));
     }
 
     [Fact]
@@ -181,14 +186,23 @@ public sealed class WeaponTests
         }
 
         Assert.Equal(0.15, WeaponCatalog.Create(WeaponKind.Longsword1H).CooldownSeconds);
+        Assert.Equal(14.0f, WeaponCatalog.Create(WeaponKind.Longsword1H).EngagementRange);
         Assert.Equal(0.20, WeaponCatalog.Create(WeaponKind.Greatsword2H).CooldownSeconds);
+        Assert.Equal(20.0f, WeaponCatalog.Create(WeaponKind.Greatsword2H).EngagementRange);
         Assert.Equal(0.35, WeaponCatalog.Create(WeaponKind.Crossbow).CooldownSeconds);
+        Assert.Equal(110.0f, WeaponCatalog.Create(WeaponKind.Crossbow).EngagementRange);
         Assert.Equal(0.60, WeaponCatalog.Create(WeaponKind.BearClaws).CooldownSeconds);
+        Assert.Equal(10.0f, WeaponCatalog.Create(WeaponKind.BearClaws).EngagementRange);
         Assert.Equal(0.50, WeaponCatalog.Create(WeaponKind.WolfBite).CooldownSeconds);
+        Assert.Equal(18.0f, WeaponCatalog.Create(WeaponKind.WolfBite).EngagementRange);
         Assert.Equal(0.80, WeaponCatalog.Create(WeaponKind.SpiderVenom).CooldownSeconds);
+        Assert.Equal(90.0f, WeaponCatalog.Create(WeaponKind.SpiderVenom).EngagementRange);
         Assert.Equal(1.50, WeaponCatalog.Create(WeaponKind.ZombieBite).CooldownSeconds);
+        Assert.Equal(3.0f, WeaponCatalog.Create(WeaponKind.ZombieBite).EngagementRange);
         Assert.Equal(0.45, WeaponCatalog.Create(WeaponKind.SkeletonAxe).CooldownSeconds);
+        Assert.Equal(12.0f, WeaponCatalog.Create(WeaponKind.SkeletonAxe).EngagementRange);
         Assert.Equal(0.40, WeaponCatalog.Create(WeaponKind.WerewolfClaws).CooldownSeconds);
+        Assert.Equal(18.0f, WeaponCatalog.Create(WeaponKind.WerewolfClaws).EngagementRange);
     }
 
     [Fact]
@@ -216,5 +230,22 @@ public sealed class WeaponTests
         Assert.Equal("rend", weapon.ResolveAttack(AttackInput.Primary, _ => 1)!.AnimationPrefix);
         Assert.Equal("pounce", weapon.ResolveAttack(AttackInput.Primary, _ => 2)!.AnimationPrefix);
         Assert.Null(weapon.ResolveAttack(AttackInput.Secondary, _ => 0));
+    }
+
+    [Fact]
+    public void AttackMotionSampleDisplacementMatchesWindupDriveAndCompletion()
+    {
+        Assert.Equal(0.0f, AttackMotion.None.SampleDisplacement(0.50));
+
+        var pounce = new AttackMotion(WindupSeconds: 0.24, DriveSeconds: 0.14, Distance: 16.0f);
+        Assert.Equal(0.0f, pounce.SampleDisplacement(0.00));
+        Assert.Equal(0.0f, pounce.SampleDisplacement(0.24));
+        Assert.Equal(16.0f * (0.12f / 0.14f), pounce.SampleDisplacement(0.36), precision: 3);
+        Assert.Equal(16.0f, pounce.SampleDisplacement(0.38), precision: 3);
+        Assert.Equal(16.0f, pounce.SampleDisplacement(0.80), precision: 3);
+
+        var backstep = new AttackMotion(WindupSeconds: 0.075, DriveSeconds: 0.10, Distance: -24.0f);
+        Assert.Equal(-12.0f, backstep.SampleDisplacement(0.125), precision: 3);
+        Assert.Equal(-24.0f, backstep.SampleDisplacement(0.25), precision: 3);
     }
 }

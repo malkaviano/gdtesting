@@ -22,4 +22,5 @@ public sealed class BearClawsWeapon : Weapon
     public override WeaponKind Kind => WeaponKind.BearClaws;
     public override AttackMove? PrimaryAttack => SwipeMove;
     public override double CooldownSeconds => 0.60;
+    public override float EngagementRange => 10.0f;
 }

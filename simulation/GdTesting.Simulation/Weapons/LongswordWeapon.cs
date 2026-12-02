@@ -33,4 +33,5 @@ public sealed class LongswordWeapon : Weapon
     public override AttackMove? PrimaryAttack => SlashMove;
     public override AttackMove? SecondaryAttack => ThrustMove;
     public override double CooldownSeconds => 0.15;
+    public override float EngagementRange => 14.0f;
 }

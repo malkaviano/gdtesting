@@ -22,4 +22,5 @@ public sealed class SkeletonAxeWeapon : Weapon
     public override WeaponKind Kind => WeaponKind.SkeletonAxe;
     public override AttackMove? PrimaryAttack => ChopMove;
     public override double CooldownSeconds => 0.45;
+    public override float EngagementRange => 12.0f;
 }

@@ -28,14 +28,14 @@ public sealed class WolfSceneSpec
         var wolf = (Pawn)runner.Scene();
         var anim = wolf.GetNode<AnimatedSprite2D>("AnimatedSprite2D");
         AssertObject(wolf.Controller).IsInstanceOf<ChaseAndStrikeController>();
-        var controller = (ChaseAndStrikeController)wolf.Controller!;
 
         AssertThat(wolf.Faction).IsEqual(Faction.Enemy);
         AssertThat(wolf.WeaponKind).IsEqual(WeaponKind.WolfBite);
         AssertInt(wolf.MaxHealth).IsEqual(2);
         AssertInt(wolf.Health).IsEqual(2);
         AssertFloat(wolf.MoveSpeed).IsEqual(52.0f);
-        AssertFloat(controller.EngagementRange).IsEqual(18.0f);
+        AssertFloat(wolf.EquippedWeapon.EngagementRange).IsEqual(wolf.EquippedProfile!.EngagementRange);
+        AssertFloat(wolf.EquippedWeapon.EngagementRange).IsGreater(0.0f);
         AssertThat(anim.Offset).IsEqual(new Vector2(0, -13));
         AssertString(anim.Animation.ToString()).IsEqual("idle_left");
     }

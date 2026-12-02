@@ -30,6 +30,7 @@ MuzzleUp = Vector2(0, -21)
 script = ExtResource("1_weapon")
 Kind = 6
 CooldownSeconds = 0.8
+EngagementRange = 90.0
 Frames = ExtResource("5_frames")
 PrimaryMoves = [SubResource("Move_Spit")]
 ProjectileEmitter = SubResource("Emitter_Spider")

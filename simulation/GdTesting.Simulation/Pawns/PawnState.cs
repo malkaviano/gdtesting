@@ -250,6 +250,23 @@ public sealed class PawnState
         return new PawnStep(Vector2.Zero, Facing, CurrentIdleAnimation);
     }
 
+    /// <summary>
+    /// Cancels any active attack immediately, optionally applying the weapon's recovery cooldown.
+    /// </summary>
+    public void AbortActiveAttack(bool applyCooldown = true)
+    {
+        if (!IsAttacking)
+        {
+            return;
+        }
+
+        ClearActiveAttack();
+        if (applyCooldown)
+        {
+            _attackCooldownRemaining = Math.Max(_attackCooldownRemaining, EquippedWeapon.CooldownSeconds);
+        }
+    }
+
     private void ClearActiveAttack()
     {
         _activeAttack = null;
