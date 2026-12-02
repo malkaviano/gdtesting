@@ -1,4 +1,5 @@
-"""Draw the skeleton warrior with a small hand-axe (walk and chop) at 64x64 resolution."""
+"""Draw the skeleton warrior with a flared hand-axe (walk, chop with subtle blade arc, follow-through) at 64x64 resolution."""
+import math
 from pathlib import Path
 from PIL import Image, ImageDraw
 
@@ -17,42 +18,106 @@ STEEL_HI = "#eef4ff"
 DIRECTIONS = ("down", "left", "right", "up")
 
 
-def _draw_axe(d: ImageDraw.ImageDraw, hx: int, hy: int, mode: str) -> None:
-    """Draw a compact hand-axe anchored at hand coordinates (hx, hy)."""
-    if mode == "idle_down":
-        d.line([(hx, hy), (hx, hy + 8)], fill=WOOD_MID, width=2)
-        d.polygon([(hx - 4, hy + 6), (hx + 1, hy + 5), (hx + 1, hy + 9), (hx - 4, hy + 10)], fill=STEEL_MID, outline=INK)
-        d.line((hx - 4, hy + 6, hx - 4, hy + 9), fill=STEEL_HI)
-    elif mode == "windup_down":
-        d.line([(hx, hy), (hx - 3, hy - 8)], fill=WOOD_MID, width=2)
-        d.polygon([(hx - 7, hy - 10), (hx - 2, hy - 9), (hx - 2, hy - 5), (hx - 7, hy - 6)], fill=STEEL_MID, outline=INK)
-        d.line((hx - 7, hy - 10, hx - 7, hy - 6), fill=STEEL_HI)
-    elif mode == "chop_down":
-        d.line([(hx, hy), (hx + 7, hy + 6)], fill=WOOD_MID, width=2)
-        d.polygon([(hx + 6, hy + 2), (hx + 11, hy + 6), (hx + 7, hy + 10), (hx + 4, hy + 6)], fill=STEEL_MID, outline=INK)
-        d.arc((hx - 8, hy - 4, hx + 14, hy + 14), 10, 120, fill=STEEL_HI, width=2)
-    elif mode == "idle_left":
-        d.line([(hx, hy), (hx - 7, hy + 3)], fill=WOOD_MID, width=2)
-        d.polygon([(hx - 9, hy), (hx - 5, hy + 1), (hx - 6, hy + 6), (hx - 10, hy + 5)], fill=STEEL_MID, outline=INK)
-        d.line((hx - 10, hy + 1, hx - 10, hy + 5), fill=STEEL_HI)
-    elif mode == "windup_left":
-        d.line([(hx, hy), (hx + 3, hy - 9)], fill=WOOD_MID, width=2)
-        d.polygon([(hx - 1, hy - 11), (hx + 4, hy - 10), (hx + 4, hy - 6), (hx - 1, hy - 7)], fill=STEEL_MID, outline=INK)
-        d.line((hx - 1, hy - 11, hx - 1, hy - 7), fill=STEEL_HI)
-    elif mode == "chop_left":
-        d.line([(hx, hy), (hx - 10, hy + 2)], fill=WOOD_MID, width=2)
-        d.polygon([(hx - 13, hy - 2), (hx - 8, hy), (hx - 9, hy + 6), (hx - 14, hy + 4)], fill=STEEL_MID, outline=INK)
-        d.arc((hx - 16, hy - 9, hx - 1, hy + 10), 115, 245, fill=STEEL_HI, width=2)
-    elif mode == "idle_up":
-        d.line([(hx, hy), (hx + 2, hy - 7)], fill=WOOD_SHD, width=2)
-        d.polygon([(hx + 1, hy - 9), (hx + 6, hy - 8), (hx + 6, hy - 4), (hx + 1, hy - 5)], fill=STEEL_SHD, outline=INK)
-    elif mode == "windup_up":
-        d.line([(hx, hy), (hx + 4, hy - 10)], fill=WOOD_MID, width=2)
-        d.polygon([(hx + 2, hy - 12), (hx + 7, hy - 11), (hx + 7, hy - 7), (hx + 2, hy - 8)], fill=STEEL_MID, outline=INK)
-    elif mode == "chop_up":
-        d.line([(hx, hy), (hx - 3, hy - 11)], fill=WOOD_MID, width=2)
-        d.polygon([(hx - 6, hy - 13), (hx - 1, hy - 12), (hx - 2, hy - 8), (hx - 7, hy - 9)], fill=STEEL_HI, outline=INK)
-        d.arc((hx - 10, hy - 16, hx + 10, hy - 2), 205, 335, fill=STEEL_HI, width=2)
+def _draw_subtle_blade_arc(
+    img: Image.Image,
+    pivot_x: float,
+    pivot_y: float,
+    blade_x: float,
+    blade_y: float,
+    sweep_deg: float,
+    clockwise: bool,
+) -> None:
+    """Composite a 1 px low-opacity trail along the exact circular path swept by the axe head."""
+    radius = math.hypot(blade_x - pivot_x, blade_y - pivot_y)
+    if radius < 2.0:
+        return
+
+    overlay = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    od = ImageDraw.Draw(overlay)
+
+    end_angle = math.atan2(blade_y - pivot_y, blade_x - pivot_x)
+    # Trail sits immediately behind the blade head along its swing direction.
+    direction_sign = 1.0 if clockwise else -1.0
+    lead_rad = math.radians(6.0) * direction_sign
+    sweep_rad = math.radians(sweep_deg) * direction_sign
+
+    steps = 36
+    for i in range(steps):
+        t0 = i / steps
+        t1 = (i + 1) / steps
+        a0 = end_angle - lead_rad - sweep_rad * (1.0 - t0)
+        a1 = end_angle - lead_rad - sweep_rad * (1.0 - t1)
+        x0 = pivot_x + math.cos(a0) * radius
+        y0 = pivot_y + math.sin(a0) * radius
+        x1 = pivot_x + math.cos(a1) * radius
+        y1 = pivot_y + math.sin(a1) * radius
+        # Soft fade from 0 at tail up to ~125/255 (under 50% opacity) just behind the blade head.
+        alpha = int(round(125.0 * (t1 ** 1.8)))
+        if alpha > 2:
+            od.line([(x0, y0), (x1, y1)], fill=(230, 240, 255, alpha), width=1)
+
+    img.alpha_composite(overlay)
+
+
+def _draw_axe(img: Image.Image, d: ImageDraw.ImageDraw, hx: int, hy: int, mode: str) -> None:
+    """Draw a hand-axe with a flared bearded blade head and optional subtle chop trail on impact."""
+    # (tip_dx, tip_dy, edge_side, dark, has_trail, sweep_deg, clockwise)
+    specs = {
+        "idle_down": (0.0, 9.0, 1.0, False, False, 0.0, False),
+        "windup_down": (-4.0, -9.0, -1.0, False, False, 0.0, False),
+        "chop_down": (8.0, 7.0, 1.0, False, True, 80.0, False),
+        "follow_down": (6.0, 8.0, 1.0, False, False, 0.0, False),
+        "idle_left": (-8.0, 3.0, -1.0, False, False, 0.0, False),
+        "windup_left": (3.0, -10.0, -1.0, False, False, 0.0, False),
+        "chop_left": (-11.0, 2.0, -1.0, False, True, 78.0, False),
+        "follow_left": (-10.0, 5.0, -1.0, False, False, 0.0, False),
+        "idle_up": (2.0, -8.0, 1.0, True, False, 0.0, False),
+        "windup_up": (4.0, -11.0, -1.0, False, False, 0.0, False),
+        "chop_up": (-3.0, -12.0, -1.0, False, True, 72.0, False),
+        "follow_up": (-5.0, -10.0, -1.0, False, False, 0.0, False),
+    }
+
+    tip_dx, tip_dy, edge_side, dark, has_trail, sweep_deg, clockwise = specs[mode]
+    length = math.hypot(tip_dx, tip_dy)
+    ux, uy = tip_dx / length, tip_dy / length
+    nx, ny = -uy * edge_side, ux * edge_side
+
+    def to_pt(s: float, w: float) -> tuple[int, int]:
+        return (round(hx + ux * s + nx * w), round(hy + uy * s + ny * w))
+
+    blade_center_s = length - 1.8
+    blade_center_w = 4.8
+    if has_trail:
+        bx = hx + ux * blade_center_s + nx * blade_center_w
+        by = hy + uy * blade_center_s + ny * blade_center_w
+        _draw_subtle_blade_arc(img, hx, hy, bx, by, sweep_deg, clockwise)
+
+    # Wooden shaft (+1 px longer than original, extending cleanly into socket cap).
+    shaft_color = WOOD_SHD if dark else WOOD_MID
+    d.line([to_pt(-1.0, 0.0), to_pt(length + 0.5, 0.0)], fill=INK, width=3)
+    d.line([to_pt(0.0, 0.0), to_pt(length, 0.0)], fill=shaft_color, width=1)
+
+    # Back poll & socket eye + flared bearded blade head.
+    poll_poly = [
+        to_pt(length - 2.6, -1.4),
+        to_pt(length - 0.6, -1.4),
+        to_pt(length - 0.6, 1.0),
+        to_pt(length - 2.6, 1.0),
+    ]
+    blade_poly = [
+        to_pt(length - 0.5, 0.6),
+        to_pt(length + 1.1, 4.9),
+        to_pt(length - 1.4, 5.9),
+        to_pt(length - 4.3, 4.7),
+        to_pt(length - 2.7, 0.7),
+    ]
+
+    mid_fill = STEEL_SHD if dark else STEEL_MID
+    edge_fill = STEEL_MID if dark else STEEL_HI
+    d.polygon(poll_poly, fill=STEEL_SHD, outline=INK)
+    d.polygon(blade_poly, fill=mid_fill, outline=INK)
+    d.line([to_pt(length - 0.9, 1.4), to_pt(length - 2.3, 1.6)], fill=STEEL_SHD)
+    d.line([to_pt(length + 0.8, 4.6), to_pt(length - 1.4, 5.5), to_pt(length - 4.0, 4.4)], fill=edge_fill)
 
 
 def skeleton_frame(view: str, pose: int) -> Image.Image:
@@ -65,9 +130,10 @@ def skeleton_frame(view: str, pose: int) -> Image.Image:
     back = view == "up"
     windup = pose == 4
     chop = pose == 5
+    follow = pose == 6
 
-    bob = (0, -1, 0, -1, -1, 1)[pose]
-    stride = (0, 2, 0, -2, -1, 2)[pose]
+    bob = (0, -1, 0, -1, -1, 1, 1)[pose]
+    stride = (0, 2, 0, -2, -1, 2, 2)[pose]
 
     # Shadow anchored at y = 44..46.
     d.ellipse((22, 43, 42, 48), fill=(14, 18, 32, 92))
@@ -84,7 +150,7 @@ def skeleton_frame(view: str, pose: int) -> Image.Image:
         d.line([(x0, y0), (x1, y1)], fill=c, width=2)
 
     if side:
-        dx = 1 if windup else (-2 if chop else 0)
+        dx = 1 if windup else (-2 if (chop or follow) else 0)
         bone_leg(33 + stride + dx, 36 + bob, 45, dark=True)
         bone_arm(29 + dx, 29 + bob, 25 + dx, 35 + bob, dark=True)
 
@@ -104,9 +170,16 @@ def skeleton_frame(view: str, pose: int) -> Image.Image:
         d.rectangle((hx - 4, hy - 1, hx - 2, hy + 1), fill=SOCKET)
 
         # Axe arm.
-        ax1, ay1 = (33 + dx, 23 + bob) if windup else ((23 + dx, 31 + bob) if chop else (27 + dx, 34 + bob))
+        if windup:
+            ax1, ay1, mode = 33 + dx, 23 + bob, "windup_left"
+        elif chop:
+            ax1, ay1, mode = 23 + dx, 31 + bob, "chop_left"
+        elif follow:
+            ax1, ay1, mode = 23 + dx, 33 + bob, "follow_left"
+        else:
+            ax1, ay1, mode = 27 + dx, 34 + bob, "idle_left"
         bone_arm(31 + dx, 28 + bob, ax1, ay1)
-        _draw_axe(d, ax1, ay1, "windup_left" if windup else ("chop_left" if chop else "idle_left"))
+        _draw_axe(img, d, ax1, ay1, mode)
     else:
         bone_leg(28, 36 + bob, 46 - max(0, stride), dark=back)
         bone_leg(36, 36 + bob, 46 - max(0, -stride), dark=not back and stride > 0)
@@ -125,13 +198,27 @@ def skeleton_frame(view: str, pose: int) -> Image.Image:
 
         # Axe arm + weapon.
         if back:
-            hx_arm, hy_arm = (39, 23 + bob) if windup else ((35, 22 + bob) if chop else (39, 31 + bob))
+            if windup:
+                hx_arm, hy_arm, mode = 39, 23 + bob, "windup_up"
+            elif chop:
+                hx_arm, hy_arm, mode = 35, 22 + bob, "chop_up"
+            elif follow:
+                hx_arm, hy_arm, mode = 34, 24 + bob, "follow_up"
+            else:
+                hx_arm, hy_arm, mode = 39, 31 + bob, "idle_up"
             bone_arm(37, 28 + bob, hx_arm, hy_arm)
-            _draw_axe(d, hx_arm, hy_arm, "windup_up" if windup else ("chop_up" if chop else "idle_up"))
+            _draw_axe(img, d, hx_arm, hy_arm, mode)
         else:
-            hx_arm, hy_arm = (24, 23 + bob) if windup else ((30, 34 + bob) if chop else (24, 34 + bob))
+            if windup:
+                hx_arm, hy_arm, mode = 24, 23 + bob, "windup_down"
+            elif chop:
+                hx_arm, hy_arm, mode = 30, 34 + bob, "chop_down"
+            elif follow:
+                hx_arm, hy_arm, mode = 31, 35 + bob, "follow_down"
+            else:
+                hx_arm, hy_arm, mode = 24, 34 + bob, "idle_down"
             bone_arm(26, 28 + bob, hx_arm, hy_arm)
-            _draw_axe(d, hx_arm, hy_arm, "windup_down" if windup else ("chop_down" if chop else "idle_down"))
+            _draw_axe(img, d, hx_arm, hy_arm, mode)
 
         # Skull.
         d.ellipse((26, 15 + bob, 38, 26 + bob), fill=BONE_MID, outline=INK)
@@ -150,15 +237,15 @@ def skeleton_frame(view: str, pose: int) -> Image.Image:
 
 
 def write_sprite_frames_tres(path: Path) -> None:
-    """Write Godot 4 SpriteFrames resource matching skeleton_64x64.png."""
+    """Write Godot 4 SpriteFrames resource matching skeleton_64x64.png while preserving existing UIDs."""
     lines = [
-        '[gd_resource type="SpriteFrames" format=3]',
+        '[gd_resource type="SpriteFrames" format=3 uid="uid://cj1yxtx5xg80a"]',
         "",
-        '[ext_resource type="Texture2D" path="res://assets/sprites/skeleton_64x64.png" id="1_atlas"]',
+        '[ext_resource type="Texture2D" uid="uid://b1yc2f7f5jfk1" path="res://assets/sprites/skeleton_64x64.png" id="1_atlas"]',
         "",
     ]
     for row, direction in enumerate(DIRECTIONS):
-        for col in range(6):
+        for col in range(7):
             lines.extend([
                 f'[sub_resource type="AtlasTexture" id="AtlasTexture_{direction}_{col}"]',
                 'atlas = ExtResource("1_atlas")',
@@ -188,7 +275,7 @@ def write_sprite_frames_tres(path: Path) -> None:
             '"speed": 8.0\n'
             "}"
         )
-        attack_specs = ((4, 2.5), (5, 2.0), (0, 2.5))
+        attack_specs = ((4, 2.2), (5, 1.6), (6, 1.6), (0, 1.6))
         attack_frames = ", ".join(
             f'{{\n"duration": {dur},\n"texture": SubResource("AtlasTexture_{direction}_{col}")\n}}'
             for col, dur in attack_specs
@@ -209,9 +296,9 @@ def write_sprite_frames_tres(path: Path) -> None:
 
 
 if __name__ == "__main__":
-    atlas = Image.new("RGBA", (6 * 64, 4 * 64))
+    atlas = Image.new("RGBA", (7 * 64, 4 * 64))
     for row, view in enumerate(DIRECTIONS):
-        for pose in range(6):
+        for pose in range(7):
             atlas.paste(skeleton_frame(view, pose), (pose * 64, row * 64))
     atlas.save(ROOT / "assets/sprites/skeleton_64x64.png")
     write_sprite_frames_tres(ROOT / "assets/sprites/skeleton_frames.tres")

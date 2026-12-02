@@ -52,7 +52,7 @@ Godot 4 pixel-art spritesheet conventions, `SpriteFrames` animation layout, and 
   - `tools/generate_wolf.py` → `assets/sprites/wolf_48x48.png` (`288×192`, `6×4`) + `assets/sprites/wolf_frames.tres` (`walk_{dir}` @ `10.0` fps)
   - `tools/generate_spider.py` → `assets/sprites/spider_32x32.png` (`192×128`, `6×4`) + `assets/sprites/spider_frames.tres` (`walk_{dir}` @ `10.0` fps), plus `assets/sprites/venom_glob_16x16.png` (`64×16`) + `assets/sprites/venom_glob_frames.tres`
   - `tools/generate_zombie.py` → `assets/sprites/zombie_48x48.png` (`288×192`, `6×4`) + `assets/sprites/zombie_frames.tres` (`walk_{dir}` @ `5.0` fps, `attack_{dir}` `2.00 s` immediate grab/bite)
-  - `tools/generate_skeleton.py` → `assets/sprites/skeleton_64x64.png` (`384×256`, `6×4`) + `assets/sprites/skeleton_frames.tres` (`walk_{dir}` @ `8.0` fps)
+  - `tools/generate_skeleton.py` → `assets/sprites/skeleton_64x64.png` (`448×256`, `7×4`) + `assets/sprites/skeleton_frames.tres` (`walk_{dir}` @ `8.0` fps, `attack_{dir}` `0.70 s` with subtle 1 px blade-aligned trail on strike frame and clean follow-through last frame)
   - `tools/generate_werewolf.py` → `assets/sprites/werewolf_64x64.png` (`640×256`, `10×4`) + `assets/sprites/werewolf_frames.tres` (`walk_{dir}` @ `11.0` fps)
   - `tools/generate_teleport_pad.py` → `assets/sprites/teleport_pad_32x32.png` (`32×32`)
 - **Clean root rule:** Never write diagnostic zoom previews or temporary test PNGs into the Godot project root.
