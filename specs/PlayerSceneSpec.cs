@@ -147,7 +147,12 @@ public sealed class PlayerSceneSpec
         await runner.AwaitMillis(1000);
         AssertFloat(bolt.GlobalPosition.X).IsEqual(released.X);
         AssertBool(bolt.GlobalPosition.Y > released.Y).IsTrue();
-        await runner.AwaitMillis(2300);
+        Vector2 beforeShooterRemoval = bolt.GlobalPosition;
+        player.QueueFree();
+        await runner.AwaitMillis(100);
+        AssertBool(GodotObject.IsInstanceValid(player)).IsFalse();
+        AssertFloat(bolt.GlobalPosition.Y).IsGreater(beforeShooterRemoval.Y);
+        await runner.AwaitMillis(2200);
         AssertInt(world.GetChildren().OfType<Projectile>().Count()).IsEqual(0);
     }
 

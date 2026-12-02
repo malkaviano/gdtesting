@@ -36,16 +36,12 @@ public partial class ChaseAndStrikeController : PawnController
         var toTarget = new System.Numerics.Vector2(offset.X, offset.Y);
         PawnIntent intent = _brain.Decide(toTarget, surfaceGap, pawn.EquippedWeapon.EngagementRange);
         FacingDirection facing = intent.DesiredFacing ?? pawn.Facing;
-        if (intent.Attack is null || pawn.IsAttacking || pawn.CanReachWithPrimaryAttack(target, facing, delta))
+        if (intent.Attack is null || pawn.IsAttacking || pawn.Melee.CanReachWithPrimaryAttack(target, facing, delta))
         {
             return intent;
         }
 
-        // Close the lateral gap first so contact with the target cannot block alignment.
-        var forward = facing.ToUnitVector();
-        var lateral = toTarget - forward * System.Numerics.Vector2.Dot(toTarget, forward);
-        var movement = lateral.Length() > pawn.MoveSpeed * delta ? System.Numerics.Vector2.Normalize(lateral) : forward;
-        return new PawnIntent(movement, DesiredFacing: facing);
+        return ChaseAndStrikeBrain.AlignForStrike(toTarget, facing, pawn.MoveSpeed * delta);
     }
 
     private Pawn? ResolveTarget(Pawn self)

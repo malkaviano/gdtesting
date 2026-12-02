@@ -10,6 +10,20 @@ namespace GdTesting.Simulation.Tests;
 
 public sealed class ChaseAndStrikeBrainTests
 {
+    [Theory]
+    [InlineData(FacingDirection.Left, -23, 22, 0, 1)]
+    [InlineData(FacingDirection.Down, -22, 23, -1, 0)]
+    [InlineData(FacingDirection.Left, -23, 0.5f, -1, 0)]
+    public void UnreachableStrikeAlignsAcrossFacingThenAdvances(
+        FacingDirection facing, float x, float y, float moveX, float moveY)
+    {
+        var intent = ChaseAndStrikeBrain.AlignForStrike(new Vector2(x, y), facing, stepDistance: 0.5);
+
+        Assert.Null(intent.Attack);
+        Assert.Equal(facing, intent.DesiredFacing);
+        Assert.Equal(new Vector2(moveX, moveY), intent.MoveDirection);
+    }
+
     [Fact]
     public void ChasesOutsideRangeThenFacesAndStrikesInsideRange()
     {

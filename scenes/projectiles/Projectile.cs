@@ -52,7 +52,8 @@ public partial class Projectile : AnimatedSprite2D
 
         using var ray = PhysicsRayQueryParameters2D.Create(GlobalPosition, end, _targetMask);
         ray.HitFromInside = true;
-        if (_source is CollisionObject2D sourceBody)
+        Node? source = IsInstanceValid(_source) ? _source : null;
+        if (source is CollisionObject2D sourceBody)
         {
             ray.Exclude = [sourceBody.GetRid()];
         }
@@ -63,7 +64,7 @@ public partial class Projectile : AnimatedSprite2D
         {
             System.Numerics.Vector2 dir = _flight.Direction;
             Vector2 knockback = new Vector2(dir.X, dir.Y) * _flight.Spec.Knockback;
-            target.ReceiveHit(new HitInfo(_flight.Spec.Damage, knockback, _source));
+            target.ReceiveHit(new HitInfo(_flight.Spec.Damage, knockback, source));
             QueueFree();
             return;
         }

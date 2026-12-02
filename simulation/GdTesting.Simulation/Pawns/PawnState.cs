@@ -262,6 +262,20 @@ public sealed class PawnState
     }
 
     /// <summary>
+    /// Returns true when a missed grab ends the active attack and starts recovery.
+    /// </summary>
+    public bool ReportMeleeContact(bool hitAny)
+    {
+        if (hitAny || _activeAttack?.Effect is not MeleeStrikeEffect { HoldDurationSeconds: > 0 })
+        {
+            return false;
+        }
+
+        AbortActiveAttack();
+        return true;
+    }
+
+    /// <summary>
     /// Cancels any active attack immediately, optionally applying the weapon's recovery cooldown.
     /// </summary>
     public void AbortActiveAttack(bool applyCooldown = true)

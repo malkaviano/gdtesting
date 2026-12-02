@@ -65,6 +65,7 @@ public sealed class PawnStateTests
             {
                 triggers++;
                 Assert.IsType<MeleeStrikeEffect>(last.TriggeredEffect);
+                Assert.False(pawn.ReportMeleeContact(hitAny: false));
             }
 
             if (!pawn.IsAttacking)
@@ -395,6 +396,7 @@ public sealed class PawnStateTests
             if (tick == 0)
             {
                 var melee = Assert.IsType<MeleeStrikeEffect>(zStep.TriggeredEffect);
+                Assert.False(zombie.ReportMeleeContact(hitAny: true));
                 player.TakeDamage(melee.Damage);
                 player.ApplyHold(melee.HoldDurationSeconds);
             }
@@ -435,13 +437,14 @@ public sealed class PawnStateTests
     }
 
     [Fact]
-    public void AbortActiveAttackCancelsAttackAndAppliesCooldown()
+    public void MissedGrabEndsAttackAndAppliesCooldown()
     {
         var zombie = new PawnState(new ZombieBiteWeapon(), FacingDirection.Right);
         Assert.True(zombie.TryStartAttack());
         Assert.True(zombie.IsAttacking);
 
-        zombie.AbortActiveAttack(applyCooldown: true);
+        Assert.IsType<MeleeStrikeEffect>(zombie.Step(default).TriggeredEffect);
+        Assert.True(zombie.ReportMeleeContact(hitAny: false));
 
         Assert.False(zombie.IsAttacking);
         Assert.True(zombie.IsOnCooldown);

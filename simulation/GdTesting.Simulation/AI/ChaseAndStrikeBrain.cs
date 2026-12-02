@@ -46,4 +46,15 @@ public sealed class ChaseAndStrikeBrain
 
         return new PawnIntent(Vector2.Zero, AttackInput.Primary, facing, aim);
     }
+
+    /// <summary>
+    /// Closes the lateral gap before advancing so body contact cannot block alignment with a cardinal strike.
+    /// </summary>
+    public static PawnIntent AlignForStrike(Vector2 toTarget, FacingDirection facing, double stepDistance)
+    {
+        var forward = facing.ToUnitVector();
+        var lateral = toTarget - forward * Vector2.Dot(toTarget, forward);
+        var movement = lateral.Length() > stepDistance ? Vector2.Normalize(lateral) : forward;
+        return new PawnIntent(movement, DesiredFacing: facing);
+    }
 }
