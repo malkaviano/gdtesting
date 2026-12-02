@@ -9,8 +9,8 @@ Overview of the C# (`net10.0`) and Godot `4.7.2` Mono project structure, boundar
    - Uses `System.Numerics.Vector2` and deterministic domain types:
      - Core enums & helpers: `FacingDirection`, `Faction`.
      - Combat (`Combat/`): `HealthState`, `AttackInput`, `AttackMotion`, `AttackMove`, `AttackEffect` (`MeleeStrikeEffect`, `ProjectileShotEffect`), `ProjectileSpec`, `ProjectileFlight`.
-     - Weapons (`Weapons/`): `WeaponKind`, abstract `Weapon`, concrete subclasses (`UnarmedWeapon`, `LongswordWeapon`, `GreatswordWeapon`, `CrossbowWeapon`, `BearClawsWeapon`, `WolfBiteWeapon`, `SpiderVenomWeapon`), and `WeaponCatalog`.
-     - Pawns (`Pawns/`): `PawnState`, `PawnIntent`, `PawnStep` with simulation-owned attack clocks (in seconds).
+     - Weapons (`Weapons/`): `WeaponKind`, abstract `Weapon` (with per-weapon `CooldownSeconds`), concrete subclasses (`UnarmedWeapon`, `LongswordWeapon`, `GreatswordWeapon`, `CrossbowWeapon`, `BearClawsWeapon`, `WolfBiteWeapon`, `SpiderVenomWeapon`, `ZombieBiteWeapon`, `SkeletonAxeWeapon`, `WerewolfClawsWeapon`), and `WeaponCatalog`.
+     - Pawns (`Pawns/`): `PawnState`, `PawnIntent`, `PawnStep` with simulation-owned attack clocks (in seconds), post-attack cooldown enforcement, randomized attack selection, and `ApplyHold` root duration.
      - AI (`AI/`): `ChaseAndStrikeBrain`.
    - Excluded from Godot resource scanning via `simulation/.gdignore` and excluded from `GdTesting.csproj` compilation.
 
@@ -20,6 +20,7 @@ Overview of the C# (`net10.0`) and Godot `4.7.2` Mono project structure, boundar
      - Weapon resources (`scenes/weapons/` + `assets/weapons/*.tres`): `WeaponProfile` (`[GlobalClass] Resource`) binding each `WeaponKind` to its `SpriteFrames`, optional `ProjectileScene`, and directional muzzle offsets.
      - Pawns & Controllers (`scenes/pawns/`, `scenes/player/`, `scenes/enemies/`): `Pawn` (`CharacterBody2D, IDamageable`) executes movement, animation, melee overlaps, projectile spawning (cardinal or aimed), damage, and knockback while resolving `BodyCenter` from either `CollisionShape2D` or `CollisionPolygon2D`; child `PawnController` nodes (`PlayerController`, `ChaseAndStrikeController`) supply `PawnIntent` and loadouts.
      - Projectiles (`scenes/projectiles/`): `Projectile` (`AnimatedSprite2D`) driven by `ProjectileFlight` and `IDamageable`.
+     - World & Arenas (`scenes/world/`, `scenes/arenas/`): `TeleportPad` (`Area2D`) connects the enemy-free hub (`scenes/demo_world.tscn`) two-way with each individual enemy arena (`scenes/arenas/*_arena.tscn`).
 
 3. **Assets (`assets/sprites/`, `assets/weapons/`)**
    - Generated sprite atlases (`*.png`) and `SpriteFrames` resources (`*.tres`) live under `assets/sprites/` (with matching generator output paths in `tools/` and `generate_atlas.py`). `WeaponProfile` resources live under `assets/weapons/`. `icon.svg` stays at `res://` root.
@@ -40,13 +41,16 @@ Overview of the C# (`net10.0`) and Godot `4.7.2` Mono project structure, boundar
 
 ## Godot Project Settings (`project.godot`)
 
-- **Main scene:** `res://scenes/demo_world.tscn`
+- **Main scene (Hub):** `res://scenes/demo_world.tscn` (enemy-free hub with six two-way `TeleportPad`s leading to individual arenas in `scenes/arenas/`).
 - **Viewport:** `320×180` px with `default_texture_filter=0` (nearest-neighbor crisp pixel rendering)
 - **Renderer & features:** `4.7`, `C#`, `Forward Plus`
 - **Player pawn (`scenes/player/player.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Player`, `y_sort_enabled = true`, `texture_filter = 1`, `motion_mode = 1`), `AnimatedSprite2D` offset `(0, -14)`, `CapsuleShape2D` (radius 8 px, height 26 px, centered at `(0, -12)`), and child `PlayerController`.
 - **Brown bear pawn (`scenes/enemies/brown_bear.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Enemy`, `motion_mode = 1`), `AnimatedSprite2D` offset `(0, -17)`, `CapsuleShape2D` (radius 17 px, height 48 px, rotated 90° at `(-3, -16)`), and child `ChaseAndStrikeController`.
 - **Wolf pawn (`scenes/enemies/wolf.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Enemy`, `MoveSpeed = 52.0`, `MaxHealth = 2`, `motion_mode = 1`), `AnimatedSprite2D` offset `(0, -13)`, `CollisionPolygon2D` body collider, and child `ChaseAndStrikeController` (`EngagementRange = 18.0`).
 - **Spider pawn (`scenes/enemies/spider.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Enemy`, `MoveSpeed = 42.0`, `MaxHealth = 2`, `motion_mode = 1`), top-down `AnimatedSprite2D` offset `(0, -10)`, `CircleShape2D` (`radius = 10.0` at `(0, -10)`), and child `ChaseAndStrikeController` (`EngagementRange = 90.0`).
+- **Zombie pawn (`scenes/enemies/zombie.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Enemy`, `MoveSpeed = 24.0`, `MaxHealth = 3`, `motion_mode = 1`), `AnimatedSprite2D` offset `(0, -13)`, `CapsuleShape2D` (`8×26` at `(0, -12)`), and child `ChaseAndStrikeController` (`EngagementRange = 8.0`).
+- **Skeleton pawn (`scenes/enemies/skeleton.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Enemy`, `MoveSpeed = 48.0`, `MaxHealth = 2`, `motion_mode = 1`), `AnimatedSprite2D` offset `(0, -14)`, `CapsuleShape2D` (`8×26` at `(0, -12)`), and child `ChaseAndStrikeController` (`EngagementRange = 12.0`).
+- **Werewolf pawn (`scenes/enemies/werewolf.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Enemy`, `MoveSpeed = 68.0`, `MaxHealth = 4`, `motion_mode = 1`), `AnimatedSprite2D` offset `(0, -18)`, `CapsuleShape2D` (`11×34` at `(0, -16)`, ~25% larger than Player), and child `ChaseAndStrikeController` (`EngagementRange = 18.0`).
 
 ## Ignore Boundaries
 

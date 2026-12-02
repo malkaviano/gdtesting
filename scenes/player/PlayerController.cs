@@ -87,6 +87,11 @@ public partial class PlayerController : PawnController
             return false;
         }
 
+        if (slotIndex == ActiveSlot)
+        {
+            return true;
+        }
+
         WeaponProfile? profile = Loadout[slotIndex];
         if (profile is null)
         {

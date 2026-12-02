@@ -27,4 +27,5 @@ public sealed class CrossbowWeapon : Weapon
     public override WeaponKind Kind => WeaponKind.Crossbow;
     public override AttackMove? PrimaryAttack => ShotMove;
     public override AttackMove? SecondaryAttack => BackstepShotMove;
+    public override double CooldownSeconds => 0.35;
 }

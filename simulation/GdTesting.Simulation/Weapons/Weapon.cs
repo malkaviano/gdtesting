@@ -10,12 +10,23 @@ public abstract class Weapon
     public abstract WeaponKind Kind { get; }
     public abstract AttackMove? PrimaryAttack { get; }
     public virtual AttackMove? SecondaryAttack => null;
+
+    /// <summary>
+    /// Post-attack recovery cooldown in seconds before the weapon can start another attack.
+    /// </summary>
+    public abstract double CooldownSeconds { get; }
+
     public bool CanAttack => PrimaryAttack is not null || SecondaryAttack is not null;
 
     /// <summary>
     /// Resolves the <see cref="AttackMove"/> mapped to <paramref name="input"/>, if supported.
     /// </summary>
-    public AttackMove? ResolveAttack(AttackInput input) => input switch
+    public AttackMove? ResolveAttack(AttackInput input) => ResolveAttack(input, null);
+
+    /// <summary>
+    /// Resolves the <see cref="AttackMove"/> mapped to <paramref name="input"/> using an optional RNG selector.
+    /// </summary>
+    public virtual AttackMove? ResolveAttack(AttackInput input, Func<int, int>? randomIndex) => input switch
     {
         AttackInput.Primary => PrimaryAttack,
         AttackInput.Secondary => SecondaryAttack,

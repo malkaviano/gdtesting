@@ -1,9 +1,7 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_player"]
-[ext_resource type="PackedScene" path="res://scenes/enemies/brown_bear.tscn" id="2_bear"]
-[ext_resource type="PackedScene" path="res://scenes/enemies/wolf.tscn" id="3_wolf"]
-[ext_resource type="PackedScene" path="res://scenes/enemies/spider.tscn" id="4_spider"]
+[ext_resource type="PackedScene" path="res://scenes/world/teleport_pad.tscn" id="2_pad"]
 
 [node name="DemoWorld" type="Node2D"]
 y_sort_enabled = true
@@ -11,11 +9,38 @@ y_sort_enabled = true
 [node name="Player" parent="." instance=ExtResource("1_player")]
 position = Vector2(160, 96)
 
-[node name="BrownBear" parent="." instance=ExtResource("2_bear")]
-position = Vector2(270, 96)
+[node name="BearPad" parent="." instance=ExtResource("2_pad")]
+position = Vector2(46, 38)
+TargetScenePath = "res://scenes/arenas/brown_bear_arena.tscn"
+DestinationLabel = "Bear"
+PadTint = Color(0.85, 0.58, 0.42, 1)
 
-[node name="Wolf" parent="." instance=ExtResource("3_wolf")]
-position = Vector2(55, 110)
+[node name="WolfPad" parent="." instance=ExtResource("2_pad")]
+position = Vector2(46, 96)
+TargetScenePath = "res://scenes/arenas/wolf_arena.tscn"
+DestinationLabel = "Wolf"
+PadTint = Color(0.75, 0.82, 0.92, 1)
 
-[node name="Spider" parent="." instance=ExtResource("4_spider")]
-position = Vector2(245, 34)
+[node name="SpiderPad" parent="." instance=ExtResource("2_pad")]
+position = Vector2(46, 152)
+TargetScenePath = "res://scenes/arenas/spider_arena.tscn"
+DestinationLabel = "Spider"
+PadTint = Color(0.55, 0.95, 0.45, 1)
+
+[node name="ZombiePad" parent="." instance=ExtResource("2_pad")]
+position = Vector2(274, 38)
+TargetScenePath = "res://scenes/arenas/zombie_arena.tscn"
+DestinationLabel = "Zombie"
+PadTint = Color(0.65, 0.88, 0.55, 1)
+
+[node name="SkeletonPad" parent="." instance=ExtResource("2_pad")]
+position = Vector2(274, 96)
+TargetScenePath = "res://scenes/arenas/skeleton_arena.tscn"
+DestinationLabel = "Skeleton"
+PadTint = Color(0.95, 0.92, 0.8, 1)
+
+[node name="WerewolfPad" parent="." instance=ExtResource("2_pad")]
+position = Vector2(274, 152)
+TargetScenePath = "res://scenes/arenas/werewolf_arena.tscn"
+DestinationLabel = "Werewolf"
+PadTint = Color(0.85, 0.45, 0.55, 1)

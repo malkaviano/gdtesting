@@ -105,4 +105,74 @@ public sealed class WeaponTests
         Assert.Equal(1, shot.Projectile.Damage);
         Assert.Null(weapon.SecondaryAttack);
     }
+
+    [Fact]
+    public void ZombieBiteDefinesTwoSecondHoldAttack()
+    {
+        Weapon weapon = WeaponCatalog.Create(WeaponKind.ZombieBite);
+
+        Assert.IsType<ZombieBiteWeapon>(weapon);
+        Assert.Equal(2.30, weapon.PrimaryAttack!.DurationSeconds);
+        Assert.Equal(1.50, weapon.CooldownSeconds);
+        var bite = Assert.IsType<MeleeStrikeEffect>(weapon.PrimaryAttack.Effect);
+        Assert.Equal(0.30, bite.TriggerTimeSeconds);
+        Assert.Equal(2.0, bite.HoldDurationSeconds);
+        Assert.Equal(1, bite.Damage);
+        Assert.Equal(0.0f, bite.Knockback);
+        Assert.Equal(MeleeOrigin.FrontSurface, bite.Origin);
+    }
+
+    [Fact]
+    public void EveryWeaponDeclaresExpectedCooldown()
+    {
+        foreach (WeaponKind kind in Enum.GetValues<WeaponKind>())
+        {
+            Weapon weapon = WeaponCatalog.Create(kind);
+            if (kind == WeaponKind.Unarmed)
+            {
+                Assert.Equal(0.0, weapon.CooldownSeconds);
+            }
+            else
+            {
+                Assert.True(weapon.CooldownSeconds > 0.0, $"{kind} must declare a positive cooldown.");
+            }
+        }
+
+        Assert.Equal(0.15, WeaponCatalog.Create(WeaponKind.Longsword1H).CooldownSeconds);
+        Assert.Equal(0.20, WeaponCatalog.Create(WeaponKind.Greatsword2H).CooldownSeconds);
+        Assert.Equal(0.35, WeaponCatalog.Create(WeaponKind.Crossbow).CooldownSeconds);
+        Assert.Equal(0.60, WeaponCatalog.Create(WeaponKind.BearClaws).CooldownSeconds);
+        Assert.Equal(0.50, WeaponCatalog.Create(WeaponKind.WolfBite).CooldownSeconds);
+        Assert.Equal(0.80, WeaponCatalog.Create(WeaponKind.SpiderVenom).CooldownSeconds);
+        Assert.Equal(1.50, WeaponCatalog.Create(WeaponKind.ZombieBite).CooldownSeconds);
+        Assert.Equal(0.45, WeaponCatalog.Create(WeaponKind.SkeletonAxe).CooldownSeconds);
+        Assert.Equal(0.40, WeaponCatalog.Create(WeaponKind.WerewolfClaws).CooldownSeconds);
+    }
+
+    [Fact]
+    public void SkeletonAxeDefinesHandAxeChop()
+    {
+        Weapon weapon = WeaponCatalog.Create(WeaponKind.SkeletonAxe);
+
+        Assert.IsType<SkeletonAxeWeapon>(weapon);
+        Assert.Equal(0.70, weapon.PrimaryAttack!.DurationSeconds);
+        var chop = Assert.IsType<MeleeStrikeEffect>(weapon.PrimaryAttack.Effect);
+        Assert.Equal(0.25, chop.TriggerTimeSeconds);
+        Assert.Equal(1, chop.Damage);
+        Assert.Equal(6.0f, chop.Knockback);
+        Assert.Equal(MeleeOrigin.FrontSurface, chop.Origin);
+    }
+
+    [Fact]
+    public void WerewolfClawsRandomizesAcrossThreeClawMoves()
+    {
+        Weapon weapon = WeaponCatalog.Create(WeaponKind.WerewolfClaws);
+
+        Assert.IsType<WerewolfClawsWeapon>(weapon);
+        Assert.Equal(3, WerewolfClawsWeapon.PrimaryMoves.Count);
+        Assert.Equal("attack", weapon.ResolveAttack(AttackInput.Primary, _ => 0)!.AnimationPrefix);
+        Assert.Equal("rend", weapon.ResolveAttack(AttackInput.Primary, _ => 1)!.AnimationPrefix);
+        Assert.Equal("pounce", weapon.ResolveAttack(AttackInput.Primary, _ => 2)!.AnimationPrefix);
+        Assert.Null(weapon.ResolveAttack(AttackInput.Secondary, _ => 0));
+    }
 }

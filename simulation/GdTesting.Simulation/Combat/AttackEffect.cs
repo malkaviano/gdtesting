@@ -23,7 +23,8 @@ public sealed record MeleeStrikeEffect(
     float Radius,
     int Damage = 1,
     float Knockback = 0.0f,
-    MeleeOrigin Origin = MeleeOrigin.FrontSurface) : AttackEffect(TriggerTimeSeconds);
+    MeleeOrigin Origin = MeleeOrigin.FrontSurface,
+    double HoldDurationSeconds = 0.0) : AttackEffect(TriggerTimeSeconds);
 
 /// <summary>
 /// Projectile spawn event emitted when a ranged attack fires.

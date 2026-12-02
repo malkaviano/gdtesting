@@ -17,6 +17,7 @@ namespace GdTesting.Specs;
 public sealed class WolfSceneSpec
 {
     private const string WolfScenePath = "res://scenes/enemies/wolf.tscn";
+    private const string ArenaScenePath = "res://scenes/arenas/wolf_arena.tscn";
 
     [TestCase]
     public async Task DefaultsToSmallerBodyAndWolfBiteWeapon()
@@ -69,12 +70,10 @@ public sealed class WolfSceneSpec
         float expectedPushX,
         float expectedPushY)
     {
-        ISceneRunner runner = ISceneRunner.Load("res://scenes/demo_world.tscn", autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(ArenaScenePath, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var world = runner.Scene();
-        world.GetNodeOrNull("BrownBear")?.Free();
-        world.GetNodeOrNull("Spider")?.Free();
         var player = world.GetNode<Pawn>("Player");
         var wolf = world.GetNode<Pawn>("Wolf");
         wolf.Position = player.Position + new Vector2(spawnOffsetX, spawnOffsetY);
@@ -90,12 +89,10 @@ public sealed class WolfSceneSpec
     [TestCase]
     public async Task WolfIsDefeatedInTwoHits()
     {
-        ISceneRunner runner = ISceneRunner.Load("res://scenes/demo_world.tscn", autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(ArenaScenePath, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var world = runner.Scene();
-        world.GetNodeOrNull("BrownBear")?.Free();
-        world.GetNodeOrNull("Spider")?.Free();
         var player = world.GetNode<Pawn>("Player");
         var wolf = world.GetNode<Pawn>("Wolf");
         var controller = (PlayerController)player.Controller!;

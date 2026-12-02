@@ -1,0 +1,160 @@
+using System.Linq;
+using System.Threading.Tasks;
+using GdUnit4;
+using Godot;
+using GdTesting.Scenes.Enemies;
+using GdTesting.Scenes.Pawns;
+using GdTesting.Scenes.Player;
+using GdTesting.Scenes.Projectiles;
+using GdTesting.Simulation;
+using GdTesting.Simulation.Weapons;
+using static GdUnit4.Assertions;
+
+namespace GdTesting.Specs;
+
+[TestSuite]
+[RequireGodotRuntime]
+public sealed class ZombieSceneSpec
+{
+    private const string ZombieScenePath = "res://scenes/enemies/zombie.tscn";
+    private const string ArenaScenePath = "res://scenes/arenas/zombie_arena.tscn";
+
+    [TestCase]
+    public async Task DefaultsToSlowShambleAndZombieBiteWeapon()
+    {
+        ISceneRunner runner = ISceneRunner.Load(ZombieScenePath, autoFree: true);
+        await runner.AwaitIdleFrame();
+
+        var zombie = (Pawn)runner.Scene();
+        var anim = zombie.GetNode<AnimatedSprite2D>("AnimatedSprite2D");
+        AssertObject(zombie.Controller).IsInstanceOf<ChaseAndStrikeController>();
+        var controller = (ChaseAndStrikeController)zombie.Controller!;
+
+        AssertThat(zombie.Faction).IsEqual(Faction.Enemy);
+        AssertThat(zombie.WeaponKind).IsEqual(WeaponKind.ZombieBite);
+        AssertInt(zombie.MaxHealth).IsEqual(3);
+        AssertInt(zombie.Health).IsEqual(3);
+        AssertFloat(zombie.MoveSpeed).IsEqual(24.0f);
+        AssertFloat(controller.EngagementRange).IsEqual(8.0f);
+        AssertThat(anim.Offset).IsEqual(new Vector2(0, -13));
+        AssertString(anim.Animation.ToString()).IsEqual("idle_left");
+    }
+
+    [TestCase(36, 0)]
+    [TestCase(-36, 0)]
+    [TestCase(0, 36)]
+    [TestCase(0, -36)]
+    public async Task ZombieApproachesBitesAndHoldsPlayerFromAllFourDirections(float spawnOffsetX, float spawnOffsetY)
+    {
+        ISceneRunner runner = ISceneRunner.Load(ArenaScenePath, autoFree: true);
+        await runner.AwaitIdleFrame();
+
+        var world = runner.Scene();
+        var player = world.GetNode<Pawn>("Player");
+        var zombie = world.GetNode<Pawn>("Zombie");
+        zombie.Position = player.Position + new Vector2(spawnOffsetX, spawnOffsetY);
+
+        await runner.AwaitMillis(1100);
+
+        AssertInt(player.Health).IsEqual(player.MaxHealth - 1);
+        AssertBool(player.IsHeld).IsTrue();
+    }
+
+    [TestCase]
+    public async Task DefeatingGrabbingZombieReleasesPlayerHoldEarly()
+    {
+        ISceneRunner runner = ISceneRunner.Load(ArenaScenePath, autoFree: true);
+        await runner.AwaitIdleFrame();
+
+        var world = runner.Scene();
+        var player = world.GetNode<Pawn>("Player");
+        var zombie = world.GetNode<Pawn>("Zombie");
+        var controller = (PlayerController)player.Controller!;
+        controller.SelectSlot(1);
+        zombie.Position = player.Position + Vector2.Right * 20;
+
+        await runner.AwaitMillis(360);
+        AssertInt(player.Health).IsEqual(player.MaxHealth - 1);
+        AssertBool(player.IsHeld).IsTrue();
+
+        for (int swing = 0; swing < 2; swing++)
+        {
+            player.Simulation.SetFacing(FacingDirection.Right);
+            AssertBool(player.TryTriggerAttack()).IsTrue();
+            await runner.AwaitMillis(560);
+        }
+
+        AssertBool(player.IsHeld).IsTrue();
+        player.Simulation.SetFacing(FacingDirection.Right);
+        AssertBool(player.TryTriggerAttack()).IsTrue();
+        await runner.AwaitMillis(220);
+
+        await runner.AwaitIdleFrame();
+        AssertObject(world.GetNodeOrNull("Zombie")).IsNull();
+        AssertBool(player.IsHeld).IsFalse();
+    }
+
+    [TestCase]
+    public async Task ZombieReleasesPlayerAfterBiteAndRespectsCooldown()
+    {
+        ISceneRunner runner = ISceneRunner.Load(ArenaScenePath, autoFree: true);
+        await runner.AwaitIdleFrame();
+
+        var world = runner.Scene();
+        var player = world.GetNode<Pawn>("Player");
+        var zombie = world.GetNode<Pawn>("Zombie");
+        zombie.Position = player.Position + Vector2.Right * 20;
+
+        await runner.AwaitMillis(420);
+        AssertBool(player.IsHeld).IsTrue();
+        AssertInt(player.Health).IsEqual(player.MaxHealth - 1);
+        AssertBool(zombie.IsAttacking).IsTrue();
+
+        // After the 2.30 s bite concludes, hold ends cleanly and Zombie enters its 1.50 s cooldown.
+        await runner.AwaitMillis(2050);
+        AssertBool(zombie.IsAttacking).IsFalse();
+        AssertBool(zombie.IsOnCooldown).IsTrue();
+        AssertBool(player.IsHeld).IsFalse();
+        AssertInt(player.Health).IsEqual(player.MaxHealth - 1);
+
+        // Player can walk away freely during the Zombie's cooldown without taking a second bite.
+        Vector2 escapeStart = player.Position;
+        runner.SimulateKeyPress(Key.A);
+        await runner.AwaitMillis(350);
+        runner.SimulateKeyRelease(Key.A);
+
+        AssertFloat(player.Position.X).IsLess(escapeStart.X - 15.0f);
+        AssertInt(player.Health).IsEqual(player.MaxHealth - 1);
+    }
+
+    [TestCase]
+    public async Task ZombieIsDefeatedInThreeCrossbowShots()
+    {
+        ISceneRunner runner = ISceneRunner.Load(ArenaScenePath, autoFree: true);
+        await runner.AwaitIdleFrame();
+
+        var world = runner.Scene();
+        var player = world.GetNode<Pawn>("Player");
+        var zombie = world.GetNode<Pawn>("Zombie");
+        var controller = (PlayerController)player.Controller!;
+
+        zombie.SetPhysicsProcess(false);
+        zombie.Position = player.Position + Vector2.Right * 70;
+        controller.SelectSlot(2);
+        player.Simulation.SetFacing(FacingDirection.Right);
+
+        for (int shot = 0; shot < 3; shot++)
+        {
+            AssertBool(player.TryTriggerAttack()).IsTrue();
+            await runner.AwaitMillis(850);
+            AssertInt(world.GetChildren().OfType<Projectile>().Count()).IsEqual(0);
+            if (shot < 2)
+            {
+                AssertInt(zombie.Health).IsEqual(2 - shot);
+            }
+        }
+
+        AssertObject(world.GetNodeOrNull("Zombie")).IsNull();
+        AssertInt(world.GetChildren().OfType<Pawn>().Count(pawn => pawn.Faction == Faction.Enemy)).IsEqual(0);
+    }
+}

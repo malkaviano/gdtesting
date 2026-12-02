@@ -32,4 +32,5 @@ public sealed class LongswordWeapon : Weapon
     public override WeaponKind Kind => WeaponKind.Longsword1H;
     public override AttackMove? PrimaryAttack => SlashMove;
     public override AttackMove? SecondaryAttack => ThrustMove;
+    public override double CooldownSeconds => 0.15;
 }

@@ -1,0 +1,25 @@
+using GdTesting.Simulation.Combat;
+
+namespace GdTesting.Simulation.Weapons;
+
+/// <summary>
+/// Compact hand-axe chop used by skeleton warriors.
+/// </summary>
+public sealed class SkeletonAxeWeapon : Weapon
+{
+    private static readonly AttackMove ChopMove = new(
+        "attack",
+        0.70,
+        AttackMotion.None,
+        new MeleeStrikeEffect(
+            TriggerTimeSeconds: 0.25,
+            ForwardOffset: 5.0f,
+            Radius: 13.0f,
+            Damage: 1,
+            Knockback: 6.0f,
+            Origin: MeleeOrigin.FrontSurface));
+
+    public override WeaponKind Kind => WeaponKind.SkeletonAxe;
+    public override AttackMove? PrimaryAttack => ChopMove;
+    public override double CooldownSeconds => 0.45;
+}

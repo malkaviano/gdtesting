@@ -17,6 +17,7 @@ namespace GdTesting.Specs;
 public sealed class SpiderSceneSpec
 {
     private const string SpiderScenePath = "res://scenes/enemies/spider.tscn";
+    private const string ArenaScenePath = "res://scenes/arenas/spider_arena.tscn";
 
     [TestCase]
     public async Task DefaultsToTopDownBodyAndSpiderVenomWeapon()
@@ -46,12 +47,10 @@ public sealed class SpiderSceneSpec
     [TestCase(60, -50)]
     public async Task SpiderSpitsVenomAndHitsPlayerFromAllDirections(float offsetX, float offsetY)
     {
-        ISceneRunner runner = ISceneRunner.Load("res://scenes/demo_world.tscn", autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(ArenaScenePath, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var world = runner.Scene();
-        world.GetNodeOrNull("BrownBear")?.Free();
-        world.GetNodeOrNull("Wolf")?.Free();
         var player = world.GetNode<Pawn>("Player");
         var spider = world.GetNode<Pawn>("Spider");
         spider.Position = player.Position + new Vector2(offsetX, offsetY);
@@ -66,12 +65,10 @@ public sealed class SpiderSceneSpec
     [TestCase]
     public async Task SpiderChasesIntoRangeThenSpitsVenom()
     {
-        ISceneRunner runner = ISceneRunner.Load("res://scenes/demo_world.tscn", autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(ArenaScenePath, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var world = runner.Scene();
-        world.GetNodeOrNull("BrownBear")?.Free();
-        world.GetNodeOrNull("Wolf")?.Free();
         var player = world.GetNode<Pawn>("Player");
         var spider = world.GetNode<Pawn>("Spider");
         spider.Position = player.Position + new Vector2(130, 0);
@@ -86,12 +83,10 @@ public sealed class SpiderSceneSpec
     [TestCase]
     public async Task SpiderIsDefeatedInTwoCrossbowShots()
     {
-        ISceneRunner runner = ISceneRunner.Load("res://scenes/demo_world.tscn", autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(ArenaScenePath, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var world = runner.Scene();
-        world.GetNodeOrNull("BrownBear")?.Free();
-        world.GetNodeOrNull("Wolf")?.Free();
         var player = world.GetNode<Pawn>("Player");
         var spider = world.GetNode<Pawn>("Spider");
         var controller = (PlayerController)player.Controller!;

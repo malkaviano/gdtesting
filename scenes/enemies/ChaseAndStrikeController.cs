@@ -55,7 +55,11 @@ public partial class ChaseAndStrikeController : PawnController
         float nearestDistSq = float.MaxValue;
         foreach (Pawn candidate in GetTree().GetNodesInGroup(Pawn.GroupName).OfType<Pawn>())
         {
-            if (candidate == self || !candidate.IsAlive || !self.Faction.IsHostileTo(candidate.Faction))
+            if (candidate == self
+                || !IsInstanceValid(candidate)
+                || candidate.IsQueuedForDeletion()
+                || !candidate.IsAlive
+                || !self.Faction.IsHostileTo(candidate.Faction))
             {
                 continue;
             }

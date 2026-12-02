@@ -25,17 +25,20 @@ public readonly record struct PawnStep(
     Vector2? AimDirection = null);
 
 /// <summary>
-/// Pure simulation state machine for any combat pawn (movement, facing, health, weapon, and attack clock).
+/// Pure simulation state machine for any combat pawn (movement, facing, health, hold status, weapon, and attack clock).
 /// </summary>
 public sealed class PawnState
 {
     public const float DefaultMoveSpeed = 90.0f;
     public const int DefaultMaxHealth = 5;
 
+    private readonly Func<int, int> _randomIndex;
     private AttackMove? _activeAttack;
     private double _attackElapsed;
     private bool _effectTriggered;
     private Vector2? _activeAttackAim;
+    private double _attackCooldownRemaining;
+    private double _holdRemaining;
 
     public float MoveSpeed { get; }
     public FacingDirection Facing { get; private set; }
@@ -43,18 +46,23 @@ public sealed class PawnState
     public bool IsAlive => Health.IsAlive;
     public Weapon EquippedWeapon { get; private set; }
     public bool IsAttacking => _activeAttack is not null;
+    public bool IsOnCooldown => _attackCooldownRemaining > 0.0;
+    public double AttackCooldownRemainingSeconds => _attackCooldownRemaining;
+    public bool IsHeld => _holdRemaining > 0.0;
+    public double HoldRemainingSeconds => _holdRemaining;
     public bool CanAttack => EquippedWeapon.CanAttack;
     public string CurrentIdleAnimation => $"idle_{Facing.ToAnimationSuffix()}";
     public string CurrentAttackAnimation => _activeAttack?.GetAnimationName(Facing) ?? CurrentIdleAnimation;
 
     /// <summary>
-    /// Initializes a new pawn state with optional starting weapon, facing, speed, and health.
+    /// Initializes a new pawn state with optional starting weapon, facing, speed, health, and RNG selector.
     /// </summary>
     public PawnState(
         Weapon? initialWeapon = null,
         FacingDirection initialFacing = FacingDirection.Down,
         float moveSpeed = DefaultMoveSpeed,
-        int maxHealth = DefaultMaxHealth)
+        int maxHealth = DefaultMaxHealth,
+        Func<int, int>? randomIndex = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(moveSpeed);
 
@@ -62,16 +70,18 @@ public sealed class PawnState
         Facing = initialFacing;
         MoveSpeed = moveSpeed;
         Health = new HealthState(maxHealth);
+        _randomIndex = randomIndex ?? Random.Shared.Next;
     }
 
     /// <summary>
-    /// Equips <paramref name="weapon"/> and cancels any ongoing attack.
+    /// Equips <paramref name="weapon"/> and cancels any ongoing attack or cooldown.
     /// </summary>
     public void EquipWeapon(Weapon weapon)
     {
         ArgumentNullException.ThrowIfNull(weapon);
         EquippedWeapon = weapon;
         ClearActiveAttack();
+        _attackCooldownRemaining = 0.0;
     }
 
     /// <summary>
@@ -86,7 +96,26 @@ public sealed class PawnState
     }
 
     /// <summary>
-    /// Applies damage to the pawn's health and cancels any active attack on death.
+    /// Roots the pawn in place for at least <paramref name="durationSeconds"/> while alive.
+    /// </summary>
+    public void ApplyHold(double durationSeconds)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(durationSeconds);
+        if (!IsAlive || durationSeconds == 0.0)
+        {
+            return;
+        }
+
+        _holdRemaining = Math.Max(_holdRemaining, durationSeconds);
+    }
+
+    /// <summary>
+    /// Releases any active hold status immediately.
+    /// </summary>
+    public void ClearHold() => _holdRemaining = 0.0;
+
+    /// <summary>
+    /// Applies damage to the pawn's health and clears active attacks, cooldowns, and holds on death.
     /// </summary>
     public bool TakeDamage(int amount)
     {
@@ -94,22 +123,24 @@ public sealed class PawnState
         if (!IsAlive)
         {
             ClearActiveAttack();
+            _attackCooldownRemaining = 0.0;
+            ClearHold();
         }
 
         return applied;
     }
 
     /// <summary>
-    /// Starts the attack bound to <paramref name="input"/> if alive, idle/moving, and supported by the weapon.
+    /// Starts the attack bound to <paramref name="input"/> if alive, off cooldown, and supported by the weapon.
     /// </summary>
     public bool TryStartAttack(AttackInput input = AttackInput.Primary)
     {
-        if (!IsAlive || IsAttacking)
+        if (!IsAlive || IsAttacking || IsOnCooldown)
         {
             return false;
         }
 
-        AttackMove? move = EquippedWeapon.ResolveAttack(input);
+        AttackMove? move = EquippedWeapon.ResolveAttack(input, _randomIndex);
         if (move is null)
         {
             return false;
@@ -123,7 +154,7 @@ public sealed class PawnState
     }
 
     /// <summary>
-    /// Advances locomotion, attack clock, and effect triggers for a single tick.
+    /// Advances locomotion, hold timer, attack clock, and effect triggers for a single tick.
     /// </summary>
     public PawnStep Step(PawnIntent intent, double deltaSeconds = 1.0 / 60.0)
     {
@@ -132,6 +163,17 @@ public sealed class PawnState
         if (!IsAlive)
         {
             return new PawnStep(Vector2.Zero, Facing, CurrentIdleAnimation);
+        }
+
+        bool heldThisStep = _holdRemaining > 0.0;
+        if (heldThisStep)
+        {
+            _holdRemaining = Math.Max(0.0, _holdRemaining - deltaSeconds);
+        }
+
+        if (!IsAttacking && _attackCooldownRemaining > 0.0)
+        {
+            _attackCooldownRemaining = Math.Max(0.0, _attackCooldownRemaining - deltaSeconds);
         }
 
         bool attackStarted = false;
@@ -158,7 +200,9 @@ public sealed class PawnState
         if (_activeAttack is { } attack)
         {
             double previousElapsed = _attackElapsed;
-            Vector2 velocity = attack.Motion.SampleVelocity(Facing, previousElapsed, deltaSeconds);
+            Vector2 velocity = heldThisStep
+                ? Vector2.Zero
+                : attack.Motion.SampleVelocity(Facing, previousElapsed, deltaSeconds);
             _attackElapsed += deltaSeconds;
 
             AttackEffect? triggered = null;
@@ -174,10 +218,16 @@ public sealed class PawnState
             {
                 FacingDirection finishedFacing = Facing;
                 ClearActiveAttack();
+                _attackCooldownRemaining = Math.Max(0.0, EquippedWeapon.CooldownSeconds);
                 return new PawnStep(velocity, finishedFacing, CurrentIdleAnimation, triggered, attackStarted, triggeredAim);
             }
 
             return new PawnStep(velocity, Facing, attack.GetAnimationName(Facing), triggered, attackStarted, triggeredAim);
+        }
+
+        if (heldThisStep)
+        {
+            return new PawnStep(Vector2.Zero, Facing, CurrentIdleAnimation);
         }
 
         Vector2 direction = intent.MoveDirection.LengthSquared() > 1.0f

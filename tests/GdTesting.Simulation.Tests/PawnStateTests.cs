@@ -284,4 +284,150 @@ public sealed class PawnStateTests
         Assert.False(spider.IsAttacking);
         Assert.Equal("idle_right", finish.AnimationName);
     }
+
+    [Fact]
+    public void ApplyHoldRootsMovementForTwoSecondsWhileAllowingAttacks()
+    {
+        var player = new PawnState(new LongswordWeapon(), FacingDirection.Right);
+        player.ApplyHold(2.0);
+        Assert.True(player.IsHeld);
+
+        // Movement is zeroed while held, even with move input or thrust motion, until hold expires.
+        PawnStep idleHeld = player.Step(new PawnIntent(Vector2.UnitY), 0.50);
+        Assert.Equal(Vector2.Zero, idleHeld.Velocity);
+        Assert.Equal(FacingDirection.Down, idleHeld.Facing);
+        Assert.True(player.IsHeld);
+
+        Assert.True(player.TryStartAttack(AttackInput.Secondary));
+        PawnStep thrustHeld = player.Step(new PawnIntent(Vector2.UnitY), 0.10);
+        Assert.Equal(Vector2.Zero, thrustHeld.Velocity);
+
+        player.Step(default, 1.50);
+        Assert.False(player.IsHeld);
+
+        PawnStep freeWalk = player.Step(new PawnIntent(Vector2.UnitX), 0.10);
+        Assert.True(freeWalk.Velocity.X > 0.0f);
+    }
+
+    [Fact]
+    public void ClearHoldReleasesImmediately()
+    {
+        var player = new PawnState(new LongswordWeapon());
+        player.ApplyHold(2.0);
+        Assert.True(player.IsHeld);
+
+        player.ClearHold();
+        Assert.False(player.IsHeld);
+        Assert.True(player.Step(new PawnIntent(Vector2.UnitX)).Velocity.X > 0.0f);
+    }
+
+    [Fact]
+    public void WerewolfClawsUsesInjectedRandomSelectorForEachAttack()
+    {
+        int nextIndex = 0;
+        var werewolf = new PawnState(
+            new WerewolfClawsWeapon(),
+            FacingDirection.Right,
+            moveSpeed: 68.0f,
+            maxHealth: 4,
+            randomIndex: _ => nextIndex++);
+
+        Assert.True(werewolf.TryStartAttack());
+        Assert.Equal("attack_right", werewolf.CurrentAttackAnimation);
+        werewolf.Step(default, 0.70);
+        Assert.False(werewolf.IsAttacking);
+        Assert.True(werewolf.IsOnCooldown);
+        Assert.False(werewolf.TryStartAttack());
+
+        werewolf.Step(default, 0.40);
+        Assert.False(werewolf.IsOnCooldown);
+
+        Assert.True(werewolf.TryStartAttack());
+        Assert.Equal("rend_right", werewolf.CurrentAttackAnimation);
+        PawnStep rendHit = werewolf.Step(default, 0.40);
+        var rendEffect = Assert.IsType<MeleeStrikeEffect>(rendHit.TriggeredEffect);
+        Assert.Equal(2, rendEffect.Damage);
+        werewolf.Step(default, 0.50);
+        Assert.True(werewolf.IsOnCooldown);
+        werewolf.Step(default, 0.40);
+        Assert.False(werewolf.IsOnCooldown);
+
+        Assert.True(werewolf.TryStartAttack());
+        Assert.Equal("pounce_right", werewolf.CurrentAttackAnimation);
+    }
+
+    [Fact]
+    public void WeaponCooldownBlocksImmediateReattackWhileAllowingMovement()
+    {
+        var pawn = new PawnState(new LongswordWeapon(), FacingDirection.Right, moveSpeed: 90.0f);
+        Assert.True(pawn.TryStartAttack());
+
+        pawn.Step(default, 0.40);
+        Assert.False(pawn.IsAttacking);
+        Assert.True(pawn.IsOnCooldown);
+        Assert.Equal(0.15, pawn.AttackCooldownRemainingSeconds, precision: 4);
+        Assert.False(pawn.TryStartAttack());
+
+        PawnStep cooledWalk = pawn.Step(new PawnIntent(Vector2.UnitX, AttackInput.Primary), 0.05);
+        Assert.False(cooledWalk.AttackStarted);
+        Assert.Equal(90.0f, cooledWalk.Velocity.X, precision: 3);
+        Assert.True(pawn.IsOnCooldown);
+
+        pawn.Step(default, 0.10);
+        Assert.False(pawn.IsOnCooldown);
+
+        Assert.True(pawn.TryStartAttack());
+        Assert.True(pawn.IsAttacking);
+    }
+
+    [Fact]
+    public void ZombieBiteReleasesPlayerAfterTwoSecondsAndEntersCooldown()
+    {
+        var zombie = new PawnState(new ZombieBiteWeapon(), FacingDirection.Right, moveSpeed: 24.0f, maxHealth: 3);
+        var player = new PawnState(new LongswordWeapon(), FacingDirection.Left, moveSpeed: 90.0f, maxHealth: 5);
+
+        const double dt = 0.05;
+        for (int tick = 0; tick < 46; tick++)
+        {
+            PawnStep zStep = zombie.Step(new PawnIntent(Vector2.Zero, AttackInput.Primary, FacingDirection.Right), dt);
+            if (zStep.TriggeredEffect is MeleeStrikeEffect melee)
+            {
+                player.TakeDamage(melee.Damage);
+                player.ApplyHold(melee.HoldDurationSeconds);
+            }
+
+            PawnStep pStep = player.Step(new PawnIntent(Vector2.UnitX), dt);
+            if (tick >= 5 && tick <= 43)
+            {
+                Assert.True(player.IsHeld);
+                Assert.Equal(Vector2.Zero, pStep.Velocity);
+            }
+            else if (tick == 44)
+            {
+                Assert.Equal(Vector2.Zero, pStep.Velocity);
+            }
+        }
+
+        // Bite completes at 2.30 s (0.30 windup + 2.00 hold): hold clears and 1.50 s cooldown starts.
+        Assert.False(player.IsHeld);
+        Assert.False(zombie.IsAttacking);
+        Assert.True(zombie.IsOnCooldown);
+        Assert.Equal(1.50, zombie.AttackCooldownRemainingSeconds, precision: 3);
+
+        // Player can walk away freely while Zombie is unable to start another bite during cooldown.
+        for (int tick = 0; tick < 20; tick++)
+        {
+            PawnStep zCooldown = zombie.Step(new PawnIntent(Vector2.Zero, AttackInput.Primary, FacingDirection.Right), dt);
+            Assert.False(zCooldown.AttackStarted);
+            PawnStep pEscape = player.Step(new PawnIntent(-Vector2.UnitX), dt);
+            Assert.True(pEscape.Velocity.X < 0.0f);
+        }
+
+        Assert.True(zombie.IsOnCooldown);
+
+        // Once the 1.50 s cooldown finishes, Zombie can bite again.
+        zombie.Step(default, 0.50);
+        Assert.False(zombie.IsOnCooldown);
+        Assert.True(zombie.TryStartAttack());
+    }
 }

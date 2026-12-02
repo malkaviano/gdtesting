@@ -7,7 +7,11 @@ Godot 4 pixel-art spritesheet conventions, `SpriteFrames` animation layout, and 
 - **Armed character sheets (`64×64` px cells):** Character body is drawn in `32×32` local space centered horizontally, with the foot pivot at local `y = 30` → canvas `y = 46`. `AnimatedSprite2D` uses `offset = Vector2(0, -14)` so the character stands on its feet pivot.
 - **Wolf sheet (`wolf_48x48.png`):** `288×192` RGBA (`6×4` grid of `48×48` px cells) with foot baseline at `y = 37` and `AnimatedSprite2D` `offset = Vector2(0, -13)`.
 - **Spider sheet (`spider_32x32.png`):** `192×128` RGBA (`6×4` grid of `32×32` px cells) drawn in pure top-down view with `AnimatedSprite2D` `offset = Vector2(0, -10)`.
+- **Zombie sheet (`zombie_48x48.png`):** `288×192` RGBA (`6×4` grid of `48×48` px cells) with foot baseline at `y = 37` and `AnimatedSprite2D` `offset = Vector2(0, -13)`.
+- **Skeleton sheet (`skeleton_64x64.png`):** `384×256` RGBA (`6×4` grid of `64×64` px cells) with foot baseline at `y = 46` and `AnimatedSprite2D` `offset = Vector2(0, -14)`.
+- **Werewolf sheet (`werewolf_64x64.png`):** `640×256` RGBA (`10×4` grid of `64×64` px cells) with foot baseline at `y = 50` and `AnimatedSprite2D` `offset = Vector2(0, -18)`.
 - **Venom glob strip (`venom_glob_16x16.png`):** `64×16` RGBA (`4×1` strip of `16×16` px cells: `down`, `left`, `right`, `up`).
+- **Teleport pad (`teleport_pad_32x32.png`):** `32×32` RGBA arcane stone portal ring used by `scenes/world/teleport_pad.tscn`.
 - **Unarmed character sheet (`character_unarmed_32x32.png`):** `128×128` RGBA (`4×4` grid of `32×32` px cells).
 - **Crossbow bolt strip (`bolt_xbow_16x16.png`):** `64×16` RGBA (`4×1` horizontal strip of `16×16` px cells: `down`, `left`, `right`, `up`, with the tip leading each cell).
 
@@ -26,7 +30,9 @@ Godot 4 pixel-art spritesheet conventions, `SpriteFrames` animation layout, and 
 | --- | --- | --- | --- | --- |
 | `idle_{dir}` | 1 | `5.0` | `true` | `{dir}` in `down`, `left`, `right`, `up` |
 | `walk_{dir}` | 4 | `8.0` | `true` | Walk cycle across 4 columns |
-| `attack_{dir}` | 3, 5, or 6 | `10.0` or `12.0` | `false` | `5` frames for 1H longsword & crossbow; `6` frames for 2H greatsword; `3` poses (`4 → 5 → 0`) @ `10.0` fps (`1.10 s` bear, `0.80 s` wolf, `1.20 s` spider) |
+| `attack_{dir}` | 3, 5, or 6 | `10.0` or `12.0` | `false` | `5` frames for 1H longsword & crossbow; `6` frames for 2H greatsword; `3` poses (`4 → 5 → 0`) @ `10.0` fps (`1.10 s` bear, `0.80 s` wolf, `1.20 s` spider, `0.70 s` skeleton, `0.65 s` werewolf slash); `6` poses @ `10.0` fps (`2.00 s`) for zombie bite |
+| `rend_{dir}` | 3 | `10.0` | `false` | Werewolf heavy overhead claw slam (`0.85 s`) |
+| `pounce_{dir}` | 3 | `10.0` | `false` | Werewolf crouch and forward claw pounce (`0.75 s`) |
 | `thrust_{dir}` | 5 | `20.0` | `false` | 1H longsword chamber, push-off, held extension, retraction, and guard |
 | `whirlwind_{dir}` | 10 | `24.0` | `false` | 2H greatsword brace, eight rotation steps, then recovery |
 | `backstep_shot_{dir}` | 6 | `20.0` | `false` | Crossbow crouch, backstep, plant, fire, recoil, and reload |
@@ -45,4 +51,8 @@ Godot 4 pixel-art spritesheet conventions, `SpriteFrames` animation layout, and 
   - `tools/generate_bear.py` → `assets/sprites/brown_bear_64x64.png` (`384×256`, `6×4`) + `assets/sprites/brown_bear_frames.tres` (`walk_{dir}` @ `7.0` fps)
   - `tools/generate_wolf.py` → `assets/sprites/wolf_48x48.png` (`288×192`, `6×4`) + `assets/sprites/wolf_frames.tres` (`walk_{dir}` @ `10.0` fps)
   - `tools/generate_spider.py` → `assets/sprites/spider_32x32.png` (`192×128`, `6×4`) + `assets/sprites/spider_frames.tres` (`walk_{dir}` @ `10.0` fps), plus `assets/sprites/venom_glob_16x16.png` (`64×16`) + `assets/sprites/venom_glob_frames.tres`
+  - `tools/generate_zombie.py` → `assets/sprites/zombie_48x48.png` (`288×192`, `6×4`) + `assets/sprites/zombie_frames.tres` (`walk_{dir}` @ `5.0` fps, `attack_{dir}` `2.30 s` head-bob bite)
+  - `tools/generate_skeleton.py` → `assets/sprites/skeleton_64x64.png` (`384×256`, `6×4`) + `assets/sprites/skeleton_frames.tres` (`walk_{dir}` @ `8.0` fps)
+  - `tools/generate_werewolf.py` → `assets/sprites/werewolf_64x64.png` (`640×256`, `10×4`) + `assets/sprites/werewolf_frames.tres` (`walk_{dir}` @ `11.0` fps)
+  - `tools/generate_teleport_pad.py` → `assets/sprites/teleport_pad_32x32.png` (`32×32`)
 - **Clean root rule:** Never write diagnostic zoom previews or temporary test PNGs into the Godot project root.

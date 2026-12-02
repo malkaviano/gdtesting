@@ -1,0 +1,36 @@
+[gd_scene format=3 uid="uid://bik6qxn6duwqt"]
+
+[ext_resource type="Script" uid="uid://722um2qibq5w" path="res://scenes/pawns/Pawn.cs" id="1_pawn"]
+[ext_resource type="Script" uid="uid://byf5ssamoprkn" path="res://scenes/enemies/ChaseAndStrikeController.cs" id="2_controller"]
+[ext_resource type="Resource" path="res://assets/weapons/zombie_bite.tres" id="3_zombie_bite"]
+[ext_resource type="SpriteFrames" path="res://assets/sprites/zombie_frames.tres" id="4_zombie_frames"]
+
+[sub_resource type="CapsuleShape2D" id="ZombieBody"]
+radius = 6.0
+height = 28.0
+
+[node name="Zombie" type="CharacterBody2D" unique_id=75667413]
+y_sort_enabled = true
+texture_filter = 1
+collision_layer = 2
+motion_mode = 1
+script = ExtResource("1_pawn")
+Faction = 1
+MoveSpeed = 24.0
+MaxHealth = 3
+InitialFacing = 1
+InitialWeapon = ExtResource("3_zombie_bite")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=822252461]
+sprite_frames = ExtResource("4_zombie_frames")
+animation = &"idle_left"
+autoplay = "idle_left"
+offset = Vector2(0, -13)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1085467823]
+position = Vector2(-1, -14)
+shape = SubResource("ZombieBody")
+
+[node name="Controller" type="Node" parent="." unique_id=752722282]
+script = ExtResource("2_controller")
+EngagementRange = 8.0

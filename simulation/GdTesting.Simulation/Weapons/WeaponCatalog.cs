@@ -17,6 +17,9 @@ public static class WeaponCatalog
         WeaponKind.BearClaws => new BearClawsWeapon(),
         WeaponKind.WolfBite => new WolfBiteWeapon(),
         WeaponKind.SpiderVenom => new SpiderVenomWeapon(),
+        WeaponKind.ZombieBite => new ZombieBiteWeapon(),
+        WeaponKind.SkeletonAxe => new SkeletonAxeWeapon(),
+        WeaponKind.WerewolfClaws => new WerewolfClawsWeapon(),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unsupported weapon kind."),
     };
 }

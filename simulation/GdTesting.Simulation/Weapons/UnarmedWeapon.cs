@@ -9,4 +9,5 @@ public sealed class UnarmedWeapon : Weapon
 {
     public override WeaponKind Kind => WeaponKind.Unarmed;
     public override AttackMove? PrimaryAttack => null;
+    public override double CooldownSeconds => 0.0;
 }

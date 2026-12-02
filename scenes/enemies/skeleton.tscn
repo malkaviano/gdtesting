@@ -1,0 +1,37 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scenes/pawns/Pawn.cs" id="1_pawn"]
+[ext_resource type="Script" path="res://scenes/enemies/ChaseAndStrikeController.cs" id="2_controller"]
+[ext_resource type="Resource" path="res://assets/weapons/skeleton_axe.tres" id="3_skeleton_axe"]
+[ext_resource type="SpriteFrames" path="res://assets/sprites/skeleton_frames.tres" id="4_skeleton_frames"]
+
+[sub_resource type="CapsuleShape2D" id="SkeletonBody"]
+radius = 8.0
+height = 26.0
+
+[node name="Skeleton" type="CharacterBody2D"]
+y_sort_enabled = true
+texture_filter = 1
+collision_layer = 2
+collision_mask = 1
+motion_mode = 1
+script = ExtResource("1_pawn")
+Faction = 1
+MoveSpeed = 48.0
+MaxHealth = 2
+InitialFacing = 1
+InitialWeapon = ExtResource("3_skeleton_axe")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+sprite_frames = ExtResource("4_skeleton_frames")
+animation = &"idle_left"
+autoplay = "idle_left"
+offset = Vector2(0, -14)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -12)
+shape = SubResource("SkeletonBody")
+
+[node name="Controller" type="Node" parent="."]
+script = ExtResource("2_controller")
+EngagementRange = 12.0

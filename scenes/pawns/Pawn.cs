@@ -39,6 +39,7 @@ public partial class Pawn : CharacterBody2D, IDamageable
     private AnimatedSprite2D _anim = null!;
     private Vector2 _localBodyCenter;
     private double _flashTime;
+    private Pawn? _heldBy;
 
     public PawnState Simulation { get; private set; } = new();
     public WeaponProfile? EquippedProfile { get; private set; }
@@ -48,6 +49,9 @@ public partial class Pawn : CharacterBody2D, IDamageable
     public int Health => Simulation.Health.Current;
     public bool IsAlive => Simulation.IsAlive;
     public bool IsAttacking => Simulation.IsAttacking;
+    public bool IsOnCooldown => Simulation.IsOnCooldown;
+    public double AttackCooldownRemainingSeconds => Simulation.AttackCooldownRemainingSeconds;
+    public bool IsHeld => Simulation.IsHeld;
     public bool CanAttack => Simulation.CanAttack;
     public PawnController? Controller { get; private set; }
     public Vector2 BodyCenter => ToGlobal(_localBodyCenter);
@@ -97,6 +101,16 @@ public partial class Pawn : CharacterBody2D, IDamageable
             {
                 _anim.SelfModulate = Colors.White;
             }
+        }
+
+        if (Simulation.IsHeld && _heldBy is not null && (!IsInstanceValid(_heldBy) || !_heldBy.IsAlive))
+        {
+            Simulation.ClearHold();
+            _heldBy = null;
+        }
+        else if (!Simulation.IsHeld)
+        {
+            _heldBy = null;
         }
 
         PawnIntent intent = Controller?.ReadIntent(this, delta) ?? default;
@@ -167,7 +181,13 @@ public partial class Pawn : CharacterBody2D, IDamageable
             _anim.SelfModulate = new Color(1.0f, 0.5f, 0.5f);
         }
 
-        if (hit.Knockback != Vector2.Zero)
+        if (hit.HoldDurationSeconds > 0.0 && Simulation.IsAlive)
+        {
+            Simulation.ApplyHold(hit.HoldDurationSeconds);
+            _heldBy = hit.Source as Pawn;
+        }
+
+        if (hit.Knockback != Vector2.Zero && !Simulation.IsHeld)
         {
             MoveAndCollide(hit.Knockback);
         }
@@ -208,7 +228,7 @@ public partial class Pawn : CharacterBody2D, IDamageable
         {
             if (hit["collider"].AsGodotObject() is IDamageable target)
             {
-                target.ReceiveHit(new HitInfo(melee.Damage, knockback, this));
+                target.ReceiveHit(new HitInfo(melee.Damage, knockback, this, melee.HoldDurationSeconds));
             }
         }
     }

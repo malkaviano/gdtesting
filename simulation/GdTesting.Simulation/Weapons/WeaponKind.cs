@@ -12,4 +12,7 @@ public enum WeaponKind
     BearClaws = 4,
     WolfBite = 5,
     SpiderVenom = 6,
+    ZombieBite = 7,
+    SkeletonAxe = 8,
+    WerewolfClaws = 9,
 }

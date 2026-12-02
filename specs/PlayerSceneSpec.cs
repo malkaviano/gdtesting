@@ -85,9 +85,13 @@ public sealed class PlayerSceneSpec
         AssertBool(player.IsAttacking).IsTrue();
         AssertString(anim.Animation.ToString()).IsEqual("whirlwind_down");
 
-        await runner.AwaitMillis(650);
+        await runner.AwaitMillis(500);
         AssertBool(player.IsAttacking).IsFalse();
+        AssertBool(player.IsOnCooldown).IsTrue();
         AssertString(anim.Animation.ToString()).IsEqual("idle_down");
+
+        await runner.AwaitMillis(250);
+        AssertBool(player.IsOnCooldown).IsFalse();
 
         await runner.SimulateMouseButtonPressed(MouseButton.Left).AwaitInputProcessed();
         AssertString(anim.Animation.ToString()).IsEqual("attack_down");
@@ -119,7 +123,6 @@ public sealed class PlayerSceneSpec
         await runner.AwaitIdleFrame();
 
         var world = runner.Scene();
-        world.GetNodeOrNull("Spider")?.Free();
         var player = world.GetNode<Pawn>("Player");
         var controller = (PlayerController)player.Controller!;
 
@@ -155,7 +158,6 @@ public sealed class PlayerSceneSpec
         await runner.AwaitIdleFrame();
 
         var world = runner.Scene();
-        world.GetNodeOrNull("Spider")?.Free();
         var player = world.GetNode<Pawn>("Player");
         var controller = (PlayerController)player.Controller!;
         controller.SelectSlot(2);
