@@ -6,7 +6,7 @@
     </EnvironmentVariables>
   </RunConfiguration>
   <GdUnit4>
-    <Parameters></Parameters>
+    <Parameters>--headless</Parameters>
     <DisplayName>FullyQualifiedName</DisplayName>
   </GdUnit4>
 </RunSettings>
