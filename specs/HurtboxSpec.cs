@@ -189,7 +189,7 @@ public sealed class HurtboxSpec
         AssertBool(preview.ApplyIdlePose(FacingDirection.Up)).IsTrue();
         AssertThat(wolf.Hurtbox.ActiveFacing).IsEqual(FacingDirection.Up);
 
-        AssertBool(preview.ApplyIdlePose(FacingDirection.Right, syncAutoplay: true)).IsTrue();
+        AssertBool(preview.ApplyIdlePose(FacingDirection.Right)).IsTrue();
         AssertThat(wolf.Hurtbox.ActiveFacing).IsEqual(FacingDirection.Right);
 
         wolf.Simulation.SetFacing(FacingDirection.Left);

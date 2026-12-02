@@ -76,10 +76,8 @@ public sealed class PawnEditorPreviewSpec
             AssertBool(preview!.ApplyIdlePose(facing)).IsTrue();
             AssertString(anim.Animation.ToString()).IsEqual(expectedAnimation);
             AssertInt(anim.Frame).IsEqual(0);
+            AssertString(anim.Autoplay).IsEqual("idle_right");
         }
-
-        AssertBool(preview!.ApplyIdlePose(FacingDirection.Up, syncAutoplay: true)).IsTrue();
-        AssertString(anim.Autoplay).IsEqual("idle_up");
     }
 
     [TestCase]

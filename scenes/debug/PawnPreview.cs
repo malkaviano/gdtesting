@@ -76,9 +76,10 @@ public partial class PawnPreview : Node
             return;
         }
 
-        if (what == NotificationEditorPreSave)
+        if (what == NotificationEditorPreSave && ApplyIdlePose(PawnState.DefaultFacing))
         {
-            ApplyIdlePose(PawnState.DefaultFacing, syncAutoplay: true);
+            var anim = _pawn.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
+            anim.Autoplay = anim.Animation;
         }
         else if (what == NotificationEditorPostSave)
         {
@@ -104,7 +105,7 @@ public partial class PawnPreview : Node
         return true;
     }
 
-    internal bool ApplyIdlePose(FacingDirection facing, bool syncAutoplay = false)
+    internal bool ApplyIdlePose(FacingDirection facing)
     {
         _pawn?.GetChildren().OfType<IHurtbox>().FirstOrDefault()?.SetFacing(facing);
         AnimatedSprite2D? anim = _pawn?.GetNodeOrNull<AnimatedSprite2D>(nameof(AnimatedSprite2D));
@@ -127,11 +128,6 @@ public partial class PawnPreview : Node
         anim.Animation = animation;
         anim.Frame = 0;
         anim.FrameProgress = 0.0f;
-        if (syncAutoplay)
-        {
-            anim.Autoplay = animation;
-        }
-
         return true;
     }
 }
