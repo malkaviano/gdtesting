@@ -21,8 +21,8 @@ Effect = SubResource("Effect_Slash")
 script = ExtResource("4_melee")
 ForwardOffset = 12.0
 Radius = 10.0
-TriggerTimeSeconds = 0.05
 ActiveDurationSeconds = 0.1
+TriggerTimeSeconds = 0.05
 
 [sub_resource type="Resource" id="Motion_Thrust"]
 script = ExtResource("3_motion")

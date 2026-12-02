@@ -30,10 +30,8 @@ public partial class ChaseAndStrikeController : PawnController
         Vector2 offset = target.BodyCenter - pawn.BodyCenter;
         float surfaceGap = SurfaceTrace.MeasureSurfaceGap(
             pawn.GetWorld2D().DirectSpaceState,
-            pawn,
-            pawn.BodyCenter,
-            target,
-            target.BodyCenter);
+            pawn.Hurtbox,
+            target.Hurtbox);
         var toTarget = new System.Numerics.Vector2(offset.X, offset.Y);
         PawnIntent intent = _brain.Decide(toTarget, surfaceGap, pawn.EquippedWeapon.EngagementRange);
         FacingDirection facing = intent.DesiredFacing ?? pawn.Facing;

@@ -31,9 +31,6 @@ public partial class Pawn : CharacterBody2D, IDamageable
     public FacingDirection InitialFacing { get; set; } = FacingDirection.Down;
 
     [Export]
-    public float MeleeOriginHeight { get; set; } = 13.0f;
-
-    [Export]
     public WeaponProfile? InitialWeapon { get; set; }
 
     [ExportGroup("Debug Gizmos")]
@@ -47,7 +44,8 @@ public partial class Pawn : CharacterBody2D, IDamageable
     public bool ShowGizmosInGame { get; set; }
 
     private AnimatedSprite2D _anim = null!;
-    private Vector2 _localBodyCenter;
+    private IHurtbox? _hurtbox;
+    private FacingDirection _appliedFacing = FacingDirection.Down;
     private double _flashTime;
     private Pawn? _heldBy;
 
@@ -64,14 +62,20 @@ public partial class Pawn : CharacterBody2D, IDamageable
     public bool IsHeld => Simulation.IsHeld;
     public bool CanAttack => Simulation.CanAttack;
     public PawnController? Controller { get; private set; }
+    public IHurtbox Hurtbox => TryResolveHurtbox()
+        ?? throw new InvalidOperationException($"Pawn '{Name}' requires a child node implementing {nameof(IHurtbox)}.");
     internal event Action<AttackEffectNotification>? EffectTriggered;
-    internal Vector2 LocalBodyCenter => Engine.IsEditorHint() ? ResolveLocalBodyCenter() : _localBodyCenter;
-    public Vector2 BodyCenter => ToGlobal(LocalBodyCenter);
+    internal Vector2 LocalBodyCenter => Hurtbox.LocalCenter;
+    public Vector2 BodyCenter => Hurtbox.WorldCenter;
+
+    public override string[] _GetConfigurationWarnings() =>
+        TryResolveHurtbox() is null
+            ? [$"Pawn requires a child node implementing {nameof(IHurtbox)}."]
+            : [];
 
     public override void _Ready()
     {
         _anim = GetNodeOrNull<AnimatedSprite2D>(nameof(AnimatedSprite2D))!;
-        _localBodyCenter = ResolveLocalBodyCenter();
         if (Engine.IsEditorHint())
         {
             SetPhysicsProcess(false);
@@ -91,6 +95,7 @@ public partial class Pawn : CharacterBody2D, IDamageable
             InitialFacing,
             MoveSpeed,
             MaxHealth);
+        ApplyHurtboxFacing(InitialFacing);
 
         if (InitialWeapon is not null)
         {
@@ -131,8 +136,17 @@ public partial class Pawn : CharacterBody2D, IDamageable
             _heldBy = null;
         }
 
+        if (Simulation.Facing != _appliedFacing)
+        {
+            ApplyHurtboxFacing(Simulation.Facing);
+        }
+
         PawnIntent intent = Controller?.ReadIntent(this, delta) ?? default;
         PawnStep step = Simulation.Step(intent, delta);
+        if (step.Facing != _appliedFacing)
+        {
+            ApplyHurtboxFacing(step.Facing);
+        }
 
         Vector2 previousPosition = GlobalPosition;
         Velocity = new Vector2(step.Velocity.X, step.Velocity.Y);
@@ -222,28 +236,28 @@ public partial class Pawn : CharacterBody2D, IDamageable
         }
     }
 
-    private Vector2 ResolveLocalBodyCenter()
+    private void ApplyHurtboxFacing(FacingDirection facing)
     {
-        if (GetNodeOrNull<CollisionShape2D>(nameof(CollisionShape2D)) is { } shape)
+        Hurtbox.SetFacing(facing);
+        _appliedFacing = facing;
+    }
+
+    private IHurtbox? TryResolveHurtbox()
+    {
+        if (!Engine.IsEditorHint()
+            && _hurtbox is Node cachedNode
+            && IsInstanceValid(cachedNode)
+            && cachedNode.GetParent() == this)
         {
-            return shape.Position;
+            return _hurtbox;
         }
 
-        if (GetNodeOrNull<CollisionPolygon2D>(nameof(CollisionPolygon2D)) is { Polygon.Length: > 0 } polygon)
+        IHurtbox? child = GetChildren().OfType<IHurtbox>().FirstOrDefault();
+        if (!Engine.IsEditorHint())
         {
-            Vector2 first = polygon.Transform * polygon.Polygon[0];
-            Vector2 min = first;
-            Vector2 max = first;
-            for (int i = 1; i < polygon.Polygon.Length; i++)
-            {
-                Vector2 vertex = polygon.Transform * polygon.Polygon[i];
-                min = new Vector2(Mathf.Min(min.X, vertex.X), Mathf.Min(min.Y, vertex.Y));
-                max = new Vector2(Mathf.Max(max.X, vertex.X), Mathf.Max(max.Y, vertex.Y));
-            }
-
-            return (min + max) * 0.5f;
+            _hurtbox = child;
         }
 
-        return Vector2.Up * MeleeOriginHeight;
+        return child;
     }
 }

@@ -55,8 +55,8 @@ internal static class MeleeCombat
     {
         var direction = facing.ToUnitVector();
         Vector2 origin = melee.Origin == MeleeOrigin.FrontSurface
-            ? SurfaceTrace.FindFrontSurface(attacker.GetWorld2D().DirectSpaceState, attacker, attacker.BodyCenter, facing)
-            : attacker.BodyCenter;
+            ? SurfaceTrace.FindFrontSurface(attacker.GetWorld2D().DirectSpaceState, attacker.Hurtbox, facing)
+            : attacker.Hurtbox.WorldCenter;
         return origin + new Vector2(direction.X, direction.Y) * melee.ForwardOffset;
     }
 

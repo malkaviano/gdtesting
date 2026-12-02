@@ -61,7 +61,7 @@ public sealed class SweptMeleeSpec
 
         wolf.Simulation.SetFacing(FacingDirection.Right);
         PhysicsDirectSpaceState2D space = wolf.GetWorld2D().DirectSpaceState;
-        Vector2 wolfFront = SurfaceTrace.FindFrontSurface(space, wolf, wolf.BodyCenter, FacingDirection.Right);
+        Vector2 wolfFront = SurfaceTrace.FindFrontSurface(space, wolf.Hurtbox, FacingDirection.Right);
 
         // Position Player mid-pounce (8 px ahead of Wolf's starting snout) so Wolf drives into Player across several active ticks.
         player.GlobalPosition += (wolfFront + Vector2.Right * 8) - player.BodyCenter;
@@ -122,7 +122,7 @@ public sealed class SweptMeleeSpec
         var strike = (MeleeStrikeEffect)bite.Effect!;
 
         // Check start, mid-corridor (offset laterally), and far end of the 16 px jump corridor.
-        Vector2 wolfFront = SurfaceTrace.FindFrontSurface(wolf.GetWorld2D().DirectSpaceState, wolf, wolf.BodyCenter, FacingDirection.Right);
+        Vector2 wolfFront = SurfaceTrace.FindFrontSurface(wolf.GetWorld2D().DirectSpaceState, wolf.Hurtbox, FacingDirection.Right);
         foreach (Vector2 offset in new[] { new Vector2(4.0f, 0.0f), new Vector2(10.0f, 12.0f), new Vector2(22.0f, 0.0f) })
         {
             player.GlobalPosition += (wolfFront + offset) - player.BodyCenter;

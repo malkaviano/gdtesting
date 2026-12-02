@@ -9,8 +9,8 @@
 [sub_resource type="Resource" id="Effect_Bite"]
 script = ExtResource("4_melee")
 Radius = 7.0
-TriggerTimeSeconds = 0.24
 ActiveDurationSeconds = 0.14
+TriggerTimeSeconds = 0.24
 Knockback = 6.0
 
 [sub_resource type="Resource" id="Motion_Bite"]

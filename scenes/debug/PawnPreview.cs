@@ -1,4 +1,6 @@
+using System.Linq;
 using Godot;
+using GdTesting.Scenes.Combat;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Simulation;
 
@@ -132,6 +134,7 @@ public partial class PawnPreview : Node
 
     internal bool ApplyIdlePose(FacingDirection facing, bool syncAutoplay = false)
     {
+        _pawn?.GetChildren().OfType<IHurtbox>().FirstOrDefault()?.SetFacing(facing);
         AnimatedSprite2D? anim = _pawn?.GetNodeOrNull<AnimatedSprite2D>(nameof(AnimatedSprite2D));
         if (anim is null)
         {

@@ -33,21 +33,9 @@ public sealed class WerewolfSceneSpec
         AssertFloat(werewolf.MoveSpeed).IsEqual(68.0f);
         AssertFloat(werewolf.EquippedWeapon.EngagementRange).IsEqual(werewolf.EquippedProfile!.EngagementRange);
         AssertFloat(werewolf.EquippedWeapon.EngagementRange).IsGreater(0.0f);
-        AssertFloat(MeasureBodyHeight(werewolf)).IsGreater(26.0f);
+        AssertFloat(werewolf.Hurtbox.GetLocalBounds(werewolf.Facing).Size.Y).IsGreater(26.0f);
         AssertThat(anim.Offset).IsEqual(new Vector2(0, -18));
         AssertString(anim.Animation.ToString()).IsEqual("idle_left");
-    }
-
-    private static float MeasureBodyHeight(Pawn pawn)
-    {
-        if (pawn.GetNodeOrNull<CollisionPolygon2D>(nameof(CollisionPolygon2D)) is { Polygon.Length: > 0 } polygon)
-        {
-            float minY = polygon.Polygon.Min(vertex => (polygon.Transform * vertex).Y);
-            float maxY = polygon.Polygon.Max(vertex => (polygon.Transform * vertex).Y);
-            return maxY - minY;
-        }
-
-        return ((CapsuleShape2D)pawn.GetNode<CollisionShape2D>(nameof(CollisionShape2D)).Shape).Height;
     }
 
     [TestCase(64, 0, -1, 0)]

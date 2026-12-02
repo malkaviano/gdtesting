@@ -171,13 +171,12 @@ public sealed class WeaponProfileSpec
 
         var pawn = (Pawn)runner.Scene();
         pawn.SetPhysicsProcess(false);
-        Vector2 localCenter = pawn.ToLocal(pawn.BodyCenter);
         PhysicsDirectSpaceState2D space = pawn.GetWorld2D().DirectSpaceState;
 
         foreach (FacingDirection facing in Enum.GetValues<FacingDirection>())
         {
-            Vector2 physicsFront = SurfaceTrace.FindFrontSurface(space, pawn, pawn.BodyCenter, facing);
-            Vector2 analyticalFront = pawn.ToGlobal(SurfaceTrace.EstimateLocalFrontSurface(pawn, localCenter, facing));
+            Vector2 physicsFront = SurfaceTrace.FindFrontSurface(space, pawn.Hurtbox, facing);
+            Vector2 analyticalFront = pawn.ToGlobal(SurfaceTrace.EstimateLocalFrontSurface(pawn.Hurtbox, facing));
             AssertFloat(analyticalFront.DistanceTo(physicsFront)).IsLessEqual(1.5f);
         }
     }
@@ -193,7 +192,7 @@ public sealed class WeaponProfileSpec
         pawn.SetPhysicsProcess(false);
         PhysicsDirectSpaceState2D space = pawn.GetWorld2D().DirectSpaceState;
 
-        Vector2 leftFront = pawn.ToLocal(SurfaceTrace.FindFrontSurface(space, pawn, pawn.BodyCenter, FacingDirection.Left));
+        Vector2 leftFront = pawn.ToLocal(SurfaceTrace.FindFrontSurface(space, pawn.Hurtbox, FacingDirection.Left));
         AssertFloat(leftFront.X).IsLessEqual(expectedMaxLocalX);
     }
 

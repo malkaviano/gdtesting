@@ -5,6 +5,7 @@
 [ext_resource type="Resource" uid="uid://c802s7hmwycet" path="res://assets/weapons/skeleton_axe.tres" id="3_skeleton_axe"]
 [ext_resource type="SpriteFrames" uid="uid://cj1yxtx5xg80a" path="res://assets/sprites/skeleton_frames.tres" id="4_skeleton_frames"]
 [ext_resource type="Script" uid="uid://br6f2c7gg3uj4" path="res://scenes/debug/CombatGizmos.cs" id="gizmos"]
+[ext_resource type="Script" uid="uid://c15ipui1nvhwb" path="res://scenes/combat/Hurtbox.cs" id="hurtbox"]
 [ext_resource type="Script" uid="uid://ggm0yq3l6f0a" path="res://scenes/debug/PawnPreview.cs" id="pawn_preview"]
 [ext_resource type="Script" uid="uid://byw1tqnm3cqdl" path="res://scenes/weapons/WeaponEffects.cs" id="weapon_effects"]
 
@@ -20,18 +21,22 @@ script = ExtResource("1_pawn")
 Faction = 1
 MoveSpeed = 48.0
 MaxHealth = 2
-InitialFacing = 1
+InitialFacing = 2
 InitialWeapon = ExtResource("3_skeleton_axe")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=882197528]
 sprite_frames = ExtResource("4_skeleton_frames")
-animation = &"idle_left"
-autoplay = "idle_left"
+animation = &"idle_right"
+autoplay = "idle_right"
 offset = Vector2(0, -14)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=938180900]
+[node name="HurtboxCollider" type="CollisionShape2D" parent="." unique_id=938180900]
 position = Vector2(0, -16)
 shape = SubResource("SkeletonBody")
+
+[node name="Hurtbox" type="Node" parent="." unique_id=8205763 node_paths=PackedStringArray("DefaultCollider")]
+script = ExtResource("hurtbox")
+DefaultCollider = NodePath("../HurtboxCollider")
 
 [node name="Controller" type="Node" parent="." unique_id=86187346]
 script = ExtResource("2_controller")

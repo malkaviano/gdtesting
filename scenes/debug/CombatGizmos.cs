@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 using GdTesting.Scenes.Combat;
 using GdTesting.Scenes.Pawns;
@@ -15,7 +16,6 @@ public partial class CombatGizmos : Node2D
 {
     private const double StrikeFlashDuration = 0.25;
     private Pawn _pawn = null!;
-    private Vector2 _localBodyCenter;
     private double _activeStrikeFlashTime;
     private int _lastStrikeAttackId;
     private Vector2 _lastStrikeWorldStart;
@@ -76,31 +76,42 @@ public partial class CombatGizmos : Node2D
             return;
         }
 
-        _localBodyCenter = _pawn.LocalBodyCenter;
+        IHurtbox? hurtbox = Engine.IsEditorHint()
+            ? _pawn.GetChildren().OfType<IHurtbox>().FirstOrDefault()
+            : _pawn.Hurtbox;
+        if (hurtbox is null)
+        {
+            return;
+        }
+
         WeaponProfile? profile = Engine.IsEditorHint() ? _pawn.InitialWeapon : _pawn.EquippedProfile ?? _pawn.InitialWeapon;
         if (Engine.IsEditorHint())
         {
-            Color centerColor = new(0.8f, 0.8f, 0.8f, 0.7f);
-            DrawLine(_localBodyCenter + Vector2.Left * 2.0f, _localBodyCenter + Vector2.Right * 2.0f, centerColor, 1.0f);
-            DrawLine(_localBodyCenter + Vector2.Up * 2.0f, _localBodyCenter + Vector2.Down * 2.0f, centerColor, 1.0f);
-
             FacingDirection editorFacing = _pawn.GetNodeOrNull<PawnPreview>(nameof(PawnPreview))?.Facing ?? _pawn.InitialFacing;
+            if (hurtbox is not Hurtbox editorHurtbox || editorHurtbox.HasCollider(editorFacing))
+            {
+                Vector2 localCenter = hurtbox.LocalCenter;
+                Color centerColor = new(0.8f, 0.8f, 0.8f, 0.7f);
+                DrawLine(localCenter + Vector2.Left * 2.0f, localCenter + Vector2.Right * 2.0f, centerColor, 1.0f);
+                DrawLine(localCenter + Vector2.Up * 2.0f, localCenter + Vector2.Down * 2.0f, centerColor, 1.0f);
+            }
+
             if (_pawn.ShowAllDirectionsInEditor)
             {
                 foreach (FacingDirection dir in Enum.GetValues<FacingDirection>())
                 {
                     if (dir != editorFacing)
                     {
-                        DrawDirectionGizmos(dir, profile, emphasis: 0.50f, drawBodyCenterMoves: false);
+                        DrawDirectionGizmos(hurtbox, dir, profile, emphasis: 0.50f, drawBodyCenterMoves: false);
                     }
                 }
             }
 
-            DrawDirectionGizmos(editorFacing, profile, emphasis: 1.0f, drawBodyCenterMoves: true);
+            DrawDirectionGizmos(hurtbox, editorFacing, profile, emphasis: 1.0f, drawBodyCenterMoves: true);
             return;
         }
 
-        DrawDirectionGizmos(_pawn.Facing, profile, emphasis: 1.0f, drawBodyCenterMoves: true);
+        DrawDirectionGizmos(hurtbox, _pawn.Facing, profile, emphasis: 1.0f, drawBodyCenterMoves: true);
 
         if (_activeStrikeFlashTime > 0.0)
         {
@@ -119,9 +130,15 @@ public partial class CombatGizmos : Node2D
         ? _pawn.ShowCombatGizmos
         : _pawn.ShowGizmosInGame || (GetTree()?.DebugCollisionsHint ?? false);
 
-    private void DrawDirectionGizmos(FacingDirection facing, WeaponProfile? profile, float emphasis, bool drawBodyCenterMoves)
+    private void DrawDirectionGizmos(IHurtbox hurtbox, FacingDirection facing, WeaponProfile? profile, float emphasis, bool drawBodyCenterMoves)
     {
-        Vector2 frontSurface = SurfaceTrace.EstimateLocalFrontSurface(_pawn, _localBodyCenter, facing);
+        if (hurtbox is Hurtbox concrete && !concrete.HasCollider(facing))
+        {
+            return;
+        }
+
+        Vector2 localCenter = hurtbox.GetLocalCenter(facing);
+        Vector2 frontSurface = SurfaceTrace.EstimateLocalFrontSurface(hurtbox, facing);
         System.Numerics.Vector2 facingUnit = facing.ToUnitVector();
         Vector2 facingVec = new(facingUnit.X, facingUnit.Y);
 
@@ -135,6 +152,7 @@ public partial class CombatGizmos : Node2D
 
         DrawMoveSetGizmos(
             profile.PrimaryMoves,
+            localCenter,
             frontSurface,
             facingVec,
             new Color(1.0f, 0.35f, 0.2f, 0.9f * emphasis),
@@ -143,6 +161,7 @@ public partial class CombatGizmos : Node2D
             drawBodyCenterMoves);
         DrawMoveSetGizmos(
             profile.SecondaryMoves,
+            localCenter,
             frontSurface,
             facingVec,
             new Color(0.25f, 0.85f, 1.0f, 0.85f * emphasis),
@@ -176,6 +195,7 @@ public partial class CombatGizmos : Node2D
 
     private void DrawMoveSetGizmos(
         AttackMoveProfile[] moves,
+        Vector2 localCenter,
         Vector2 frontSurface,
         Vector2 facingVec,
         Color outlineColor,
@@ -198,8 +218,8 @@ public partial class CombatGizmos : Node2D
             {
                 if (hasMotion)
                 {
-                    Vector2 motionEnd = _localBodyCenter + facingVec * simMotion.Distance;
-                    DrawLine(_localBodyCenter, motionEnd, new Color(0.95f, 0.45f, 0.95f, 0.85f * emphasis), 1.0f);
+                    Vector2 motionEnd = localCenter + facingVec * simMotion.Distance;
+                    DrawLine(localCenter, motionEnd, new Color(0.95f, 0.45f, 0.95f, 0.85f * emphasis), 1.0f);
                     DrawCircle(motionEnd, 1.5f, new Color(0.95f, 0.45f, 0.95f, 0.9f * emphasis));
                 }
 
@@ -211,7 +231,7 @@ public partial class CombatGizmos : Node2D
                 continue;
             }
 
-            Vector2 baseOrigin = melee.Origin == MeleeOrigin.FrontSurface ? frontSurface : _localBodyCenter;
+            Vector2 baseOrigin = melee.Origin == MeleeOrigin.FrontSurface ? frontSurface : localCenter;
             if (melee.Origin == MeleeOrigin.FrontSurface && !drewOriginMarker)
             {
                 DrawCircle(frontSurface, 2.0f, new Color(1.0f, 1.0f, 1.0f, 0.95f * emphasis));
