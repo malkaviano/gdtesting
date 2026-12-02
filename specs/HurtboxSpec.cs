@@ -98,14 +98,46 @@ public sealed class HurtboxSpec
                 _ => frontBounds,
             };
             AssertBool(hurtbox.GetLocalBounds(facing).IsEqualApprox(bounds)).IsTrue();
-            AssertBool(hurtbox.LocalCenter.IsEqualApprox(bounds.GetCenter())).IsTrue();
             AssertBool(hurtbox.TryMeasureWorldSupportExtent(wolf.BodyCenter, Vector2.Right, out float extent)).IsTrue();
-            AssertFloat(extent).IsEqualApprox(bounds.Size.X / 2, 0.01f);
+            AssertFloat(extent).IsEqualApprox(bounds.End.X - hurtbox.LocalCenter.X, 0.01f);
 
             Vector2 leftFront = SurfaceTrace.EstimateLocalFrontSurface(hurtbox, FacingDirection.Left);
             AssertFloat(leftFront.X).IsEqualApprox(sideBounds.Position.X, 0.01f);
             Vector2 topFront = SurfaceTrace.EstimateLocalFrontSurface(hurtbox, FacingDirection.Up);
             AssertFloat(topFront.Y).IsEqualApprox(frontBounds.Position.Y, 0.01f);
+        }
+    }
+
+    [TestCase(SpecScenes.Wolf)]
+    [TestCase(SpecScenes.Werewolf)]
+    public async Task CenterMarkerOverridesGeometryUntilRemoved(string scenePath)
+    {
+        ISceneRunner runner = ISceneRunner.Load(scenePath, autoFree: true);
+        await runner.AwaitIdleFrame();
+
+        var pawn = (Pawn)runner.Scene();
+        pawn.SetPhysicsProcess(false);
+        var marker = pawn.GetChildren().OfType<HurtboxCenter>().Single();
+        marker.Name = "Chest";
+        var unrelated = new Marker2D { Name = "HurtboxCenter", Position = new Vector2(80, 80) };
+        pawn.AddChild(unrelated);
+        IHurtbox hurtbox = pawn.Hurtbox;
+        pawn.Position = new Vector2(50, 70);
+        pawn.Rotation = 0.5f;
+        marker.Position += new Vector2(2, 1);
+
+        foreach (FacingDirection facing in Enum.GetValues<FacingDirection>())
+        {
+            AssertThat(hurtbox.GetLocalCenter(facing)).IsEqual(marker.Position);
+            hurtbox.SetFacing(facing);
+            AssertBool(pawn.BodyCenter.IsEqualApprox(marker.GlobalPosition)).IsTrue();
+        }
+
+        marker.Free();
+        foreach (FacingDirection facing in Enum.GetValues<FacingDirection>())
+        {
+            Rect2 bounds = hurtbox.GetLocalBounds(facing);
+            AssertBool(hurtbox.GetLocalCenter(facing).IsEqualApprox(bounds.GetCenter())).IsTrue();
         }
     }
 

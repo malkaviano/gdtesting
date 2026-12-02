@@ -6,6 +6,7 @@
 [ext_resource type="SpriteFrames" uid="uid://dc1ddh1hagkaw" path="res://assets/sprites/werewolf_frames.tres" id="4_werewolf_frames"]
 [ext_resource type="Script" uid="uid://br6f2c7gg3uj4" path="res://scenes/debug/CombatGizmos.cs" id="gizmos"]
 [ext_resource type="Script" uid="uid://dd2biwt4g08q6" path="res://scenes/combat/OrientedHurtbox.cs" id="hurtbox"]
+[ext_resource type="Script" path="res://scenes/combat/HurtboxCenter.cs" id="hurtbox_center"]
 [ext_resource type="Script" uid="uid://c8fs1nvkthgvt" path="res://scenes/combat/MirroredHurtboxPolygon.cs" id="mirrored_polygon"]
 [ext_resource type="Script" uid="uid://ggm0yq3l6f0a" path="res://scenes/debug/PawnPreview.cs" id="pawn_preview"]
 [ext_resource type="Script" uid="uid://byw1tqnm3cqdl" path="res://scenes/weapons/WeaponEffects.cs" id="weapon_effects"]
@@ -41,6 +42,11 @@ visible = false
 position = Vector2(0, -20)
 shape = SubResource("VerticalBody")
 disabled = true
+
+[node name="HurtboxCenter" type="Marker2D" parent="."]
+position = Vector2(0, -23)
+gizmo_extents = 3.0
+script = ExtResource("hurtbox_center")
 
 [node name="Hurtbox" type="Node" parent="." unique_id=1281680375 node_paths=PackedStringArray("HorizontalCollider", "VerticalCollider")]
 script = ExtResource("hurtbox")

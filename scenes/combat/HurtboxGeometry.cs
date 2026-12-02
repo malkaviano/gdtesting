@@ -11,12 +11,23 @@ internal readonly struct HurtboxGeometry(Node2D? collider, bool mirrorLocalX = f
         _ => false,
     };
 
-    public Vector2 LocalCenter => collider switch
+    public Vector2 LocalCenter
     {
-        CollisionShape2D { Shape: not null } shape => shape.Position,
-        CollisionPolygon2D { Polygon.Length: >= 3 } polygon => ComputePolygonBounds(polygon).GetCenter(),
-        _ => throw new InvalidOperationException("Hurtbox requires a configured collision shape or polygon."),
-    };
+        get
+        {
+            if (HurtboxCenter.FindOn(collider?.GetParent()) is { } marker)
+            {
+                return marker.Position;
+            }
+
+            return collider switch
+            {
+                CollisionShape2D { Shape: not null } shape => shape.Position,
+                CollisionPolygon2D { Polygon.Length: >= 3 } polygon => ComputePolygonBounds(polygon).GetCenter(),
+                _ => throw new InvalidOperationException("Hurtbox requires a configured collision shape or polygon."),
+            };
+        }
+    }
 
     public Rect2 GetLocalBounds()
     {
