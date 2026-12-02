@@ -4,6 +4,8 @@
 [ext_resource type="Script" uid="uid://byf5ssamoprkn" path="res://scenes/enemies/ChaseAndStrikeController.cs" id="2_controller"]
 [ext_resource type="Resource" uid="uid://c802s7hmwycet" path="res://assets/weapons/skeleton_axe.tres" id="3_skeleton_axe"]
 [ext_resource type="SpriteFrames" uid="uid://cj1yxtx5xg80a" path="res://assets/sprites/skeleton_frames.tres" id="4_skeleton_frames"]
+[ext_resource type="Script" path="res://scenes/debug/CombatGizmos.cs" id="gizmos"]
+[ext_resource type="Script" path="res://scenes/weapons/WeaponEffects.cs" id="weapon_effects"]
 
 [sub_resource type="CapsuleShape2D" id="SkeletonBody"]
 radius = 6.0
@@ -32,3 +34,10 @@ shape = SubResource("SkeletonBody")
 
 [node name="Controller" type="Node" parent="." unique_id=86187346]
 script = ExtResource("2_controller")
+
+[node name="CombatGizmos" type="Node2D" parent="."]
+show_behind_parent = true
+script = ExtResource("gizmos")
+
+[node name="WeaponEffects" type="Node" parent="."]
+script = ExtResource("weapon_effects")

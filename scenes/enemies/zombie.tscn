@@ -4,6 +4,8 @@
 [ext_resource type="Script" uid="uid://byf5ssamoprkn" path="res://scenes/enemies/ChaseAndStrikeController.cs" id="2_controller"]
 [ext_resource type="Resource" uid="uid://hdurx6cprkpw" path="res://assets/weapons/zombie_bite.tres" id="3_zombie_bite"]
 [ext_resource type="SpriteFrames" uid="uid://bi7famaurhtng" path="res://assets/sprites/zombie_frames.tres" id="4_zombie_frames"]
+[ext_resource type="Script" path="res://scenes/debug/CombatGizmos.cs" id="gizmos"]
+[ext_resource type="Script" path="res://scenes/weapons/WeaponEffects.cs" id="weapon_effects"]
 
 [sub_resource type="CapsuleShape2D" id="ZombieBody"]
 radius = 6.0
@@ -33,3 +35,10 @@ shape = SubResource("ZombieBody")
 
 [node name="Controller" type="Node" parent="." unique_id=752722282]
 script = ExtResource("2_controller")
+
+[node name="CombatGizmos" type="Node2D" parent="."]
+show_behind_parent = true
+script = ExtResource("gizmos")
+
+[node name="WeaponEffects" type="Node" parent="."]
+script = ExtResource("weapon_effects")

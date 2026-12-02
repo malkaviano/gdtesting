@@ -8,32 +8,25 @@ namespace GdTesting.Scenes.Combat;
 /// <summary>
 /// Uses the same strike volume for reach prediction and for delivering melee hits after movement.
 /// </summary>
-internal sealed class MeleeCombat(Pawn attacker)
+internal static class MeleeCombat
 {
-    public event Action<Vector2, float>? StrikeResolved;
-
-    public bool CanReachWithPrimaryAttack(Pawn target, FacingDirection facing, double delta)
+    public static bool CanReach(
+        Pawn attacker, Pawn target, FacingDirection facing, MeleeStrikeEffect melee, AttackMotion motion, double delta)
     {
-        var move = attacker.Simulation.PreviewPrimaryAttack();
-        if (move?.Effect is not MeleeStrikeEffect melee)
-        {
-            return true;
-        }
-
-        Vector2 center = MeleeStrikeCenter(melee, facing);
+        Vector2 center = StrikeCenter(attacker, melee, facing);
         double impactTick = Math.Max(1, Math.Ceiling(melee.TriggerTimeSeconds / delta));
-        float advance = move.Motion.SampleDisplacement(impactTick * delta);
+        float advance = motion.SampleDisplacement(impactTick * delta);
         if (advance != 0.0f && !attacker.IsHeld)
         {
             var direction = facing.ToUnitVector();
-            var motion = new Vector2(direction.X, direction.Y) * advance;
-            center += attacker.MoveAndCollide(motion, testOnly: true)?.GetTravel() ?? motion;
+            var displacement = new Vector2(direction.X, direction.Y) * advance;
+            center += attacker.MoveAndCollide(displacement, testOnly: true)?.GetTravel() ?? displacement;
         }
 
-        return QueryMeleeHits(center, melee.Radius).Any(hit => hit["collider"].AsGodotObject() == target);
+        return QueryMeleeHits(attacker, center, melee.Radius).Any(hit => hit["collider"].AsGodotObject() == target);
     }
 
-    private Vector2 MeleeStrikeCenter(MeleeStrikeEffect melee, FacingDirection facing)
+    public static Vector2 StrikeCenter(Pawn attacker, MeleeStrikeEffect melee, FacingDirection facing)
     {
         var direction = facing.ToUnitVector();
         Vector2 origin = melee.Origin == MeleeOrigin.FrontSurface
@@ -42,7 +35,7 @@ internal sealed class MeleeCombat(Pawn attacker)
         return origin + new Vector2(direction.X, direction.Y) * melee.ForwardOffset;
     }
 
-    private Godot.Collections.Array<Godot.Collections.Dictionary> QueryMeleeHits(Vector2 center, float radius)
+    private static Godot.Collections.Array<Godot.Collections.Dictionary> QueryMeleeHits(Pawn attacker, Vector2 center, float radius)
     {
         using var disk = new CircleShape2D { Radius = radius };
         using var query = new PhysicsShapeQueryParameters2D
@@ -56,15 +49,13 @@ internal sealed class MeleeCombat(Pawn attacker)
         return attacker.GetWorld2D().DirectSpaceState.IntersectShape(query);
     }
 
-    public bool Strike(MeleeStrikeEffect melee)
+    public static bool Strike(Pawn attacker, FacingDirection facing, MeleeStrikeEffect melee)
     {
-        Vector2 center = MeleeStrikeCenter(melee, attacker.Facing);
-        StrikeResolved?.Invoke(center, melee.Radius);
-
+        Vector2 center = StrikeCenter(attacker, melee, facing);
         bool hitAny = false;
-        var direction = attacker.Facing.ToUnitVector();
+        var direction = facing.ToUnitVector();
         Vector2 knockback = new Vector2(direction.X, direction.Y) * melee.Knockback;
-        foreach (var hit in QueryMeleeHits(center, melee.Radius))
+        foreach (var hit in QueryMeleeHits(attacker, center, melee.Radius))
         {
             if (hit["collider"].AsGodotObject() is IDamageable target)
             {

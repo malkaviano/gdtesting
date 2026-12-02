@@ -117,6 +117,38 @@ public sealed class PlayerSceneSpec
     }
 
     [TestCase]
+    public async Task PawnAnnouncesShotsWhileWeaponEffectsIsDetached()
+    {
+        ISceneRunner runner = ISceneRunner.Load("res://scenes/demo_world.tscn", autoFree: true);
+        await runner.AwaitIdleFrame();
+
+        var world = runner.Scene();
+        var player = world.GetNode<Pawn>("Player");
+        ((PlayerController)player.Controller!).SelectSlot(2);
+        int notifications = 0;
+        player.EffectTriggered += (_, _, _) => notifications++;
+
+        var effects = player.GetNode("WeaponEffects");
+        player.RemoveChild(effects);
+        try
+        {
+            AssertBool(player.TryTriggerAttack()).IsTrue();
+            await runner.AwaitMillis(850);
+            AssertInt(notifications).IsEqual(1);
+            AssertInt(world.GetChildren().OfType<Projectile>().Count()).IsEqual(0);
+        }
+        finally
+        {
+            player.AddChild(effects);
+        }
+
+        AssertBool(player.TryTriggerAttack()).IsTrue();
+        await runner.AwaitMillis(200);
+        AssertInt(notifications).IsEqual(2);
+        AssertInt(world.GetChildren().OfType<Projectile>().Count()).IsEqual(1);
+    }
+
+    [TestCase]
     public async Task CrossbowReleasesOneIndependentBoltOnTheFireTime()
     {
         ISceneRunner runner = ISceneRunner.Load("res://scenes/demo_world.tscn", autoFree: true);

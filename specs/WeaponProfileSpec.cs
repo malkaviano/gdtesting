@@ -208,6 +208,26 @@ public sealed class WeaponProfileSpec
         AssertFloat(skeleton.Position.X).IsEqualApprox(startPos.X, 1.0f);
     }
 
+    [TestCase]
+    public async Task RangedEnemyCanLandAMeleeStrikeAfterRearming()
+    {
+        ISceneRunner runner = ISceneRunner.Load("res://scenes/arenas/spider_arena.tscn", autoFree: true);
+        await runner.AwaitIdleFrame();
+
+        var world = runner.Scene();
+        var player = world.GetNode<Pawn>("Player");
+        var spider = world.GetNode<Pawn>("Spider");
+        spider.EquipWeapon(ResourceLoader.Load<WeaponProfile>("res://assets/weapons/unarmed.tres"));
+        AssertBool(spider.TryTriggerAttack()).IsFalse();
+
+        spider.GlobalPosition += player.BodyCenter - spider.BodyCenter + new Vector2(23, 22);
+        spider.EquipWeapon(ResourceLoader.Load<WeaponProfile>("res://assets/weapons/skeleton_axe.tres"));
+
+        await runner.AwaitMillis(900);
+
+        AssertInt(player.Health).IsEqual(player.MaxHealth - 1);
+    }
+
     private static void AssertMoveProfileValid(AttackMoveProfile authoredProfile, AttackMove resolvedMove, bool expectProjectile)
     {
         AssertObject(authoredProfile).IsNotNull();

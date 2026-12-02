@@ -1,7 +1,6 @@
 using System.Linq;
 using Godot;
 using GdTesting.Scenes.Combat;
-using GdTesting.Scenes.Debug;
 using GdTesting.Scenes.Weapons;
 using GdTesting.Simulation;
 using GdTesting.Simulation.Combat;
@@ -11,7 +10,7 @@ using GdTesting.Simulation.Weapons;
 namespace GdTesting.Scenes.Pawns;
 
 /// <summary>
-/// Generic combat pawn body handling locomotion, facing, weapon execution, health, knockback, and animation.
+/// Combat body that applies movement, announces simulation effects, receives hits, and plays animations.
 /// </summary>
 [Tool]
 public partial class Pawn : CharacterBody2D, IDamageable
@@ -65,7 +64,7 @@ public partial class Pawn : CharacterBody2D, IDamageable
     public bool IsHeld => Simulation.IsHeld;
     public bool CanAttack => Simulation.CanAttack;
     public PawnController? Controller { get; private set; }
-    internal MeleeCombat Melee { get; private set; } = null!;
+    internal event Action<AttackEffect, FacingDirection, System.Numerics.Vector2?>? EffectTriggered;
     internal Vector2 LocalBodyCenter => Engine.IsEditorHint() ? ResolveLocalBodyCenter() : _localBodyCenter;
     public Vector2 BodyCenter => ToGlobal(LocalBodyCenter);
 
@@ -73,8 +72,6 @@ public partial class Pawn : CharacterBody2D, IDamageable
     {
         _anim = GetNodeOrNull<AnimatedSprite2D>("AnimatedSprite2D")!;
         _localBodyCenter = ResolveLocalBodyCenter();
-        Melee = new MeleeCombat(this);
-        AddChild(new CombatGizmos { ShowBehindParent = true }, false, InternalMode.Front);
         if (Engine.IsEditorHint())
         {
             SetPhysicsProcess(false);
@@ -140,24 +137,16 @@ public partial class Pawn : CharacterBody2D, IDamageable
         Velocity = new Vector2(step.Velocity.X, step.Velocity.Y);
         MoveAndSlide();
 
-        if (step.TriggeredEffect is MeleeStrikeEffect melee)
+        string animation = step.AnimationName;
+        if (step.TriggeredEffect is { } effect)
         {
-            bool hitAny = Melee.Strike(melee);
-            if (Simulation.ReportMeleeContact(hitAny))
-            {
-                _anim.Play(Simulation.CurrentIdleAnimation);
-                return;
-            }
-        }
-        else if (step.TriggeredEffect is ProjectileShotEffect shot)
-        {
-            EquippedProfile?.ProjectileEmitter?.Fire(
-                this, BodyCenter, step.Facing, step.AimDirection, shot.Projectile, PhysicsLayers.HostileMaskFor(Faction));
+            EffectTriggered?.Invoke(effect, step.Facing, step.AimDirection);
+            animation = Simulation.CurrentAttackAnimation;
         }
 
-        if (step.AttackStarted || _anim.Animation != step.AnimationName)
+        if (step.AttackStarted || _anim.Animation != animation)
         {
-            _anim.Play(step.AnimationName);
+            _anim.Play(animation);
         }
     }
 

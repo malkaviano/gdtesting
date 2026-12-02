@@ -4,6 +4,8 @@
 [ext_resource type="Script" uid="uid://byf5ssamoprkn" path="res://scenes/enemies/ChaseAndStrikeController.cs" id="2_controller"]
 [ext_resource type="Resource" uid="uid://wi21hjdkoyvr" path="res://assets/weapons/werewolf_claws.tres" id="3_werewolf_claws"]
 [ext_resource type="SpriteFrames" uid="uid://dc1ddh1hagkaw" path="res://assets/sprites/werewolf_frames.tres" id="4_werewolf_frames"]
+[ext_resource type="Script" path="res://scenes/debug/CombatGizmos.cs" id="gizmos"]
+[ext_resource type="Script" path="res://scenes/weapons/WeaponEffects.cs" id="weapon_effects"]
 
 [node name="Werewolf" type="CharacterBody2D" unique_id=1269978257]
 y_sort_enabled = true
@@ -28,3 +30,10 @@ polygon = PackedVector2Array(-3, 0, 7, 0, 7, -12, 10, -17, 9, -26, 1, -29, 0, -3
 
 [node name="Controller" type="Node" parent="." unique_id=1885434812]
 script = ExtResource("2_controller")
+
+[node name="CombatGizmos" type="Node2D" parent="."]
+show_behind_parent = true
+script = ExtResource("gizmos")
+
+[node name="WeaponEffects" type="Node" parent="."]
+script = ExtResource("weapon_effects")

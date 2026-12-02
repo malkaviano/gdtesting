@@ -4,6 +4,8 @@
 [ext_resource type="Script" uid="uid://byf5ssamoprkn" path="res://scenes/enemies/ChaseAndStrikeController.cs" id="2_controller"]
 [ext_resource type="Resource" uid="uid://dqrhepmqfoqng" path="res://assets/weapons/wolf_bite.tres" id="3_wolf_bite"]
 [ext_resource type="SpriteFrames" uid="uid://bb00hh0sy3yjh" path="res://assets/sprites/wolf_frames.tres" id="4_wolf_frames"]
+[ext_resource type="Script" path="res://scenes/debug/CombatGizmos.cs" id="gizmos"]
+[ext_resource type="Script" path="res://scenes/weapons/WeaponEffects.cs" id="weapon_effects"]
 
 [node name="Wolf" type="CharacterBody2D" unique_id=1945638556]
 texture_filter = 1
@@ -29,3 +31,10 @@ polygon = PackedVector2Array(4.4773903, 2.2255287, 7.633155, 12.951252, -4.45632
 
 [node name="Controller" type="Node" parent="." unique_id=1983781854]
 script = ExtResource("2_controller")
+
+[node name="CombatGizmos" type="Node2D" parent="."]
+show_behind_parent = true
+script = ExtResource("gizmos")
+
+[node name="WeaponEffects" type="Node" parent="."]
+script = ExtResource("weapon_effects")

@@ -4,6 +4,8 @@
 [ext_resource type="Script" uid="uid://byf5ssamoprkn" path="res://scenes/enemies/ChaseAndStrikeController.cs" id="2_controller"]
 [ext_resource type="Resource" uid="uid://uuik8ifebcea" path="res://assets/weapons/bear_claws.tres" id="3_bear_claws"]
 [ext_resource type="SpriteFrames" uid="uid://cchl5cshouhob" path="res://assets/sprites/brown_bear_frames.tres" id="4_bear_frames"]
+[ext_resource type="Script" path="res://scenes/debug/CombatGizmos.cs" id="gizmos"]
+[ext_resource type="Script" path="res://scenes/weapons/WeaponEffects.cs" id="weapon_effects"]
 
 [sub_resource type="CapsuleShape2D" id="BearBody"]
 radius = 17.0
@@ -33,3 +35,10 @@ shape = SubResource("BearBody")
 
 [node name="Controller" type="Node" parent="." unique_id=652711423]
 script = ExtResource("2_controller")
+
+[node name="CombatGizmos" type="Node2D" parent="."]
+show_behind_parent = true
+script = ExtResource("gizmos")
+
+[node name="WeaponEffects" type="Node" parent="."]
+script = ExtResource("weapon_effects")

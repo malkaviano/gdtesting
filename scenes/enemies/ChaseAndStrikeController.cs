@@ -2,6 +2,7 @@ using System.Linq;
 using Godot;
 using GdTesting.Scenes.Combat;
 using GdTesting.Scenes.Pawns;
+using GdTesting.Scenes.Weapons;
 using GdTesting.Simulation;
 using GdTesting.Simulation.AI;
 using GdTesting.Simulation.Pawns;
@@ -36,7 +37,8 @@ public partial class ChaseAndStrikeController : PawnController
         var toTarget = new System.Numerics.Vector2(offset.X, offset.Y);
         PawnIntent intent = _brain.Decide(toTarget, surfaceGap, pawn.EquippedWeapon.EngagementRange);
         FacingDirection facing = intent.DesiredFacing ?? pawn.Facing;
-        if (intent.Attack is null || pawn.IsAttacking || pawn.Melee.CanReachWithPrimaryAttack(target, facing, delta))
+        if (intent.Attack is null || pawn.IsAttacking ||
+            WeaponEffects.CanReach(pawn, target, facing, pawn.Simulation.PreviewPrimaryAttack(), delta))
         {
             return intent;
         }

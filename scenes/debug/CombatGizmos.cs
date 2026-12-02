@@ -23,17 +23,17 @@ public partial class CombatGizmos : Node2D
     public override void _EnterTree()
     {
         _pawn = GetParent<Pawn>();
-        _pawn.Melee.StrikeResolved += OnStrikeResolved;
+        _pawn.EffectTriggered += OnEffectTriggered;
     }
 
-    public override void _ExitTree() => _pawn.Melee.StrikeResolved -= OnStrikeResolved;
+    public override void _ExitTree() => _pawn.EffectTriggered -= OnEffectTriggered;
 
-    private void OnStrikeResolved(Vector2 center, float radius)
+    private void OnEffectTriggered(AttackEffect effect, FacingDirection facing, System.Numerics.Vector2? aimDirection)
     {
-        if (ShouldDrawCombatGizmos())
+        if (effect is MeleeStrikeEffect strike && ShouldDrawCombatGizmos())
         {
-            _lastStrikeWorldCenter = center;
-            _lastStrikeRadius = radius;
+            _lastStrikeWorldCenter = MeleeCombat.StrikeCenter(_pawn, strike, facing);
+            _lastStrikeRadius = strike.Radius;
             _activeStrikeFlashTime = StrikeFlashDuration;
             QueueRedraw();
         }

@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3 uid="uid://bnge2xecih4a7"]
+[gd_scene load_steps=11 format=3 uid="uid://bnge2xecih4a7"]
 
 [ext_resource type="Script" path="res://scenes/pawns/Pawn.cs" id="1_pawn"]
 [ext_resource type="Script" path="res://scenes/player/PlayerController.cs" id="2_controller"]
@@ -7,6 +7,8 @@
 [ext_resource type="Resource" path="res://assets/weapons/crossbow.tres" id="5_crossbow"]
 [ext_resource type="Resource" path="res://assets/weapons/greatsword_2h.tres" id="6_greatsword"]
 [ext_resource type="SpriteFrames" path="res://assets/sprites/character_2h_greatsword_frames.tres" id="7_greatsword_frames"]
+[ext_resource type="Script" path="res://scenes/debug/CombatGizmos.cs" id="gizmos"]
+[ext_resource type="Script" path="res://scenes/weapons/WeaponEffects.cs" id="weapon_effects"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_wdfsr"]
 radius = 8.0
@@ -39,3 +41,10 @@ shape = SubResource("CapsuleShape2D_wdfsr")
 script = ExtResource("2_controller")
 Loadout = [ExtResource("3_unarmed"), ExtResource("4_longsword"), ExtResource("5_crossbow"), ExtResource("6_greatsword")]
 InitialSlot = 3
+
+[node name="CombatGizmos" type="Node2D" parent="."]
+show_behind_parent = true
+script = ExtResource("gizmos")
+
+[node name="WeaponEffects" type="Node" parent="."]
+script = ExtResource("weapon_effects")

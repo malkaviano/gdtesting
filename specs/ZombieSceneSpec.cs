@@ -142,10 +142,16 @@ public sealed class ZombieSceneSpec
         zombie.Position = Vector2.Right * 150;
 
         AssertBool(zombie.TryTriggerAttack()).IsTrue();
-        await runner.AwaitMillis(80);
+        var tree = zombie.GetTree();
+        for (int tick = 0; tick < 3 && zombie.IsAttacking; tick++)
+        {
+            await zombie.ToSignal(tree, SceneTree.SignalName.PhysicsFrame);
+        }
 
         AssertBool(zombie.IsAttacking).IsFalse();
         AssertBool(zombie.IsOnCooldown).IsTrue();
+        var sprite = zombie.GetNode<AnimatedSprite2D>("AnimatedSprite2D");
+        AssertString(sprite.Animation.ToString()).IsEqual(zombie.Simulation.CurrentIdleAnimation);
     }
 
     [TestCase]
