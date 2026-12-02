@@ -8,7 +8,7 @@
 [ext_resource type="Resource" path="res://assets/weapons/greatsword_2h.tres" id="6_greatsword"]
 [ext_resource type="SpriteFrames" path="res://assets/sprites/character_2h_greatsword_frames.tres" id="7_greatsword_frames"]
 [ext_resource type="Script" path="res://scenes/debug/CombatGizmos.cs" id="gizmos"]
-[ext_resource type="Script" path="res://scenes/combat/Hurtbox.cs" id="hurtbox"]
+[ext_resource type="Script" path="res://scenes/combat/SimpleHurtbox.cs" id="hurtbox"]
 [ext_resource type="Script" path="res://scenes/debug/PawnPreview.cs" id="pawn_preview"]
 [ext_resource type="Script" path="res://scenes/weapons/WeaponEffects.cs" id="weapon_effects"]
 
@@ -38,9 +38,9 @@ offset = Vector2(0, -14)
 position = Vector2(0, -12)
 shape = SubResource("CapsuleShape2D_wdfsr")
 
-[node name="Hurtbox" type="Node" parent="." node_paths=PackedStringArray("DefaultCollider")]
+[node name="Hurtbox" type="Node" parent="." node_paths=PackedStringArray("Collider")]
 script = ExtResource("hurtbox")
-DefaultCollider = NodePath("../HurtboxCollider")
+Collider = NodePath("../HurtboxCollider")
 
 [node name="Controller" type="Node" parent="."]
 script = ExtResource("2_controller")

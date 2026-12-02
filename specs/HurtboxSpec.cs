@@ -21,24 +21,19 @@ public sealed class HurtboxSpec
     [TestCase(SpecScenes.Zombie)]
     [TestCase(SpecScenes.Skeleton)]
     [TestCase(SpecScenes.Werewolf)]
-    public async Task EveryActorSceneExposesEncapsulatedHurtboxAndRenamedCollider(string scenePath)
+    public async Task EveryActorExposesHurtboxGeometryForAllFacings(string scenePath)
     {
         ISceneRunner runner = ISceneRunner.Load(scenePath, autoFree: true);
         await runner.AwaitIdleFrame();
 
         var pawn = (Pawn)runner.Scene();
-        var hurtboxNode = pawn.GetNodeOrNull<Hurtbox>(nameof(Hurtbox));
-        AssertObject(hurtboxNode).IsNotNull();
-        AssertObject(pawn.Hurtbox).IsEqual(hurtboxNode);
         AssertThat(pawn.Facing).IsEqual(FacingDirection.Right);
         AssertThat(pawn.Hurtbox.ActiveFacing).IsEqual(FacingDirection.Right);
         AssertThat(pawn.BodyCenter).IsEqual(pawn.Hurtbox.WorldCenter);
-        AssertObject(pawn.GetNodeOrNull(Hurtbox.DefaultColliderNodeName)).IsNotNull();
-        AssertObject(pawn.GetNodeOrNull("CollisionShape2D")).IsNull();
-        AssertObject(pawn.GetNodeOrNull("CollisionPolygon2D")).IsNull();
 
         foreach (FacingDirection facing in Enum.GetValues<FacingDirection>())
         {
+            AssertBool(pawn.Hurtbox.HasGeometry(facing)).IsTrue();
             Vector2 boundsSize = pawn.Hurtbox.GetLocalBounds(facing).Size;
             AssertFloat(boundsSize.X).IsGreater(0.0f);
             AssertFloat(boundsSize.Y).IsGreater(0.0f);
@@ -53,8 +48,8 @@ public sealed class HurtboxSpec
 
         var spider = (Pawn)runner.Scene();
         spider.SetPhysicsProcess(false);
-        var hurtbox = (Hurtbox)spider.Hurtbox;
-        var collider = (CollisionShape2D)hurtbox.DefaultCollider!;
+        IHurtbox hurtbox = spider.Hurtbox;
+        var collider = (CollisionShape2D)((SimpleHurtbox)hurtbox).Collider!;
         Vector2 expectedCenter = hurtbox.LocalCenter;
         Rect2 expectedBounds = hurtbox.GetLocalBounds(FacingDirection.Down);
 
@@ -77,49 +72,76 @@ public sealed class HurtboxSpec
 
         var wolf = (Pawn)runner.Scene();
         wolf.SetPhysicsProcess(false);
-        var hurtbox = (Hurtbox)wolf.Hurtbox;
+        IHurtbox hurtbox = wolf.Hurtbox;
+        var oriented = (OrientedHurtbox)hurtbox;
+        var horizontal = (CollisionPolygon2D)oriented.HorizontalCollider!;
+        var vertical = (CollisionShape2D)oriented.VerticalCollider!;
+        Rect2 sideBounds = hurtbox.GetLocalBounds(FacingDirection.Left);
+        Rect2 mirroredBounds = new(new Vector2(-sideBounds.End.X, sideBounds.Position.Y), sideBounds.Size);
+        Rect2 frontBounds = hurtbox.GetLocalBounds(FacingDirection.Up);
+        AssertFloat(sideBounds.Size.X).IsGreater(frontBounds.Size.X);
+        AssertFloat(frontBounds.Size.Y).IsGreater(sideBounds.Size.Y);
 
-        var leftShape = new CollisionShape2D
+        foreach (FacingDirection facing in Enum.GetValues<FacingDirection>())
         {
-            Name = "LeftCollider",
-            Position = new Vector2(-4.0f, -10.0f),
-            Shape = new RectangleShape2D { Size = new Vector2(36.0f, 12.0f) },
-        };
-        var upShape = new CollisionShape2D
+            hurtbox.SetFacing(facing);
+            bool side = facing is FacingDirection.Left or FacingDirection.Right;
+            AssertBool(horizontal.Disabled).IsEqual(!side);
+            AssertBool(horizontal.Visible).IsEqual(side);
+            AssertBool(vertical.Disabled).IsEqual(side);
+            AssertBool(vertical.Visible).IsEqual(!side);
+
+            Rect2 bounds = facing switch
+            {
+                FacingDirection.Left => sideBounds,
+                FacingDirection.Right => mirroredBounds,
+                _ => frontBounds,
+            };
+            AssertBool(hurtbox.GetLocalBounds(facing).IsEqualApprox(bounds)).IsTrue();
+            AssertBool(hurtbox.LocalCenter.IsEqualApprox(bounds.GetCenter())).IsTrue();
+            AssertBool(hurtbox.TryMeasureWorldSupportExtent(wolf.BodyCenter, Vector2.Right, out float extent)).IsTrue();
+            AssertFloat(extent).IsEqualApprox(bounds.Size.X / 2, 0.01f);
+
+            Vector2 leftFront = SurfaceTrace.EstimateLocalFrontSurface(hurtbox, FacingDirection.Left);
+            AssertFloat(leftFront.X).IsEqualApprox(sideBounds.Position.X, 0.01f);
+            Vector2 topFront = SurfaceTrace.EstimateLocalFrontSurface(hurtbox, FacingDirection.Up);
+            AssertFloat(topFront.Y).IsEqualApprox(frontBounds.Position.Y, 0.01f);
+        }
+    }
+
+    [TestCase(SpecScenes.Wolf)]
+    [TestCase(SpecScenes.Werewolf)]
+    public async Task PreviewMirrorsEveryVertexAboutThePawnOrigin(string scenePath)
+    {
+        ISceneRunner runner = ISceneRunner.Load(scenePath, autoFree: true);
+        await runner.AwaitIdleFrame();
+
+        var pawn = (Pawn)runner.Scene();
+        pawn.SetPhysicsProcess(false);
+        var preview = pawn.GetNode<PawnPreview>(nameof(PawnPreview));
+        var polygon = (MirroredHurtboxPolygon)((OrientedHurtbox)pawn.Hurtbox).HorizontalCollider!;
+        preview.ApplyIdlePose(FacingDirection.Left);
+        Vector2[] left = Array.ConvertAll(polygon.Polygon, vertex => polygon.Transform * vertex);
+
+        foreach (FacingDirection facing in new[] { FacingDirection.Right, FacingDirection.Up, FacingDirection.Left, FacingDirection.Right })
         {
-            Name = "UpCollider",
-            Position = new Vector2(0.0f, -18.0f),
-            Shape = new RectangleShape2D { Size = new Vector2(14.0f, 34.0f) },
-        };
-        wolf.AddChild(leftShape);
-        wolf.AddChild(upShape);
-        hurtbox.LeftCollider = leftShape;
-        hurtbox.UpCollider = upShape;
+            preview.ApplyIdlePose(facing);
+            if (facing == FacingDirection.Up)
+            {
+                continue;
+            }
 
-        hurtbox.SetFacing(FacingDirection.Left);
-        AssertBool(leftShape.Disabled).IsFalse();
-        AssertBool(leftShape.Visible).IsTrue();
-        AssertBool(upShape.Disabled).IsTrue();
-        AssertBool(upShape.Visible).IsFalse();
-        AssertThat(hurtbox.LocalCenter).IsEqual(new Vector2(-4.0f, -10.0f));
-        AssertThat(hurtbox.GetLocalBounds(FacingDirection.Left).Size).IsEqual(new Vector2(36.0f, 12.0f));
+            Vector2[] vertices = polygon.Polygon;
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                Vector2 expected = facing == FacingDirection.Left ? left[i] : new Vector2(-left[i].X, left[i].Y);
+                AssertBool((polygon.Transform * vertices[i]).IsEqualApprox(expected)).IsTrue();
+            }
 
-        await runner.AwaitMillis(50);
-        PhysicsDirectSpaceState2D space = wolf.GetWorld2D().DirectSpaceState;
-        Vector2 leftWorldFront = SurfaceTrace.FindFrontSurface(space, hurtbox, FacingDirection.Left);
-        AssertFloat(leftWorldFront.DistanceTo(wolf.ToGlobal(new Vector2(-22.0f, -10.0f)))).IsLessEqual(0.5f);
-
-        hurtbox.SetFacing(FacingDirection.Up);
-        AssertBool(upShape.Disabled).IsFalse();
-        AssertBool(upShape.Visible).IsTrue();
-        AssertBool(leftShape.Disabled).IsTrue();
-        AssertBool(leftShape.Visible).IsFalse();
-        AssertThat(hurtbox.LocalCenter).IsEqual(new Vector2(0.0f, -18.0f));
-        AssertThat(hurtbox.GetLocalBounds(FacingDirection.Up).Size).IsEqual(new Vector2(14.0f, 34.0f));
-
-        // Analytical gizmo estimation for Left continues reading LeftCollider even while UpCollider is active.
-        Vector2 estimatedLeft = SurfaceTrace.EstimateLocalFrontSurface(hurtbox, FacingDirection.Left);
-        AssertFloat(estimatedLeft.DistanceTo(new Vector2(-22.0f, -10.0f))).IsLessEqual(0.5f);
+            Vector2 leftFront = SurfaceTrace.EstimateLocalFrontSurface(pawn.Hurtbox, FacingDirection.Left);
+            Vector2 rightFront = SurfaceTrace.EstimateLocalFrontSurface(pawn.Hurtbox, FacingDirection.Right);
+            AssertFloat(rightFront.X).IsEqualApprox(-leftFront.X, 0.01f);
+        }
     }
 
     [TestCase]
@@ -151,7 +173,7 @@ public sealed class HurtboxSpec
 
         var spider = (Pawn)runner.Scene();
         spider.SetPhysicsProcess(false);
-        var hurtboxNode = spider.GetNode<Hurtbox>(nameof(Hurtbox));
+        var hurtboxNode = (Node)spider.Hurtbox;
         spider.RemoveChild(hurtboxNode);
         try
         {
@@ -172,9 +194,9 @@ public sealed class HurtboxSpec
 
         var spider = (Pawn)runner.Scene();
         spider.SetPhysicsProcess(false);
-        var hurtbox = (Hurtbox)spider.Hurtbox;
-        Node2D? originalDefault = hurtbox.DefaultCollider;
-        hurtbox.DefaultCollider = null;
+        var hurtbox = (SimpleHurtbox)spider.Hurtbox;
+        Node2D? originalCollider = hurtbox.Collider;
+        hurtbox.Collider = null;
         try
         {
             AssertBool(hurtbox._GetConfigurationWarnings().Length > 0).IsTrue();
@@ -183,8 +205,30 @@ public sealed class HurtboxSpec
         }
         finally
         {
-            hurtbox.DefaultCollider = originalDefault;
+            hurtbox.Collider = originalCollider;
             hurtbox.SetFacing(FacingDirection.Right);
+        }
+    }
+
+    [TestCase]
+    public async Task OrientedHurtboxRequiresBothAxesAtStartup()
+    {
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.Wolf, autoFree: true);
+        await runner.AwaitIdleFrame();
+
+        var wolf = (Pawn)runner.Scene();
+        var hurtbox = (OrientedHurtbox)wolf.Hurtbox;
+        Node2D? vertical = hurtbox.VerticalCollider;
+        try
+        {
+            hurtbox.VerticalCollider = null;
+            AssertBool(hurtbox.HasGeometry(FacingDirection.Up)).IsFalse();
+            AssertBool(hurtbox._GetConfigurationWarnings().Length > 0).IsTrue();
+            AssertThrown(hurtbox._Ready).IsInstanceOf<InvalidOperationException>();
+        }
+        finally
+        {
+            hurtbox.VerticalCollider = vertical;
         }
     }
 }

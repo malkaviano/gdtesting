@@ -5,7 +5,7 @@
 [ext_resource type="Resource" uid="uid://hdurx6cprkpw" path="res://assets/weapons/zombie_bite.tres" id="3_zombie_bite"]
 [ext_resource type="SpriteFrames" uid="uid://bi7famaurhtng" path="res://assets/sprites/zombie_frames.tres" id="4_zombie_frames"]
 [ext_resource type="Script" uid="uid://br6f2c7gg3uj4" path="res://scenes/debug/CombatGizmos.cs" id="gizmos"]
-[ext_resource type="Script" uid="uid://c15ipui1nvhwb" path="res://scenes/combat/Hurtbox.cs" id="hurtbox"]
+[ext_resource type="Script" uid="uid://c15ipui1nvhwb" path="res://scenes/combat/SimpleHurtbox.cs" id="hurtbox"]
 [ext_resource type="Script" uid="uid://ggm0yq3l6f0a" path="res://scenes/debug/PawnPreview.cs" id="pawn_preview"]
 [ext_resource type="Script" uid="uid://byw1tqnm3cqdl" path="res://scenes/weapons/WeaponEffects.cs" id="weapon_effects"]
 
@@ -34,9 +34,9 @@ offset = Vector2(0, -13)
 position = Vector2(0, -14)
 shape = SubResource("ZombieBody")
 
-[node name="Hurtbox" type="Node" parent="." unique_id=1861969109 node_paths=PackedStringArray("DefaultCollider")]
+[node name="Hurtbox" type="Node" parent="." unique_id=1861969109 node_paths=PackedStringArray("Collider")]
 script = ExtResource("hurtbox")
-DefaultCollider = NodePath("../HurtboxCollider")
+Collider = NodePath("../HurtboxCollider")
 
 [node name="Controller" type="Node" parent="." unique_id=752722282]
 script = ExtResource("2_controller")

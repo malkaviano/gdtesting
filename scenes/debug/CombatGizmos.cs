@@ -89,9 +89,9 @@ public partial class CombatGizmos : Node2D
         if (Engine.IsEditorHint())
         {
             FacingDirection editorFacing = _pawn.GetNodeOrNull<PawnPreview>(nameof(PawnPreview))?.Facing ?? PawnState.DefaultFacing;
-            if (hurtbox is not Hurtbox editorHurtbox || editorHurtbox.HasCollider(editorFacing))
+            if (hurtbox.HasGeometry(editorFacing))
             {
-                Vector2 localCenter = hurtbox.LocalCenter;
+                Vector2 localCenter = hurtbox.GetLocalCenter(editorFacing);
                 Color centerColor = new(0.8f, 0.8f, 0.8f, 0.7f);
                 DrawLine(localCenter + Vector2.Left * 2.0f, localCenter + Vector2.Right * 2.0f, centerColor, 1.0f);
                 DrawLine(localCenter + Vector2.Up * 2.0f, localCenter + Vector2.Down * 2.0f, centerColor, 1.0f);
@@ -133,7 +133,7 @@ public partial class CombatGizmos : Node2D
 
     private void DrawDirectionGizmos(IHurtbox hurtbox, FacingDirection facing, WeaponProfile? profile, float emphasis, bool drawBodyCenterMoves)
     {
-        if (hurtbox is Hurtbox concrete && !concrete.HasCollider(facing))
+        if (!hurtbox.HasGeometry(facing))
         {
             return;
         }

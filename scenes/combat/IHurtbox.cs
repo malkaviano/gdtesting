@@ -10,9 +10,10 @@ public interface IHurtbox
 {
     FacingDirection ActiveFacing { get; }
     CollisionObject2D? PhysicsBody { get; }
-    Vector2 LocalCenter { get; }
-    Vector2 WorldCenter { get; }
+    Vector2 LocalCenter => GetLocalCenter(ActiveFacing);
+    Vector2 WorldCenter => ToGlobal(LocalCenter);
 
+    bool HasGeometry(FacingDirection facing);
     void SetFacing(FacingDirection facing);
     Vector2 GetLocalCenter(FacingDirection facing);
     Rect2 GetLocalBounds(FacingDirection facing);
