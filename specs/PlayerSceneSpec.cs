@@ -1,11 +1,11 @@
 using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
-using Test.Scenes.Player;
-using Test.Simulation;
+using GdTesting.Scenes.Player;
+using GdTesting.Simulation;
 using static GdUnit4.Assertions;
 
-namespace Test.Specs;
+namespace GdTesting.Specs;
 
 [TestSuite]
 [RequireGodotRuntime]

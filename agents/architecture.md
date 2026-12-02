@@ -4,13 +4,13 @@ Overview of the C# (`net10.0`) and Godot `4.7.2` Mono project structure, boundar
 
 ## Layer Split
 
-1. **Pure Simulation (`simulation/Test.Simulation/`)**
+1. **Pure Simulation (`simulation/GdTesting.Simulation/`)**
    - Pure `.NET 10` class library with **zero** `GodotSharp` or Godot engine references.
    - Uses `System.Numerics.Vector2` and deterministic state classes (for example `PlayerControllerState`, `WeaponStance`, `FacingDirection`).
-   - Excluded from Godot resource scanning via `simulation/.gdignore` and excluded from `Test.csproj` compilation.
+   - Excluded from Godot resource scanning via `simulation/.gdignore` and excluded from `GdTesting.csproj` compilation.
 
 2. **Godot Presentation & Scenes (`scenes/`)**
-   - Thin `Godot.Node` adapters compiled inside `Test.csproj` (referencing `Test.Simulation`), such as `scenes/player/Player.cs`.
+   - Thin `Godot.Node` adapters compiled inside `GdTesting.csproj` (referencing `GdTesting.Simulation`), such as `scenes/player/Player.cs`.
    - Owns input capture (`_UnhandledInput`, `Input.GetVector`), `CharacterBody2D.MoveAndSlide()`, `AnimatedSprite2D` playback, and `[Export]` wiring in `.tscn` scenes (`scenes/player/player.tscn`, `scenes/demo_world.tscn`).
 
 3. **Assets (`assets/sprites/`)**
@@ -18,8 +18,8 @@ Overview of the C# (`net10.0`) and Godot `4.7.2` Mono project structure, boundar
 
 ## Solution & Build Configuration
 
-- **`Test.sln`:** Classic `.sln` solution linking `Test.csproj`, `simulation/Test.Simulation/Test.Simulation.csproj`, and `tests/Test.Simulation.Tests/Test.Simulation.Tests.csproj`.
-- **`Test.csproj` (`Godot.NET.Sdk/4.7.2`, `net10.0`):**
+- **`GdTesting.sln`:** Classic `.sln` solution linking `GdTesting.csproj`, `simulation/GdTesting.Simulation/GdTesting.Simulation.csproj`, and `tests/GdTesting.Simulation.Tests/GdTesting.Simulation.Tests.csproj`.
+- **`GdTesting.csproj` (`Godot.NET.Sdk/4.7.2`, `net10.0`):**
   - Excludes `simulation/**;tests/**;tools/**;agents/**;docs/**` from Godot project compilation (`DefaultItemExcludes`).
   - When `Configuration != ExportRelease`: includes `gdUnit4.api`, `gdUnit4.test.adapter`, `gdUnit4.analyzers`, `Microsoft.NET.Test.Sdk`, and compiles `specs/**/*.cs`.
   - When `Configuration == ExportRelease`: strips `gdUnit4.*` dependencies and removes `specs/**/*.cs` and `gdunit4_testadapter_v5/**/*.cs` so test code never ships in release exports.

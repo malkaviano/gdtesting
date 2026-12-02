@@ -1,4 +1,4 @@
-namespace Test.Simulation;
+namespace GdTesting.Simulation;
 
 /// <summary>
 /// Active weapon stance carried by the player character.

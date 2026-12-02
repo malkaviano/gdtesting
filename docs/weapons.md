@@ -4,7 +4,7 @@ Current weapon stances, player controls, animation timings, and agreed combat de
 
 ## Implemented Stances (`WeaponStance`)
 
-Managed in pure simulation by [PlayerControllerState.cs](file:///home/malk/Code/test/simulation/Test.Simulation/PlayerControllerState.cs) and wired to `SpriteFrames` in [Player.cs](file:///home/malk/Code/test/scenes/player/Player.cs):
+Managed in pure simulation by [PlayerControllerState.cs](../simulation/GdTesting.Simulation/PlayerControllerState.cs) and wired to `SpriteFrames` in [Player.cs](../scenes/player/Player.cs):
 
 | Key | Stance | Resource | Attack Frames | Notes |
 | --- | --- | --- | --- | --- |
@@ -25,5 +25,5 @@ Managed in pure simulation by [PlayerControllerState.cs](file:///home/malk/Code/
   - Use a single standardized sweep check per swing (swings are fast enough that multi-stage active hitboxes are unnecessary).
   - Prefer a semicircle or circle overlap shape (a circle works cleanly because the back overlap largely intersects the player's own body capsule).
 - **Crossbow projectile (`Crossbow`):**
-  - Bolts are detached projectiles rather than baked into character frames, using [bolt_xbow_frames.tres](file:///home/malk/Code/test/assets/sprites/bolt_xbow_frames.tres) (`bolt_xbow_16x16.png`).
-  - Once projectile spawning and motion are implemented in `Test.Simulation` + scenes, evaluate the bolt's visual size in-scene against a `8–12` px target scale.
+  - Bolts are detached projectiles rather than baked into character frames, using [bolt_xbow_frames.tres](../assets/sprites/bolt_xbow_frames.tres) (`bolt_xbow_16x16.png`).
+  - Once projectile spawning and motion are implemented in `GdTesting.Simulation` + scenes, evaluate the bolt's visual size in-scene against a `8–12` px target scale.

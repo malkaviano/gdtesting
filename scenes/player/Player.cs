@@ -1,7 +1,7 @@
 using Godot;
-using Test.Simulation;
+using GdTesting.Simulation;
 
-namespace Test.Scenes.Player;
+namespace GdTesting.Scenes.Player;
 
 /// <summary>
 /// Godot CharacterBody2D adapter for the player controller state and sprite presentation.

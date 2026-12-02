@@ -4,7 +4,7 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <RootNamespace>Test</RootNamespace>
+    <RootNamespace>GdTesting</RootNamespace>
     <DefaultItemExcludes>$(DefaultItemExcludes);simulation/**;tests/**;tools/**;agents/**;docs/**</DefaultItemExcludes>
     <IsTestProject Condition="'$(Configuration)' != 'ExportRelease'">true</IsTestProject>
   </PropertyGroup>
@@ -25,6 +25,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="simulation\Test.Simulation\Test.Simulation.csproj" />
+    <ProjectReference Include="simulation\GdTesting.Simulation\GdTesting.Simulation.csproj" />
   </ItemGroup>
 </Project>

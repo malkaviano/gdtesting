@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="Test"
+config/name="gdtesting"
 run/main_scene="res://scenes/demo_world.tscn"
 config/features=PackedStringArray("4.7", "C#", "Forward Plus")
 config/icon="res://icon.svg"
@@ -27,7 +27,7 @@ window/stretch/scale_mode="integer"
 
 [dotnet]
 
-project/assembly_name="Test"
+project/assembly_name="GdTesting"
 
 [physics]
 

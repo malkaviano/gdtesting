@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace Test.Simulation;
+namespace GdTesting.Simulation;
 
 /// <summary>
 /// Deterministic result of a single movement step.

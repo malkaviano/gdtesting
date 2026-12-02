@@ -1,8 +1,8 @@
 using System.Numerics;
-using Test.Simulation;
+using GdTesting.Simulation;
 using Xunit;
 
-namespace Test.Simulation.Tests;
+namespace GdTesting.Simulation.Tests;
 
 public sealed class PlayerControllerStateTests
 {

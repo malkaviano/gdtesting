@@ -1,4 +1,4 @@
-namespace Test.Simulation;
+namespace GdTesting.Simulation;
 
 /// <summary>
 /// Cardinal facing directions matching the 4-row sprite sheet layout.
