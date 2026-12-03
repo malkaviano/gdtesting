@@ -447,6 +447,22 @@ public sealed class WeaponProfileSpec
         AssertInt(maceSecondary.Damage).IsEqual(2);
         AssertFloat(maceSecondary.Knockback).IsEqual(12.0f);
 
+        var maceKiteProfile = ResourceLoader.Load<MeleeWeaponProfile>("res://assets/weapons/mace_1h_kite_shield.tres");
+        AssertObject(maceKiteProfile).IsNotNull();
+        AssertObject(maceKiteProfile.Frames).IsNotNull();
+        AssertDirectionalAnimations(maceKiteProfile.Frames!, AnimationNames.Idle);
+        AssertDirectionalAnimations(maceKiteProfile.Frames!, AnimationNames.Walk);
+        AssertDirectionalAnimations(maceKiteProfile.Frames!, AnimationNames.Attack);
+        AssertDirectionalAnimations(maceKiteProfile.Frames!, AnimationNames.OverheadSlam);
+        AssertBool(maceKiteProfile.Frames!.HasAnimation(AnimationNames.ForDirection(AnimationNames.Thrust, FacingDirection.Right))).IsFalse();
+        var maceKiteWeapon = (ConfiguredWeapon)maceKiteProfile.CreateWeapon();
+        var maceKitePrimary = (MeleeStrikeEffect)maceKiteWeapon.PrimaryAttack!.Effects.Single();
+        AssertFloat(maceKitePrimary.Knockback).IsEqual(6.0f);
+        AssertString(maceKiteWeapon.SecondaryAttack!.AnimationPrefix).IsEqual(AnimationNames.OverheadSlam);
+        var maceKiteSecondary = (MeleeStrikeEffect)maceKiteWeapon.SecondaryAttack.Effects.Single();
+        AssertInt(maceKiteSecondary.Damage).IsEqual(2);
+        AssertFloat(maceKiteSecondary.Knockback).IsEqual(12.0f);
+
         var warhammerProfile = ResourceLoader.Load<MeleeWeaponProfile>("res://assets/weapons/warhammer_2h.tres");
         AssertObject(warhammerProfile).IsNotNull();
         AssertObject(warhammerProfile.Frames).IsNotNull();

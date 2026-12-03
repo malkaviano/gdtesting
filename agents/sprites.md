@@ -38,7 +38,7 @@ Godot 4 pixel-art spritesheet conventions, `SpriteFrames` animation layout, and 
 | `backstep_shot_{dir}` | 6 | `20.0` | `false` | Crossbow crouch, backstep, plant, fire, recoil, and reload |
 | `paired_cut_{dir}` | 5 | `20.0` | `false` | Dual-wield inward cut (`character_1h_<main>_<offhand>_paired_cut_64x64.png`, e.g., Longsword + Shortsword slot 7) |
 | `swipe_throw_{dir}` | 7 | `20.0` | `false` | Dual-wield sword swipe followed by throwing off-hand weapon and belt redraw (`character_1h_<main>_<offhand>_swipe_throw_64x64.png`, slot 6) |
-| `overhead_slam_{dir}` | 6 | `20.0` | `false` | Composable 1H overhead downward crush + ground shockburst (`tools/overhead_slam.py`, packed in `character_1h_mace_64x64.png`, slot 8) |
+| `overhead_slam_{dir}` | 6 | `20.0` | `false` | Composable 1H overhead downward crush + ground shockburst (`tools/overhead_slam.py`, packed in `character_1h_mace_64x64.png` / `character_1h_mace_kite_shield_64x64.png`, slot 8) |
 | `ground_slam_{dir}` | 7 | `20.0` | `false` | Composable 2H overhead slam + expanding ground shockwave ring (`tools/ground_slam_2h.py`, packed in `character_2h_warhammer_64x64.png`, slot 9) |
 | `offhand_thrust_{dir}` | 5 | `25.0` | `false` | Off-hand thrust animation stored in dual-wield `*_frames.tres` |
 | `dagger_{dir}` | 1 | `5.0` | `true` | Thrown bronze-hilted dagger projectile strip stored in `dagger_frames.tres` (`dagger_16x16.png`) |
@@ -73,7 +73,8 @@ Godot 4 pixel-art spritesheet conventions, `SpriteFrames` animation layout, and 
 | `python3 tools/moveset_1h_sword.py --weapon longsword --shield oak_shield` | `character_1h_longsword_oak_shield_64x64.png` (player slot 5) |
 | `python3 tools/moveset_1h_sword.py --weapon longsword --offhand-weapon dagger --moveset swipe_throw --write-frames --projectile-strip` | `character_1h_longsword_dagger_64x64.png`, `character_1h_longsword_dagger_swipe_throw_64x64.png`, `dagger_16x16.png`, `dagger_frames.tres`, and `character_1h_longsword_dagger_frames.tres` (player slot 6) |
 | `python3 tools/moveset_1h_sword.py --weapon longsword --offhand-weapon shortsword --moveset base` + `--moveset paired_cut --write-frames` | `character_1h_longsword_shortsword_64x64.png`, `character_1h_longsword_shortsword_paired_cut_64x64.png`, and `character_1h_longsword_shortsword_frames.tres` (player slot 7) |
-| `python3 tools/moveset_1h_sword.py --weapon mace --moves slash overhead_slam --write-frames` | `character_1h_mace_64x64.png` (`960×256`, `15×4`, zero unused `thrust` columns) and `character_1h_mace_frames.tres` (player slot 8) |
+| `python3 tools/moveset_1h_sword.py --weapon mace --moves slash overhead_slam --write-frames` | `character_1h_mace_64x64.png` (`960×256`, `15×4`, zero unused `thrust` columns) and `character_1h_mace_frames.tres` |
+| `python3 tools/moveset_1h_sword.py --weapon mace --shield kite_shield --moves slash overhead_slam --write-frames` | `character_1h_mace_kite_shield_64x64.png` (`960×256`, `15×4`, metallic kite shield on off-hand) and `character_1h_mace_kite_shield_frames.tres` (player slot 8) |
 
 ### Two-handed equipment combinations
 

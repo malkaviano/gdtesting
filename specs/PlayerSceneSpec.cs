@@ -96,7 +96,7 @@ public sealed class PlayerSceneSpec
         await runner.SimulateKeyPressed(Key.Key8).AwaitInputProcessed();
         AssertThat(player.WeaponKind).IsEqual(WeaponKind.Longsword1H);
         AssertInt(controller.ActiveSlot).IsEqual(7);
-        AssertString(anim.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_mace_frames.tres");
+        AssertString(anim.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_mace_kite_shield_frames.tres");
 
         await runner.SimulateKeyPressed(Key.Key9).AwaitInputProcessed();
         AssertThat(player.WeaponKind).IsEqual(WeaponKind.Greatsword2H);
@@ -165,7 +165,7 @@ public sealed class PlayerSceneSpec
         target.Hurtbox.SetFacing(FacingDirection.Left);
         var anim = player.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
         await runner.SimulateKeyPressed(Key.Key8).AwaitInputProcessed();
-        AssertString(anim.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_mace_frames.tres");
+        AssertString(anim.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_mace_kite_shield_frames.tres");
 
         // Primary swing deals 1 damage + 6 px knockback.
         Vector2 front = SurfaceTrace.FindFrontSurface(player.Hurtbox, FacingDirection.Right);
