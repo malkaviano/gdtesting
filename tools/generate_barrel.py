@@ -92,7 +92,72 @@ def build_destroyed_barrel() -> Image.Image:
     return image
 
 
+def build_large_barrel() -> Image.Image:
+    image = Image.new("RGBA", (24, 24))
+    draw = ImageDraw.Draw(image)
+    draw.ellipse((2, 18, 23, 23), fill=(23, 20, 30, 80))
+    # Curved stave ends and two bands follow the bulge of the larger cask.
+    rows = (
+        ".......########.......",
+        "....###hhaaawww###....",
+        "...#hhaaawaaawswww#...",
+        "..#ahaaawaaawswwwss#..",
+        "..#whhaaawaaawswwss#..",
+        "..#shhhhaaaawwwwsss#..",
+        ".#wwsahhhhhhaaaawssw#.",
+        ".#iiissaaaawwwwssiii#.",
+        ".#m++mmmmmmmiiimmiii#.",
+        "#ammmm++++mmmmmiimiiw#",
+        "#awshiimmmmmiiiiiwsws#",
+        "#awshhaaawwaaswwawsws#",
+        "#hwshhaaawwaaswwawsws#",
+        "#hwshhaaawwaaswwawsws#",
+        "#awshhaaawwaaswwawsws#",
+        "#awshaaaawwaaswwawsws#",
+        ".#mmshaaawwaaswwasii#.",
+        ".#m+mmmmmmmmmmmiiiii#.",
+        ".#ammm++++mmmmmmiiii#.",
+        "..#wsiiimmmmmiiisss#..",
+        "..#wsahaaawwaswwsss#..",
+        "...#sahaaawwaswwss#...",
+        "....###wwwwssss###....",
+        ".......########.......",
+    )
+    paint_pixels(draw, rows, 1)
+    return image
+
+
+def build_large_destroyed_barrel() -> Image.Image:
+    image = Image.new("RGBA", (32, 24))
+    draw = ImageDraw.Draw(image)
+    draw.ellipse((3, 17, 29, 23), fill=(23, 20, 30, 80))
+    # The broken lower hoop holds a few upright staves at the foot pivot.
+    paint_pixels(draw, (
+        "....h............",
+        "....ha...........",
+        "...#ha.......h...",
+        "...#hw......#a...",
+        ".h.#hw.....#aw.h.",
+        ".a##hw..h..#aw#a.",
+        "#aw#aw.#a.#sawsw#",
+        "#awssw#aw#ssawss#",
+        "#sww##sswss##wss#",
+        "#saawwwsswwwwsss#",
+        ".m++mmmmmmmmiii#.",
+        ".#mmm++++mmmiii#.",
+        "..#waawwswwsss#..",
+        "...##wwwssss##...",
+        ".....#######.....",
+    ), 8, 9)
+    paint_pixels(draw, ("ha#.....", "#haw#...", ".#haww#.", "...#aws#", ".....##."), 0, 16)
+    paint_pixels(draw, (".....ah#", "...#ahw#", "..#awws.", ".#aws#..", "#ws#...."), 24, 13)
+    paint_pixels(draw, ("..++++mi..", ".m.....ii.", "i.......m.", ".immmmmii."), 20, 20)
+    return image
+
+
 if __name__ == "__main__":
     sprites = Path(__file__).resolve().parents[1] / "assets/sprites"
     build_barrel().save(sprites / "barrel_16x16.png")
     build_destroyed_barrel().save(sprites / "barrel_destroyed_24x16.png")
+    build_large_barrel().save(sprites / "barrel_24x24.png")
+    build_large_destroyed_barrel().save(sprites / "barrel_destroyed_32x24.png")

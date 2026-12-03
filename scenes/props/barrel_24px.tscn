@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/props/barrel.tscn" id="base"]
+[ext_resource type="Texture2D" path="res://assets/sprites/barrel_24x24.png" id="intact"]
+[ext_resource type="Texture2D" path="res://assets/sprites/barrel_destroyed_32x24.png" id="debris"]
+
+[sub_resource type="RectangleShape2D" id="Footprint"]
+size = Vector2(18, 10)
+
+[sub_resource type="CapsuleShape2D" id="Hurtbox"]
+radius = 10.0
+height = 23.0
+
+[node name="Barrel24" instance=ExtResource("base")]
+DestroyedTexture = ExtResource("debris")
+
+[node name="Sprite2D" parent="." index="0"]
+texture = ExtResource("intact")
+offset = Vector2(0, -12)
+
+[node name="GeometryCollider" parent="." index="1"]
+position = Vector2(0, -5)
+shape = SubResource("Footprint")
+
+[node name="HurtboxCollider" parent="HurtboxArea" index="0"]
+position = Vector2(0, -12)
+shape = SubResource("Hurtbox")
