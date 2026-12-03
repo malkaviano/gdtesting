@@ -2,7 +2,8 @@
 
 [ext_resource type="PackedScene" uid="uid://bnge2xecih4a7" path="res://scenes/player/player.tscn" id="1_player"]
 [ext_resource type="PackedScene" uid="uid://dxvbl1kxxm48l" path="res://scenes/enemies/skeleton.tscn" id="2_enemy"]
-[ext_resource type="PackedScene" path="res://scenes/world/teleport_pad.tscn" id="3_pad"]
+[ext_resource type="PackedScene" uid="uid://trgj33twqb8y" path="res://scenes/world/teleport_pad.tscn" id="3_pad"]
+[ext_resource type="PackedScene" path="res://scenes/props/barrel_24px.tscn" id="4_p3qgn"]
 
 [node name="SkeletonArena" type="Node2D" unique_id=1164504343]
 y_sort_enabled = true
@@ -18,3 +19,12 @@ position = Vector2(92, 96)
 
 [node name="Skeleton" parent="." unique_id=1463380464 instance=ExtResource("2_enemy")]
 position = Vector2(235, 96)
+
+[node name="Barrel24" parent="." unique_id=584225324 instance=ExtResource("4_p3qgn")]
+position = Vector2(172, 73)
+
+[node name="Barrel25" parent="." unique_id=564332103 instance=ExtResource("4_p3qgn")]
+position = Vector2(172, 97)
+
+[node name="Barrel26" parent="." unique_id=1777312134 instance=ExtResource("4_p3qgn")]
+position = Vector2(172, 121)
