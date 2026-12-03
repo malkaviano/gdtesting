@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 
 namespace GdTesting.Scenes.Weapons;
@@ -8,7 +9,7 @@ namespace GdTesting.Scenes.Weapons;
 /// </summary>
 [Tool]
 [GlobalClass]
-public partial class RangedWeaponProfile : ArmedWeaponProfile
+public partial class RangedWeaponProfile : ArmedWeaponProfile, IProjectileWeaponProfile
 {
     [Export]
     public ProjectileEmitterProfile? ProjectileEmitter { get; set; }
@@ -34,10 +35,11 @@ public partial class RangedWeaponProfile : ArmedWeaponProfile
     {
         foreach (AttackMoveProfile move in moves)
         {
-            if (move.Effect is not ProjectileShotProfile)
+            AttackEffectProfile[] authored = move.Effects.Where(effect => effect is not null).ToArray();
+            if (authored.Length == 0 || authored.Any(effect => effect is not ProjectileShotProfile))
             {
                 throw new InvalidOperationException(
-                    $"{nameof(RangedWeaponProfile)} ({Kind}) move '{move.AnimationPrefix}' requires a {nameof(ProjectileShotProfile)}.");
+                    $"{nameof(RangedWeaponProfile)} ({Kind}) move '{move.AnimationPrefix}' requires one or more {nameof(ProjectileShotProfile)} effects.");
             }
         }
     }

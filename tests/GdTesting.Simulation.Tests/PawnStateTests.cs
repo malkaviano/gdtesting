@@ -589,4 +589,51 @@ public sealed class PawnStateTests
         Assert.False(pawn.IsAttacking);
         Assert.True(pawn.IsOnCooldown);
     }
+
+    [Fact]
+    public void MultiEffectMoveTriggersMeleeThenProjectileSequentially()
+    {
+        var swipe = new MeleeStrikeEffect(0.075, 5.0f, 15.0f, Damage: 1, Knockback: 6.0f);
+        var throwDagger = new ProjectileShotEffect(0.225, new ProjectileSpec(210.0f, 1.4, Damage: 1, Knockback: 4.0f));
+        var move = new AttackMove(
+            AnimationNames.SwipeThrow,
+            DurationSeconds: 0.50,
+            new AttackMotion(0.075, 0.075, 4.0f),
+            [swipe, throwDagger]);
+        var weapon = new ConfiguredWeapon(WeaponKind.Longsword1H, 0.15, secondaryMoves: [move]);
+        var pawn = new PawnState(weapon, FacingDirection.Right);
+
+        Assert.True(pawn.TryStartAttack(AttackInput.Secondary));
+        PawnStep first = pawn.Step(default, 0.10);
+        Assert.Equal(swipe, Assert.Single(first.AllTriggeredEffects).Effect);
+        int attackId = first.AttackId;
+        Assert.True(attackId > 0);
+
+        PawnStep mid = pawn.Step(default, 0.10);
+        Assert.Empty(mid.AllTriggeredEffects);
+
+        PawnStep second = pawn.Step(default, 0.05);
+        Assert.Equal(throwDagger, Assert.Single(second.AllTriggeredEffects).Effect);
+        Assert.Equal(attackId, second.AttackId);
+
+        PawnStep rest = pawn.Step(default, 0.25);
+        Assert.Empty(rest.AllTriggeredEffects);
+        Assert.False(pawn.IsAttacking);
+
+        // Coarse tick spanning both triggers emits both effects cleanly once each.
+        pawn.Step(default, 0.20);
+        Assert.True(pawn.TryStartAttack(AttackInput.Secondary));
+        PawnStep coarse = pawn.Step(default, 0.50);
+        Assert.Equal(2, coarse.AllTriggeredEffects.Count);
+        Assert.Equal(swipe, coarse.AllTriggeredEffects[0].Effect);
+        Assert.Equal(throwDagger, coarse.AllTriggeredEffects[1].Effect);
+
+        var copy = new AttackMove(
+            AnimationNames.SwipeThrow,
+            DurationSeconds: 0.50,
+            new AttackMotion(0.075, 0.075, 4.0f),
+            [swipe, throwDagger]);
+        Assert.Equal(move, copy);
+        Assert.Equal(move.GetHashCode(), copy.GetHashCode());
+    }
 }

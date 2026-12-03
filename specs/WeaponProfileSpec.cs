@@ -147,13 +147,16 @@ public sealed class WeaponProfileSpec
                 {
                     AnimationPrefix = AnimationNames.Attack,
                     DurationSeconds = 0.60,
-                    Effect = new MeleeStrikeProfile
-                    {
-                        TriggerTimeSeconds = 0.15,
-                        ForwardOffset = 10.0f,
-                        Radius = 18.0f,
-                        Damage = 2,
-                    },
+                    Effects =
+                    [
+                        new MeleeStrikeProfile
+                        {
+                            TriggerTimeSeconds = 0.15,
+                            ForwardOffset = 10.0f,
+                            Radius = 18.0f,
+                            Damage = 2,
+                        },
+                    ],
                 },
             ],
         };
@@ -357,7 +360,7 @@ public sealed class WeaponProfileSpec
                 new AttackMoveProfile
                 {
                     DurationSeconds = 0.4,
-                    Effect = new ProjectileShotProfile(),
+                    Effects = [new ProjectileShotProfile()],
                 },
             ],
         };
@@ -387,6 +390,88 @@ public sealed class WeaponProfileSpec
         shooter.Free();
     }
 
+    [TestCase]
+    public async Task AdditionalPlayerLoadoutProfilesValidateAndCreateConfiguredWeapons()
+    {
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.Hub, autoFree: true);
+        await runner.AwaitIdleFrame();
+
+        var oakShield = ResourceLoader.Load<MeleeWeaponProfile>("res://assets/weapons/longsword_1h_oak_shield.tres");
+        AssertObject(oakShield).IsNotNull();
+        var shieldWeapon = (ConfiguredWeapon)oakShield.CreateWeapon();
+        AssertDirectionalAnimations(oakShield.Frames!, AnimationNames.Attack);
+        AssertDirectionalAnimations(oakShield.Frames!, AnimationNames.Thrust);
+        AssertInt(shieldWeapon.GetSecondaryMoves().Count).IsEqual(1);
+
+        var dualSwords = ResourceLoader.Load<MeleeWeaponProfile>("res://assets/weapons/longsword_1h_shortsword.tres");
+        AssertObject(dualSwords).IsNotNull();
+        var dualSwordsWeapon = (ConfiguredWeapon)dualSwords.CreateWeapon();
+        AssertDirectionalAnimations(dualSwords.Frames!, AnimationNames.Attack);
+        AssertDirectionalAnimations(dualSwords.Frames!, AnimationNames.PairedCut);
+        AssertDirectionalAnimations(dualSwords.Frames!, AnimationNames.OffhandThrust);
+        var pairedStrike = (MeleeStrikeEffect)dualSwordsWeapon.SecondaryAttack!.Effects.Single();
+        AssertFloat(pairedStrike.ForwardOffset).IsEqual(7.0f);
+        AssertFloat(pairedStrike.Radius).IsEqual(11.0f);
+        AssertInt(pairedStrike.Damage).IsEqual(2);
+
+        var swordDagger = ResourceLoader.Load<HybridWeaponProfile>("res://assets/weapons/longsword_1h_dagger.tres");
+        AssertObject(swordDagger).IsNotNull();
+        var swordDaggerWeapon = (ConfiguredWeapon)swordDagger.CreateWeapon();
+        AssertDirectionalAnimations(swordDagger.Frames!, AnimationNames.Attack);
+        AssertDirectionalAnimations(swordDagger.Frames!, AnimationNames.SwipeThrow);
+        AssertDirectionalAnimations(swordDagger.Frames!, AnimationNames.OffhandThrust);
+        AssertObject(swordDagger.ProjectileEmitter).IsInstanceOf<CardinalMuzzleEmitter>();
+        AssertObject(swordDagger.ProjectileScene).IsNotNull();
+        var thrown = swordDagger.ProjectileScene!.Instantiate<Projectile>();
+        runner.Scene().AddChild(thrown);
+        AssertDirectionalAnimations(thrown.SpriteFrames, thrown.AnimationPrefix);
+
+        AttackMove swipeThrow = swordDaggerWeapon.SecondaryAttack!;
+        AssertInt(swipeThrow.Effects.Count).IsEqual(2);
+        AssertObject(swipeThrow.Effects[0]).IsInstanceOf<MeleeStrikeEffect>();
+        AssertObject(swipeThrow.Effects[1]).IsInstanceOf<ProjectileShotEffect>();
+    }
+
+    [TestCase]
+    public void HybridWeaponProfileValidatesEmitterAndMixedEffects()
+    {
+        var meleeMove = new AttackMoveProfile
+        {
+            DurationSeconds = 0.4,
+            Effects = [new MeleeStrikeProfile { TriggerTimeSeconds = 0.1 }],
+        };
+        var shotMove = new AttackMoveProfile
+        {
+            DurationSeconds = 0.4,
+            Effects = [new ProjectileShotProfile { TriggerTimeSeconds = 0.2 }],
+        };
+
+        var missingEmitter = new HybridWeaponProfile
+        {
+            Kind = WeaponKind.Longsword1H,
+            PrimaryMoves = [meleeMove],
+            SecondaryMoves = [shotMove],
+        };
+        AssertThrown(() => missingEmitter.CreateWeapon()).IsInstanceOf<InvalidOperationException>();
+
+        var emitter = new CardinalMuzzleEmitter { ProjectileScene = ResourceLoader.Load<PackedScene>("res://scenes/projectiles/thrown_dagger.tscn") };
+        var meleeOnly = new HybridWeaponProfile
+        {
+            Kind = WeaponKind.Longsword1H,
+            PrimaryMoves = [meleeMove],
+            ProjectileEmitter = emitter,
+        };
+        AssertThrown(() => meleeOnly.CreateWeapon()).IsInstanceOf<InvalidOperationException>();
+
+        var rangedOnly = new HybridWeaponProfile
+        {
+            Kind = WeaponKind.Longsword1H,
+            PrimaryMoves = [shotMove],
+            ProjectileEmitter = emitter,
+        };
+        AssertThrown(() => rangedOnly.CreateWeapon()).IsInstanceOf<InvalidOperationException>();
+    }
+
     private static void AssertDirectionalAnimations(SpriteFrames frames, string prefix)
     {
         foreach (var facing in Enum.GetValues<FacingDirection>())
@@ -402,31 +487,35 @@ public sealed class WeaponProfileSpec
     {
         AssertObject(authoredProfile).IsNotNull();
         AssertFloat((float)authoredProfile.DurationSeconds).IsGreater(0.0f);
+        AssertInt(authoredProfile.Effects.Length).IsGreaterEqual(1);
 
-        if (expectProjectile)
+        foreach (AttackEffectProfile authoredEffect in authoredProfile.Effects)
         {
-            var shotProfile = authoredProfile.Effect as ProjectileShotProfile;
-            AssertObject(shotProfile).IsNotNull();
-            AssertFloat(shotProfile!.Speed).IsGreater(0.0f);
-            AssertFloat((float)shotProfile.LifetimeSeconds).IsGreater(0.0f);
-            AssertFloat((float)shotProfile.TriggerTimeSeconds).IsLess((float)authoredProfile.DurationSeconds);
-        }
-        else
-        {
-            var meleeProfile = authoredProfile.Effect as MeleeAttackEffectProfile;
-            AssertObject(meleeProfile).IsNotNull();
-            AssertFloat(meleeProfile!.Radius).IsGreater(0.0f);
-            AssertInt(meleeProfile.Damage).IsGreater(0);
-            AssertFloat((float)meleeProfile.TriggerTimeSeconds).IsLess((float)authoredProfile.DurationSeconds);
-            if (meleeProfile is SweptMeleeProfile swept)
+            if (expectProjectile)
             {
-                AssertFloat((float)swept.ActiveDurationSeconds).IsGreater(0.0f);
-                AssertFloat((float)(swept.TriggerTimeSeconds + swept.ActiveDurationSeconds))
-                    .IsLessEqual((float)authoredProfile.DurationSeconds + 0.0001f);
+                var shotProfile = authoredEffect as ProjectileShotProfile;
+                AssertObject(shotProfile).IsNotNull();
+                AssertFloat(shotProfile!.Speed).IsGreater(0.0f);
+                AssertFloat((float)shotProfile.LifetimeSeconds).IsGreater(0.0f);
+                AssertFloat((float)shotProfile.TriggerTimeSeconds).IsLess((float)authoredProfile.DurationSeconds);
             }
-            else if (meleeProfile is GrabMeleeProfile grab)
+            else
             {
-                AssertFloat((float)grab.HoldDurationSeconds).IsGreater(0.0f);
+                var meleeProfile = authoredEffect as MeleeAttackEffectProfile;
+                AssertObject(meleeProfile).IsNotNull();
+                AssertFloat(meleeProfile!.Radius).IsGreater(0.0f);
+                AssertInt(meleeProfile.Damage).IsGreater(0);
+                AssertFloat((float)meleeProfile.TriggerTimeSeconds).IsLess((float)authoredProfile.DurationSeconds);
+                if (meleeProfile is SweptMeleeProfile swept)
+                {
+                    AssertFloat((float)swept.ActiveDurationSeconds).IsGreater(0.0f);
+                    AssertFloat((float)(swept.TriggerTimeSeconds + swept.ActiveDurationSeconds))
+                        .IsLessEqual((float)authoredProfile.DurationSeconds + 0.0001f);
+                }
+                else if (meleeProfile is GrabMeleeProfile grab)
+                {
+                    AssertFloat((float)grab.HoldDurationSeconds).IsGreater(0.0f);
+                }
             }
         }
 
@@ -447,45 +536,48 @@ public sealed class WeaponProfileSpec
         AssertFloat((float)actual.Motion.WindupSeconds).IsEqualApprox((float)expected.Motion.WindupSeconds, 0.0001f);
         AssertFloat((float)actual.Motion.DriveSeconds).IsEqualApprox((float)expected.Motion.DriveSeconds, 0.0001f);
         AssertFloat(actual.Motion.Distance).IsEqualApprox(expected.Motion.Distance, 0.0001f);
+        AssertInt(actual.Effects.Count).IsEqual(expected.Effects.Count);
 
-        if (expected.Effect is MeleeAttackEffect expectedMelee)
+        for (int i = 0; i < expected.Effects.Count; i++)
         {
-            AssertObject(actual.Effect?.GetType()).IsEqual(expectedMelee.GetType());
-            var actualMelee = (MeleeAttackEffect)actual.Effect!;
-            AssertFloat((float)actualMelee.TriggerTimeSeconds).IsEqualApprox((float)expectedMelee.TriggerTimeSeconds, 0.0001f);
-            AssertThat(actualMelee.Origin).IsEqual(expectedMelee.Origin);
-            AssertFloat(actualMelee.ForwardOffset).IsEqualApprox(expectedMelee.ForwardOffset, 0.0001f);
-            AssertFloat(actualMelee.Radius).IsEqualApprox(expectedMelee.Radius, 0.0001f);
-            AssertInt(actualMelee.Damage).IsEqual(expectedMelee.Damage);
-            AssertFloat(actualMelee.Knockback).IsEqualApprox(expectedMelee.Knockback, 0.0001f);
+            AttackEffect expectedEffect = expected.Effects[i];
+            AttackEffect actualEffect = actual.Effects[i];
+            AssertObject(actualEffect.GetType()).IsEqual(expectedEffect.GetType());
 
-            if (expectedMelee is IContinuousMeleeEffect expectedContinuous)
+            if (expectedEffect is MeleeAttackEffect expectedMelee)
             {
-                var actualContinuous = (IContinuousMeleeEffect)actualMelee;
-                AssertFloat((float)actualContinuous.ActiveDurationSeconds)
-                    .IsEqualApprox((float)expectedContinuous.ActiveDurationSeconds, 0.0001f);
-            }
+                var actualMelee = (MeleeAttackEffect)actualEffect;
+                AssertFloat((float)actualMelee.TriggerTimeSeconds).IsEqualApprox((float)expectedMelee.TriggerTimeSeconds, 0.0001f);
+                AssertThat(actualMelee.Origin).IsEqual(expectedMelee.Origin);
+                AssertFloat(actualMelee.ForwardOffset).IsEqualApprox(expectedMelee.ForwardOffset, 0.0001f);
+                AssertFloat(actualMelee.Radius).IsEqualApprox(expectedMelee.Radius, 0.0001f);
+                AssertInt(actualMelee.Damage).IsEqual(expectedMelee.Damage);
+                AssertFloat(actualMelee.Knockback).IsEqualApprox(expectedMelee.Knockback, 0.0001f);
 
-            if (expectedMelee is IGrabMeleeEffect expectedGrab)
-            {
-                var actualGrab = (IGrabMeleeEffect)actualMelee;
-                AssertFloat((float)actualGrab.HoldDurationSeconds)
-                    .IsEqualApprox((float)expectedGrab.HoldDurationSeconds, 0.0001f);
-                AssertBool(actualGrab.AbortOnMiss).IsEqual(expectedGrab.AbortOnMiss);
+                if (expectedMelee is IContinuousMeleeEffect expectedContinuous)
+                {
+                    var actualContinuous = (IContinuousMeleeEffect)actualMelee;
+                    AssertFloat((float)actualContinuous.ActiveDurationSeconds)
+                        .IsEqualApprox((float)expectedContinuous.ActiveDurationSeconds, 0.0001f);
+                }
+
+                if (expectedMelee is IGrabMeleeEffect expectedGrab)
+                {
+                    var actualGrab = (IGrabMeleeEffect)actualMelee;
+                    AssertFloat((float)actualGrab.HoldDurationSeconds)
+                        .IsEqualApprox((float)expectedGrab.HoldDurationSeconds, 0.0001f);
+                    AssertBool(actualGrab.AbortOnMiss).IsEqual(expectedGrab.AbortOnMiss);
+                }
             }
-        }
-        else if (expected.Effect is ProjectileShotEffect expectedShot)
-        {
-            var actualShot = (ProjectileShotEffect)actual.Effect!;
-            AssertFloat((float)actualShot.TriggerTimeSeconds).IsEqualApprox((float)expectedShot.TriggerTimeSeconds, 0.0001f);
-            AssertFloat(actualShot.Projectile.Speed).IsEqualApprox(expectedShot.Projectile.Speed, 0.0001f);
-            AssertFloat((float)actualShot.Projectile.LifetimeSeconds).IsEqualApprox((float)expectedShot.Projectile.LifetimeSeconds, 0.0001f);
-            AssertInt(actualShot.Projectile.Damage).IsEqual(expectedShot.Projectile.Damage);
-            AssertFloat(actualShot.Projectile.Knockback).IsEqualApprox(expectedShot.Projectile.Knockback, 0.0001f);
-        }
-        else
-        {
-            AssertObject(actual.Effect).IsNull();
+            else if (expectedEffect is ProjectileShotEffect expectedShot)
+            {
+                var actualShot = (ProjectileShotEffect)actualEffect;
+                AssertFloat((float)actualShot.TriggerTimeSeconds).IsEqualApprox((float)expectedShot.TriggerTimeSeconds, 0.0001f);
+                AssertFloat(actualShot.Projectile.Speed).IsEqualApprox(expectedShot.Projectile.Speed, 0.0001f);
+                AssertFloat((float)actualShot.Projectile.LifetimeSeconds).IsEqualApprox((float)expectedShot.Projectile.LifetimeSeconds, 0.0001f);
+                AssertInt(actualShot.Projectile.Damage).IsEqual(expectedShot.Projectile.Damage);
+                AssertFloat(actualShot.Projectile.Knockback).IsEqualApprox(expectedShot.Projectile.Knockback, 0.0001f);
+            }
         }
     }
 }

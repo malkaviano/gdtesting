@@ -145,24 +145,30 @@ public partial class Pawn : CharacterBody2D, IDamageable
         MoveAndSlide();
 
         string animation = step.AnimationName;
-        if (step.TriggeredEffect is { } effect)
+        IReadOnlyList<TriggeredAttackEffect> triggeredEffects = step.AllTriggeredEffects;
+        if (triggeredEffects.Count > 0)
         {
-            var notification = new AttackEffectNotification(
-                step.AttackId,
-                effect,
-                step.Facing,
-                step.AimDirection,
-                GlobalPosition - previousPosition,
-                step.EffectStartFraction,
-                step.EffectEndFraction);
-
-            if (TryResolveWeaponEffects()?.ResolveEffect(this, notification) is bool hitAny
-                && Simulation.ReportMeleeContact(hitAny))
+            Vector2 stepTravel = GlobalPosition - previousPosition;
+            WeaponEffects? effects = TryResolveWeaponEffects();
+            foreach (TriggeredAttackEffect triggered in triggeredEffects)
             {
-                animation = Simulation.CurrentIdleAnimation;
-            }
+                var notification = new AttackEffectNotification(
+                    step.AttackId,
+                    triggered.Effect,
+                    step.Facing,
+                    step.AimDirection,
+                    stepTravel,
+                    triggered.StartFraction,
+                    triggered.EndFraction);
 
-            EffectTriggered?.Invoke(notification);
+                if (effects?.ResolveEffect(this, notification) is bool hitAny
+                    && Simulation.ReportMeleeContact(hitAny))
+                {
+                    animation = Simulation.CurrentIdleAnimation;
+                }
+
+                EffectTriggered?.Invoke(notification);
+            }
         }
 
         if (step.AttackStarted || _anim.Animation != animation)

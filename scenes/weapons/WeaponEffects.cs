@@ -44,10 +44,10 @@ public partial class WeaponEffects : Node
                 return MeleeCombat.Strike(wielder, notification.Facing, melee, startCenter, endCenter, _hitTargets);
 
             case ProjectileShotEffect shot:
-                if (wielder.EquippedProfile is not RangedWeaponProfile { ProjectileEmitter: { } emitter })
+                if (wielder.EquippedProfile is not IProjectileWeaponProfile { ProjectileEmitter: { } emitter })
                 {
                     throw new InvalidOperationException(
-                        $"Pawn '{wielder.Name}' fired a projectile without a configured {nameof(RangedWeaponProfile)} emitter.");
+                        $"Pawn '{wielder.Name}' fired a projectile without a configured {nameof(IProjectileWeaponProfile)} emitter.");
                 }
 
                 emitter.Fire(

@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://c7cu877rxjm4e" path="res://scenes/projectiles/Projectile.cs" id="1_script"]
+[ext_resource type="SpriteFrames" path="res://assets/sprites/dagger_frames.tres" id="2_frames"]
+
+[node name="ThrownDagger" type="AnimatedSprite2D"]
+texture_filter = 1
+sprite_frames = ExtResource("2_frames")
+animation = &"dagger_down"
+script = ExtResource("1_script")
+AnimationPrefix = "dagger"

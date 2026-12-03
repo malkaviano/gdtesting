@@ -16,7 +16,7 @@ TriggerTimeSeconds = 0.35
 [sub_resource type="Resource" id="Move_Spit"]
 script = ExtResource("2_move")
 DurationSeconds = 1.2
-Effect = SubResource("Effect_Spit")
+Effects = [SubResource("Effect_Spit")]
 
 [sub_resource type="Resource" id="Emitter_Spider"]
 script = ExtResource("4_emitter")

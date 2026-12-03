@@ -1,3 +1,4 @@
+using System.Linq;
 using GdTesting.Scenes.Combat;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Simulation.Combat;
@@ -18,7 +19,7 @@ public partial class RangedChaseController : EnemyController
         double delta)
     {
         AttackMove? move = pawn.Simulation.PreviewPrimaryAttack();
-        if (move?.Effect is not ProjectileShotEffect)
+        if (move is null || !move.Effects.OfType<ProjectileShotEffect>().Any())
         {
             return intent with { Attack = null };
         }

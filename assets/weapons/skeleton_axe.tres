@@ -14,7 +14,7 @@ Knockback = 6.0
 [sub_resource type="Resource" id="Move_Chop"]
 script = ExtResource("2_move")
 DurationSeconds = 0.7
-Effect = SubResource("Effect_Chop")
+Effects = [SubResource("Effect_Chop")]
 
 [resource]
 script = ExtResource("1_weapon")

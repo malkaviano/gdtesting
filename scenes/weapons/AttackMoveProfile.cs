@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 using GdTesting.Simulation;
 using GdTesting.Simulation.Combat;
@@ -5,7 +6,7 @@ using GdTesting.Simulation.Combat;
 namespace GdTesting.Scenes.Weapons;
 
 /// <summary>
-/// Lean editor-authorable attack move composed from optional root motion and a typed effect resource.
+/// Lean editor-authorable attack move composed from optional root motion and one or more typed effect resources.
 /// </summary>
 [Tool]
 [GlobalClass]
@@ -21,7 +22,7 @@ public partial class AttackMoveProfile : Resource
     public AttackMotionProfile? Motion { get; set; }
 
     [Export]
-    public AttackEffectProfile? Effect { get; set; }
+    public AttackEffectProfile[] Effects { get; set; } = [];
 
     /// <summary>
     /// Converts this authored move into an immutable simulation <see cref="AttackMove"/>.
@@ -30,5 +31,5 @@ public partial class AttackMoveProfile : Resource
         AnimationPrefix,
         DurationSeconds,
         Motion?.ToAttackMotion() ?? AttackMotion.None,
-        Effect?.ToAttackEffect());
+        Effects.Where(effect => effect is not null).Select(effect => effect.ToAttackEffect()).ToArray());
 }

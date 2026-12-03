@@ -8,6 +8,7 @@
 [ext_resource type="Resource" uid="uid://cqmjdktsxvoeh" path="res://assets/weapons/greatsword_2h.tres" id="6_greatsword"]
 [ext_resource type="Resource" path="res://assets/weapons/longsword_1h_oak_shield.tres" id="oak_shield"]
 [ext_resource type="Resource" path="res://assets/weapons/longsword_1h_dagger.tres" id="dual_wield"]
+[ext_resource type="Resource" path="res://assets/weapons/longsword_1h_shortsword.tres" id="dual_swords"]
 [ext_resource type="SpriteFrames" uid="uid://c1y3hp0t5dejr" path="res://assets/sprites/character_2h_greatsword_frames.tres" id="7_greatsword_frames"]
 [ext_resource type="Script" uid="uid://br6f2c7gg3uj4" path="res://scenes/debug/CombatGizmos.cs" id="gizmos"]
 [ext_resource type="Script" uid="uid://c15ipui1nvhwb" path="res://scenes/combat/SimpleHurtbox.cs" id="hurtbox"]
@@ -43,7 +44,7 @@ Collider = NodePath("../HurtboxCollider")
 
 [node name="Controller" type="Node" parent="." unique_id=2058723628]
 script = ExtResource("2_controller")
-Loadout = [ExtResource("3_unarmed"), ExtResource("4_longsword"), ExtResource("5_crossbow"), ExtResource("6_greatsword"), ExtResource("oak_shield"), ExtResource("dual_wield")]
+Loadout = [ExtResource("3_unarmed"), ExtResource("4_longsword"), ExtResource("5_crossbow"), ExtResource("6_greatsword"), ExtResource("oak_shield"), ExtResource("dual_wield"), ExtResource("dual_swords")]
 
 [node name="CombatGizmos" type="Node2D" parent="." unique_id=1192791896]
 show_behind_parent = true

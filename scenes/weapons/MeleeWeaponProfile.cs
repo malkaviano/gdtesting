@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 
 namespace GdTesting.Scenes.Weapons;
@@ -22,10 +23,11 @@ public partial class MeleeWeaponProfile : ArmedWeaponProfile
     {
         foreach (AttackMoveProfile move in moves)
         {
-            if (move.Effect is not MeleeAttackEffectProfile)
+            AttackEffectProfile[] authored = move.Effects.Where(effect => effect is not null).ToArray();
+            if (authored.Length == 0 || authored.Any(effect => effect is not MeleeAttackEffectProfile))
             {
                 throw new InvalidOperationException(
-                    $"{nameof(MeleeWeaponProfile)} ({Kind}) move '{move.AnimationPrefix}' requires a melee effect profile.");
+                    $"{nameof(MeleeWeaponProfile)} ({Kind}) move '{move.AnimationPrefix}' requires one or more melee effect profiles.");
             }
         }
     }

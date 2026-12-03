@@ -23,7 +23,7 @@ Distance = 6.0
 script = ExtResource("2_move")
 DurationSeconds = 0.65
 Motion = SubResource("Motion_Slash")
-Effect = SubResource("Effect_Slash")
+Effects = [SubResource("Effect_Slash")]
 
 [sub_resource type="Resource" id="Effect_Rend"]
 script = ExtResource("4_melee")
@@ -45,7 +45,7 @@ script = ExtResource("2_move")
 AnimationPrefix = "rend"
 DurationSeconds = 0.85
 Motion = SubResource("Motion_Rend")
-Effect = SubResource("Effect_Rend")
+Effects = [SubResource("Effect_Rend")]
 
 [sub_resource type="Resource" id="Effect_Pounce"]
 script = ExtResource("4_melee")
@@ -66,7 +66,7 @@ script = ExtResource("2_move")
 AnimationPrefix = "pounce"
 DurationSeconds = 0.75
 Motion = SubResource("Motion_Pounce")
-Effect = SubResource("Effect_Pounce")
+Effects = [SubResource("Effect_Pounce")]
 
 [resource]
 script = ExtResource("1_weapon")

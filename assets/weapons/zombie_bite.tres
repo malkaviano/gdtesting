@@ -14,7 +14,7 @@ TriggerTimeSeconds = 0.0
 [sub_resource type="Resource" id="Move_Bite"]
 script = ExtResource("2_move")
 DurationSeconds = 2.0
-Effect = SubResource("Effect_Bite")
+Effects = [SubResource("Effect_Bite")]
 
 [resource]
 script = ExtResource("1_weapon")

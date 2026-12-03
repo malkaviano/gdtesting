@@ -134,3 +134,17 @@ WEAPON_SKINS["bronze_hilt_dagger"] = {
     "guard_mid": (143, 90, 57, 255),
     "grip_mid": (104, 52, 46, 255),
 }
+
+# Forged iron crossguard and olive-slate leather distinguish the shortsword from the brass-hilted longsword.
+WEAPON_SKINS["steel_shortsword_1h"] = {
+    **WEAPON_SKINS["steel_longsword_1h"],
+    "blade_edge": (248, 252, 255, 255),
+    "blade_hi": (214, 224, 240, 255),
+    "blade_mid": (158, 174, 198, 255),
+    "blade_shd": (102, 118, 146, 255),
+    "guard_hi": (186, 196, 210, 255),
+    "guard_mid": (132, 144, 162, 255),
+    "guard_shd": (84, 94, 114, 255),
+    "grip_mid": (74, 86, 76, 255),
+    "grip_shd": (48, 56, 52, 255),
+}

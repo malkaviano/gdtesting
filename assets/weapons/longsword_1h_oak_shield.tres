@@ -16,7 +16,7 @@ TriggerTimeSeconds = 0.09166666666666666
 [sub_resource type="Resource" id="Move_Slash"]
 script = ExtResource("2_move")
 DurationSeconds = 0.36666666666666664
-Effect = SubResource("Effect_Slash")
+Effects = [SubResource("Effect_Slash")]
 
 [sub_resource type="Resource" id="Effect_Thrust"]
 script = ExtResource("6_swept")
@@ -35,7 +35,7 @@ script = ExtResource("2_move")
 AnimationPrefix = "thrust"
 DurationSeconds = 0.3
 Motion = SubResource("Motion_Thrust")
-Effect = SubResource("Effect_Thrust")
+Effects = [SubResource("Effect_Thrust")]
 
 [resource]
 script = ExtResource("1_weapon")

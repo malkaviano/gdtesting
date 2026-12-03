@@ -14,7 +14,7 @@ TriggerTimeSeconds = 0.20833333333333337
 [sub_resource type="Resource" id="Move_Sweep"]
 script = ExtResource("2_move")
 DurationSeconds = 0.5333333333333333
-Effect = SubResource("Effect_Sweep")
+Effects = [SubResource("Effect_Sweep")]
 
 [sub_resource type="Resource" id="Effect_Whirlwind"]
 script = ExtResource("3_melee")
@@ -27,7 +27,7 @@ TriggerTimeSeconds = 0.19166666666666668
 script = ExtResource("2_move")
 AnimationPrefix = "whirlwind"
 DurationSeconds = 0.4583333333333333
-Effect = SubResource("Effect_Whirlwind")
+Effects = [SubResource("Effect_Whirlwind")]
 
 [resource]
 script = ExtResource("1_weapon")

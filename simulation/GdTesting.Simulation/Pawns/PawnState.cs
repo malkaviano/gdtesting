@@ -14,6 +14,14 @@ public readonly record struct PawnIntent(
     Vector2? AimDirection = null);
 
 /// <summary>
+/// Single triggered effect emitted during a <see cref="PawnStep"/> with clipped active sweep fractions.
+/// </summary>
+public readonly record struct TriggeredAttackEffect(
+    AttackEffect Effect,
+    float StartFraction = 1.0f,
+    float EndFraction = 1.0f);
+
+/// <summary>
 /// Deterministic result of stepping a <see cref="PawnState"/> forward by one simulation frame.
 /// </summary>
 public readonly record struct PawnStep(
@@ -25,7 +33,14 @@ public readonly record struct PawnStep(
     Vector2? AimDirection = null,
     int AttackId = 0,
     float EffectStartFraction = 1.0f,
-    float EffectEndFraction = 1.0f);
+    float EffectEndFraction = 1.0f,
+    IReadOnlyList<TriggeredAttackEffect>? TriggeredEffects = null)
+{
+    public IReadOnlyList<TriggeredAttackEffect> AllTriggeredEffects =>
+        TriggeredEffects ?? (TriggeredEffect is { } single
+            ? [new TriggeredAttackEffect(single, EffectStartFraction, EffectEndFraction)]
+            : []);
+}
 
 /// <summary>
 /// Pure simulation state machine for any combat pawn (movement, facing, health, hold status, weapon, and attack clock).
@@ -42,7 +57,7 @@ public sealed class PawnState
     private AttackMove? _nextPrimaryAttack;
     private AttackMove? _activeAttack;
     private double _attackElapsed;
-    private bool _effectTriggered;
+    private readonly HashSet<int> _triggeredEffectIndices = [];
     private bool _activeAttackHitAny;
     private Vector2? _activeAttackAim;
     private double _attackCooldownRemaining;
@@ -167,7 +182,7 @@ public sealed class PawnState
         _activeAttackId = ++_attackSequence;
         _activeAttack = move;
         _attackElapsed = 0.0;
-        _effectTriggered = false;
+        _triggeredEffectIndices.Clear();
         _activeAttackHitAny = false;
         _activeAttackAim = null;
         return true;
@@ -226,38 +241,44 @@ public sealed class PawnState
                 : attack.Motion.SampleVelocity(Facing, previousElapsed, deltaSeconds);
             _attackElapsed += deltaSeconds;
 
-            AttackEffect? triggered = null;
-            Vector2? triggeredAim = null;
-            float effectStartFraction = 1.0f;
-            float effectEndFraction = 1.0f;
-
-            if (attack.Effect is IContinuousMeleeEffect continuous)
+            List<TriggeredAttackEffect>? activeEffects = null;
+            for (int i = 0; i < attack.Effects.Count; i++)
             {
-                bool isActive = deltaSeconds > 0.0
-                    ? (_attackElapsed > continuous.TriggerTimeSeconds && previousElapsed < continuous.ActiveEndSeconds)
-                    : (previousElapsed == 0.0 && continuous.TriggerTimeSeconds == 0.0);
-
-                if (isActive)
+                AttackEffect effect = attack.Effects[i];
+                if (effect is IContinuousMeleeEffect continuous)
                 {
-                    triggered = attack.Effect;
-                    triggeredAim = _activeAttackAim;
-                    if (deltaSeconds > 0.0)
+                    bool isActive = deltaSeconds > 0.0
+                        ? (_attackElapsed > continuous.TriggerTimeSeconds && previousElapsed < continuous.ActiveEndSeconds)
+                        : (previousElapsed == 0.0 && continuous.TriggerTimeSeconds == 0.0);
+
+                    if (isActive)
                     {
-                        double stepStart = Math.Max(previousElapsed, continuous.TriggerTimeSeconds);
-                        double stepEnd = Math.Min(_attackElapsed, continuous.ActiveEndSeconds);
-                        effectStartFraction = (float)Math.Clamp((stepStart - previousElapsed) / deltaSeconds, 0.0, 1.0);
-                        effectEndFraction = (float)Math.Clamp((stepEnd - previousElapsed) / deltaSeconds, 0.0, 1.0);
+                        float startFraction = 1.0f;
+                        float endFraction = 1.0f;
+                        if (deltaSeconds > 0.0)
+                        {
+                            double stepStart = Math.Max(previousElapsed, continuous.TriggerTimeSeconds);
+                            double stepEnd = Math.Min(_attackElapsed, continuous.ActiveEndSeconds);
+                            startFraction = (float)Math.Clamp((stepStart - previousElapsed) / deltaSeconds, 0.0, 1.0);
+                            endFraction = (float)Math.Clamp((stepEnd - previousElapsed) / deltaSeconds, 0.0, 1.0);
+                        }
+
+                        (activeEffects ??= []).Add(new TriggeredAttackEffect(effect, startFraction, endFraction));
                     }
                 }
-            }
-            else if (!_effectTriggered && attack.Effect is { } effect && _attackElapsed >= effect.TriggerTimeSeconds)
-            {
-                _effectTriggered = true;
-                triggered = effect;
-                triggeredAim = _activeAttackAim;
+                else if (_attackElapsed >= effect.TriggerTimeSeconds && _triggeredEffectIndices.Add(i))
+                {
+                    (activeEffects ??= []).Add(new TriggeredAttackEffect(effect));
+                }
             }
 
-            int emittedAttackId = triggered is not null ? attackId : 0;
+            AttackEffect? primaryTriggered = activeEffects is { Count: > 0 } ? activeEffects[0].Effect : null;
+            float effectStartFraction = activeEffects is { Count: > 0 } ? activeEffects[0].StartFraction : 1.0f;
+            float effectEndFraction = activeEffects is { Count: > 0 } ? activeEffects[0].EndFraction : 1.0f;
+            Vector2? triggeredAim = primaryTriggered is not null ? _activeAttackAim : null;
+            int emittedAttackId = primaryTriggered is not null ? attackId : 0;
+            IReadOnlyList<TriggeredAttackEffect>? triggeredEffects = activeEffects;
+
             if (_attackElapsed >= attack.DurationSeconds)
             {
                 FacingDirection finishedFacing = Facing;
@@ -267,24 +288,26 @@ public sealed class PawnState
                     velocity,
                     finishedFacing,
                     CurrentIdleAnimation,
-                    triggered,
+                    primaryTriggered,
                     attackStarted,
                     triggeredAim,
                     emittedAttackId,
                     effectStartFraction,
-                    effectEndFraction);
+                    effectEndFraction,
+                    triggeredEffects);
             }
 
             return new PawnStep(
                 velocity,
                 Facing,
                 attack.GetAnimationName(Facing),
-                triggered,
+                primaryTriggered,
                 attackStarted,
                 triggeredAim,
                 emittedAttackId,
                 effectStartFraction,
-                effectEndFraction);
+                effectEndFraction,
+                triggeredEffects);
         }
 
         if (heldThisStep)
@@ -323,12 +346,27 @@ public sealed class PawnState
             return false;
         }
 
-        if (_activeAttack?.Effect is not IGrabMeleeEffect { AbortOnMiss: true })
+        if (_activeAttack is null)
         {
             return false;
         }
 
-        if (_activeAttack.Effect is IContinuousMeleeEffect continuous
+        AttackEffect? abortingGrab = null;
+        foreach (AttackEffect effect in _activeAttack.Effects)
+        {
+            if (effect is IGrabMeleeEffect { AbortOnMiss: true })
+            {
+                abortingGrab = effect;
+                break;
+            }
+        }
+
+        if (abortingGrab is null)
+        {
+            return false;
+        }
+
+        if (abortingGrab is IContinuousMeleeEffect continuous
             && (_activeAttackHitAny || _attackElapsed < continuous.ActiveEndSeconds))
         {
             return false;
@@ -360,7 +398,7 @@ public sealed class PawnState
         _activeAttackId = 0;
         _activeAttack = null;
         _attackElapsed = 0.0;
-        _effectTriggered = false;
+        _triggeredEffectIndices.Clear();
         _activeAttackHitAny = false;
         _activeAttackAim = null;
     }

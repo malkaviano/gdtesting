@@ -1,3 +1,4 @@
+using System.Linq;
 using GdTesting.Scenes.Combat;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Simulation;
@@ -20,7 +21,7 @@ public partial class MeleeChaseController : EnemyController
         double delta)
     {
         AttackMove? move = pawn.Simulation.PreviewPrimaryAttack();
-        if (move?.Effect is not MeleeAttackEffect melee)
+        if (move?.Effects.OfType<MeleeAttackEffect>().FirstOrDefault() is not { } melee)
         {
             return intent with { Attack = null };
         }

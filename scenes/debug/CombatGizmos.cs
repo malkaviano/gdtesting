@@ -160,12 +160,12 @@ public partial class CombatGizmos : Node2D
             }
 
             (IReadOnlyList<AttackMove> primary, IReadOnlyList<AttackMove> secondary) = armed.BuildPreviewMoves();
-            ProjectileEmitterProfile? editorEmitter = (armed as RangedWeaponProfile)?.ProjectileEmitter;
+            ProjectileEmitterProfile? editorEmitter = (armed as IProjectileWeaponProfile)?.ProjectileEmitter;
             return new GizmoWeaponView(armed.EngagementRange, primary, secondary, editorEmitter);
         }
 
         Weapon equipped = _pawn.EquippedWeapon;
-        ProjectileEmitterProfile? runtimeEmitter = (_pawn.EquippedProfile as RangedWeaponProfile)?.ProjectileEmitter;
+        ProjectileEmitterProfile? runtimeEmitter = (_pawn.EquippedProfile as IProjectileWeaponProfile)?.ProjectileEmitter;
         return new GizmoWeaponView(
             equipped.EngagementRange,
             equipped.GetPrimaryMoves(),
@@ -251,44 +251,49 @@ public partial class CombatGizmos : Node2D
         foreach (AttackMove move in moves)
         {
             bool hasMotion = move.Motion.DriveSeconds > 0.0 && move.Motion.Distance != 0.0f;
+            bool drewMelee = false;
 
-            if (move.Effect is not MeleeAttackEffect melee)
+            foreach (AttackEffect effect in move.Effects)
             {
+                if (effect is not MeleeAttackEffect melee)
+                {
+                    continue;
+                }
+
+                drewMelee = true;
+                if (melee.Origin == MeleeOrigin.BodyCenter && !drawBodyCenterMoves)
+                {
+                    continue;
+                }
+
+                LocalMeleeSweep sweep = MeleeCombat.ComputeLocalSweep(hurtbox, facing, melee, move.Motion);
+                if (melee.Origin == MeleeOrigin.FrontSurface && !drewOriginMarker)
+                {
+                    DrawCircle(frontSurface, 2.0f, new Color(1.0f, 1.0f, 1.0f, 0.95f * emphasis));
+                    drewOriginMarker = true;
+                }
+
                 if (hasMotion)
                 {
-                    Vector2 motionEnd = localCenter + facingVec * move.Motion.Distance;
-                    DrawLine(localCenter, motionEnd, new Color(0.95f, 0.45f, 0.95f, 0.85f * emphasis), 1.0f);
-                    DrawCircle(motionEnd, 1.5f, new Color(0.95f, 0.45f, 0.95f, 0.9f * emphasis));
+                    DrawLine(sweep.BaseOrigin, sweep.MotionEndOrigin, new Color(0.95f, 0.45f, 0.95f, 0.85f * emphasis), 1.0f);
+                    DrawCircle(sweep.MotionEndOrigin, 1.5f, new Color(0.95f, 0.45f, 0.95f, 0.95f * emphasis));
+                    if (sweep.BaseOrigin.DistanceTo(sweep.MotionEndOrigin) is float impactDist
+                        && Mathf.Abs(Mathf.Abs(move.Motion.Distance) - impactDist) > 0.25f)
+                    {
+                        Vector2 fullEnd = sweep.BaseOrigin + facingVec * move.Motion.Distance;
+                        DrawLine(sweep.MotionEndOrigin, fullEnd, new Color(0.95f, 0.45f, 0.95f, 0.40f * emphasis), 1.0f);
+                    }
                 }
 
-                continue;
+                DrawSweptDisk(sweep.StartCenter, sweep.EndCenter, sweep.Radius, fillColor, outlineColor);
             }
 
-            if (melee.Origin == MeleeOrigin.BodyCenter && !drawBodyCenterMoves)
+            if (!drewMelee && hasMotion)
             {
-                continue;
+                Vector2 motionEnd = localCenter + facingVec * move.Motion.Distance;
+                DrawLine(localCenter, motionEnd, new Color(0.95f, 0.45f, 0.95f, 0.85f * emphasis), 1.0f);
+                DrawCircle(motionEnd, 1.5f, new Color(0.95f, 0.45f, 0.95f, 0.9f * emphasis));
             }
-
-            LocalMeleeSweep sweep = MeleeCombat.ComputeLocalSweep(hurtbox, facing, melee, move.Motion);
-            if (melee.Origin == MeleeOrigin.FrontSurface && !drewOriginMarker)
-            {
-                DrawCircle(frontSurface, 2.0f, new Color(1.0f, 1.0f, 1.0f, 0.95f * emphasis));
-                drewOriginMarker = true;
-            }
-
-            if (hasMotion)
-            {
-                DrawLine(sweep.BaseOrigin, sweep.MotionEndOrigin, new Color(0.95f, 0.45f, 0.95f, 0.85f * emphasis), 1.0f);
-                DrawCircle(sweep.MotionEndOrigin, 1.5f, new Color(0.95f, 0.45f, 0.95f, 0.95f * emphasis));
-                if (sweep.BaseOrigin.DistanceTo(sweep.MotionEndOrigin) is float impactDist
-                    && Mathf.Abs(Mathf.Abs(move.Motion.Distance) - impactDist) > 0.25f)
-                {
-                    Vector2 fullEnd = sweep.BaseOrigin + facingVec * move.Motion.Distance;
-                    DrawLine(sweep.MotionEndOrigin, fullEnd, new Color(0.95f, 0.45f, 0.95f, 0.40f * emphasis), 1.0f);
-                }
-            }
-
-            DrawSweptDisk(sweep.StartCenter, sweep.EndCenter, sweep.Radius, fillColor, outlineColor);
         }
     }
 

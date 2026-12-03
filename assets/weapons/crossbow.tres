@@ -15,7 +15,7 @@ TriggerTimeSeconds = 0.09166666666666666
 [sub_resource type="Resource" id="Move_Shot"]
 script = ExtResource("2_move")
 DurationSeconds = 0.38333333333333336
-Effect = SubResource("Effect_Shot")
+Effects = [SubResource("Effect_Shot")]
 
 [sub_resource type="Resource" id="Emitter_Crossbow"]
 script = ExtResource("5_emitter")
@@ -40,7 +40,7 @@ script = ExtResource("2_move")
 AnimationPrefix = "backstep_shot"
 DurationSeconds = 0.475
 Motion = SubResource("Motion_Backstep")
-Effect = SubResource("Effect_Backstep")
+Effects = [SubResource("Effect_Backstep")]
 
 [resource]
 script = ExtResource("1_weapon")

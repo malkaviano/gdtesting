@@ -55,6 +55,185 @@ def draw_dagger(c, hand_x, hand_y, orientation, skin, draw_grip_over_hand=False)
     c.composite_layer(add_selective_outline(layer.img, skin["out_metal"]))
 
 
+def draw_thrown_dagger(c, cx, cy, direction, skin):
+    """Draw a compact flying bronze-hilted dagger centered around (cx, cy) inside a 16x16 projectile cell."""
+    dx, dy = _DAGGER_DIRECTIONS[direction]
+    px, py = (-dy, dx) if dx == 0 else (0, 1)
+    layer = Canvas(c.w, c.h, c.ox, c.oy)
+
+    def plot(forward, across, color_key):
+        layer.p(cx + dx * forward + px * across, cy + dy * forward + py * across, skin[color_key])
+
+    # Pommel, grip, 3 px bronze guard, and 5 px tapered steel blade leading toward the target.
+    plot(-4, 0, "guard_mid")
+    plot(-3, 0, "grip_mid")
+    for across in (-1, 0, 1):
+        plot(-2, across, "guard_hi" if across <= 0 else "guard_mid")
+    for dist in range(-1, 4):
+        plot(dist, 0, "blade_edge")
+        if dist < 2:
+            plot(dist, 1, "blade_hi" if dist == 0 else "blade_mid")
+    plot(4, 0, "blade_edge")
+    c.composite_layer(add_selective_outline(layer.img, skin["out_metal"]))
+    # Subtle kinetic slipstream pixel trailing cleanly behind the pommel inside the 16x16 cell.
+    c.blend_p(cx - dx * 6, cy - dy * 6, skin["slash_tail"])
+
+
+def draw_shortsword(c, hand_x, hand_y, orientation, skin, draw_grip_over_hand=False):
+    """
+    Draw a pixel-crisp 1H Shortsword anchored cleanly at (hand_x, hand_y).
+    Longer and broader than the dagger, yet compact compared to the 1H Longsword.
+    """
+    layer = Canvas(c.w, c.h, c.ox, c.oy)
+    hx = hand_x
+    hy = hand_y
+
+    if orientation == "down_left":
+        if draw_grip_over_hand:
+            layer.p(hx + 1, hy, skin["grip_mid"])
+            layer.p(hx, hy + 1, skin["grip_shd"])
+        layer.p(hx + 2, hy - 1, skin["guard_mid"])
+        gx, gy = hx - 1, hy + 2
+        for k in (-1, 0, 1):
+            layer.p(gx + k, gy + k, skin["guard_hi"] if k <= 0 else skin["guard_mid"])
+        for i in range(1, 11):
+            bx, by = gx - i, gy + i
+            if i <= 7:
+                layer.p(bx, by, skin["blade_hi"])
+                layer.p(bx - 1, by, skin["blade_edge"])
+                layer.p(bx, by + 1, skin["blade_mid"])
+            elif i <= 9:
+                layer.p(bx, by, skin["blade_edge"])
+                layer.p(bx, by + 1, skin["blade_mid"])
+            else:
+                layer.p(bx, by, skin["blade_edge"])
+
+    elif orientation == "down_right":
+        if draw_grip_over_hand:
+            layer.p(hx, hy, skin["grip_mid"])
+            layer.p(hx + 1, hy + 1, skin["grip_shd"])
+        layer.p(hx - 1, hy - 1, skin["guard_mid"])
+        gx, gy = hx + 2, hy + 2
+        for k in (-1, 0, 1):
+            layer.p(gx + k, gy - k, skin["guard_hi"] if k <= 0 else skin["guard_mid"])
+        for i in range(1, 11):
+            bx, by = gx + i, gy + i
+            if i <= 7:
+                layer.p(bx, by, skin["blade_hi"])
+                layer.p(bx + 1, by, skin["blade_edge"])
+                layer.p(bx, by + 1, skin["blade_mid"])
+            elif i <= 9:
+                layer.p(bx, by, skin["blade_edge"])
+                layer.p(bx, by + 1, skin["blade_mid"])
+            else:
+                layer.p(bx, by, skin["blade_edge"])
+
+    elif orientation == "shallow_down_left":
+        if draw_grip_over_hand:
+            layer.p(hx, hy, skin["grip_mid"])
+            layer.p(hx + 1, hy, skin["grip_shd"])
+        layer.p(hx + 2, hy, skin["guard_mid"])
+        gx, gy = hx - 1, hy + 1
+        for k in (-1, 0, 1):
+            layer.p(gx, gy + k, skin["guard_hi"] if k <= 0 else skin["guard_mid"])
+        for i in range(1, 12):
+            bx = gx - i
+            by = gy + (i // 2)
+            if i <= 8:
+                layer.p(bx, by, skin["blade_edge"])
+                layer.p(bx, by + 1, skin["blade_mid"])
+            elif i <= 10:
+                layer.p(bx, by, skin["blade_edge"])
+                layer.p(bx, by + 1, skin["blade_hi"])
+            else:
+                layer.p(bx, by, skin["blade_edge"])
+
+    elif orientation == "up_left":
+        if draw_grip_over_hand:
+            layer.p(hx + 1, hy + 1, skin["grip_mid"])
+            layer.p(hx, hy, skin["grip_shd"])
+        layer.p(hx + 2, hy + 2, skin["guard_mid"])
+        gx, gy = hx - 1, hy - 1
+        for k in (-1, 0, 1):
+            layer.p(gx + k, gy - k, skin["guard_hi"] if k <= 0 else skin["guard_mid"])
+        for i in range(1, 11):
+            bx, by = gx - i, gy - i
+            if i <= 7:
+                layer.p(bx, by, skin["blade_hi"])
+                layer.p(bx, by - 1, skin["blade_edge"])
+                layer.p(bx - 1, by, skin["blade_mid"])
+            elif i <= 9:
+                layer.p(bx, by, skin["blade_edge"])
+                layer.p(bx - 1, by, skin["blade_mid"])
+            else:
+                layer.p(bx, by, skin["blade_edge"])
+
+    elif orientation == "up_right":
+        if draw_grip_over_hand:
+            layer.p(hx, hy + 1, skin["grip_mid"])
+            layer.p(hx + 1, hy, skin["grip_shd"])
+        layer.p(hx - 1, hy + 2, skin["guard_mid"])
+        gx, gy = hx + 2, hy - 1
+        for k in (-1, 0, 1):
+            layer.p(gx + k, gy + k, skin["guard_hi"] if k <= 0 else skin["guard_mid"])
+        for i in range(1, 11):
+            bx, by = gx + i, gy - i
+            if i <= 7:
+                layer.p(bx, by, skin["blade_hi"])
+                layer.p(bx, by - 1, skin["blade_edge"])
+                layer.p(bx + 1, by, skin["blade_mid"])
+            elif i <= 9:
+                layer.p(bx, by, skin["blade_edge"])
+                layer.p(bx + 1, by, skin["blade_mid"])
+            else:
+                layer.p(bx, by, skin["blade_edge"])
+
+    elif orientation in ("down", "up"):
+        step = 1 if orientation == "down" else -1
+        if draw_grip_over_hand:
+            layer.p(hx, hy, skin["grip_mid"])
+            layer.p(hx, hy + step, skin["grip_shd"])
+        layer.p(hx, hy - step, skin["guard_hi"])
+        gx, gy = hx, hy + 2 * step
+        for k in (-1, 0, 1):
+            layer.p(gx + k, gy, skin["guard_hi"] if k <= 0 else skin["guard_mid"])
+        for i in range(1, 12):
+            by = gy + i * step
+            if i <= 8:
+                layer.p(gx, by, skin["blade_edge"])
+                layer.p(gx + 1, by, skin["blade_mid"])
+            elif i <= 10:
+                layer.p(gx, by, skin["blade_edge"])
+                layer.p(gx + 1, by, skin["blade_hi"])
+            else:
+                layer.p(gx, by, skin["blade_edge"])
+
+    elif orientation in ("left", "right"):
+        step = -1 if orientation == "left" else 1
+        if draw_grip_over_hand:
+            layer.p(hx, hy, skin["grip_mid"])
+            layer.p(hx + 1, hy, skin["grip_shd"])
+        layer.p(hx + (2 if step == -1 else -1), hy, skin["guard_hi"])
+        gx, gy = hx + (-1 if step == -1 else 2), hy
+        for k in (-1, 0, 1):
+            layer.p(gx, gy + k, skin["guard_hi"] if k <= 0 else skin["guard_mid"])
+        for i in range(1, 13):
+            bx = gx + i * step
+            if i <= 9:
+                layer.p(bx, gy, skin["blade_edge"])
+                layer.p(bx, gy + 1, skin["blade_mid"])
+            elif i <= 11:
+                layer.p(bx, gy, skin["blade_edge"])
+                layer.p(bx, gy + 1, skin["blade_hi"])
+            else:
+                layer.p(bx, gy, skin["blade_edge"])
+
+    else:
+        raise ValueError(f"Unsupported shortsword orientation {orientation!r}")
+
+    c.composite_layer(add_selective_outline(layer.img, skin["out_metal"]))
+
+
 def draw_1h_longsword(c, hand_x, hand_y, orientation, skin, draw_grip_over_hand=False):
     """
     Draw a pixel-crisp 1H Longsword anchored cleanly in the character's hand at (hand_x, hand_y).

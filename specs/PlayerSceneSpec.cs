@@ -35,7 +35,7 @@ public sealed class PlayerSceneSpec
         AssertInt(controller.ActiveSlot).IsEqual(controller.InitialSlot);
         AssertObject(player.EquippedProfile).IsEqual(controller.Loadout[controller.InitialSlot]);
 
-        AssertInt(controller.Loadout.Length).IsEqual(6);
+        AssertInt(controller.Loadout.Length).IsEqual(7);
         AssertThat(player.Faction).IsEqual(Faction.Player);
         AssertThat(player.WeaponKind).IsEqual(WeaponKind.Greatsword2H);
         AssertBool(player.CanAttack).IsTrue();
@@ -82,10 +82,20 @@ public sealed class PlayerSceneSpec
         AssertThat(player.WeaponKind).IsEqual(WeaponKind.Greatsword2H);
         AssertInt(controller.ActiveSlot).IsEqual(3);
         AssertObject(anim.SpriteFrames).IsEqual(controller.Loadout[3].Frames!);
+
+        await runner.SimulateKeyPressed(Key.Key6).AwaitInputProcessed();
+        AssertThat(player.WeaponKind).IsEqual(WeaponKind.Longsword1H);
+        AssertInt(controller.ActiveSlot).IsEqual(5);
+        AssertString(anim.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_longsword_dagger_frames.tres");
+
+        await runner.SimulateKeyPressed(Key.Key7).AwaitInputProcessed();
+        AssertThat(player.WeaponKind).IsEqual(WeaponKind.Longsword1H);
+        AssertInt(controller.ActiveSlot).IsEqual(6);
+        AssertString(anim.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_longsword_shortsword_frames.tres");
     }
 
     [TestCase]
-    public async Task DualWieldSlotUsesSwordSlashAndHigherDamagePairedCut()
+    public async Task LongswordAndShortswordSlotUsesSlashAndExtendedRangePairedCut()
     {
         ISceneRunner runner = ISceneRunner.Load(SpecScenes.WerewolfArena, autoFree: true);
         await runner.AwaitIdleFrame();
@@ -94,26 +104,96 @@ public sealed class PlayerSceneSpec
         var target = runner.Scene().GetNode<Pawn>(SceneNodeNames.Werewolf);
         target.SetPhysicsProcess(false);
         var sprite = player.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
-        await runner.SimulateKeyPressed(Key.Key6).AwaitInputProcessed();
-        AssertString(sprite.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_longsword_dagger_frames.tres");
+        await runner.SimulateKeyPressed(Key.Key7).AwaitInputProcessed();
+        AssertString(sprite.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_longsword_shortsword_frames.tres");
 
+        // Primary slash reaches at 14 px front surface gap.
         Vector2 front = SurfaceTrace.FindFrontSurface(player.Hurtbox, FacingDirection.Right);
         Vector2 targetFront = SurfaceTrace.FindFrontSurface(target.Hurtbox, FacingDirection.Left);
-        target.GlobalPosition += front + Vector2.Right * 7 - targetFront;
+        target.GlobalPosition += front + Vector2.Right * 14 - targetFront;
         int initialHealth = target.Health;
 
         await runner.SimulateMouseButtonPressed(MouseButton.Left).AwaitInputProcessed();
         AssertString(sprite.Animation.ToString()).IsEqual("attack_right");
-        await runner.AwaitMillis(600);
-
+        await runner.AwaitMillis(550);
         AssertInt(target.Health).IsEqual(initialHealth - 1);
+
+        // Extended shortsword paired_cut hits at 18 px surface gap (beyond old 7 px dagger paired cut).
+        front = SurfaceTrace.FindFrontSurface(player.Hurtbox, FacingDirection.Right);
+        targetFront = SurfaceTrace.FindFrontSurface(target.Hurtbox, FacingDirection.Left);
+        target.GlobalPosition += front + Vector2.Right * 18 - targetFront;
+
         Vector2 start = player.Position;
         await runner.SimulateMouseButtonPressed(MouseButton.Right).AwaitInputProcessed();
         AssertString(sprite.Animation.ToString()).IsEqual("paired_cut_right");
-        await runner.AwaitMillis(450);
+        await runner.AwaitMillis(500);
         AssertInt(target.Health).IsEqual(initialHealth - 3);
-        AssertBool(player.Position.IsEqualApprox(start + Vector2.Right * 4)).IsTrue();
+        AssertBool(player.Position.IsEqualApprox(start + Vector2.Right * 5)).IsTrue();
         AssertString(sprite.Animation.ToString()).IsEqual("idle_right");
+    }
+
+    [TestCase]
+    public async Task LongswordAndDaggerSecondarySwipesThenThrowsDagger()
+    {
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.WerewolfArena, autoFree: true);
+        await runner.AwaitIdleFrame();
+
+        var world = runner.Scene();
+        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
+        var target = world.GetNode<Pawn>(SceneNodeNames.Werewolf);
+        target.SetPhysicsProcess(false);
+        var sprite = player.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
+        await runner.SimulateKeyPressed(Key.Key6).AwaitInputProcessed();
+        AssertString(sprite.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_longsword_dagger_frames.tres");
+
+        // Close range: sword swipe hits first (1 dmg + 6 px knockback), then thrown dagger hits (1 dmg), total 2 damage.
+        Vector2 front = SurfaceTrace.FindFrontSurface(player.Hurtbox, FacingDirection.Right);
+        Vector2 targetFront = SurfaceTrace.FindFrontSurface(target.Hurtbox, FacingDirection.Left);
+        target.GlobalPosition += front + Vector2.Right * 8 - targetFront;
+        int startHealth = target.Health;
+        Vector2 startPos = player.Position;
+
+        await runner.SimulateMouseButtonPressed(MouseButton.Right).AwaitInputProcessed();
+        AssertString(sprite.Animation.ToString()).IsEqual("swipe_throw_right");
+        await runner.AwaitMillis(650);
+
+        AssertInt(target.Health).IsEqual(startHealth - 2);
+        AssertBool(player.Position.IsEqualApprox(startPos + Vector2.Right * 4)).IsTrue();
+        AssertInt(world.GetChildren().OfType<Projectile>().Count()).IsEqual(0);
+        AssertString(sprite.Animation.ToString()).IsEqual("idle_right");
+    }
+
+    [TestCase(80, 0, FacingDirection.Right, "dagger_right")]
+    [TestCase(-80, 0, FacingDirection.Left, "dagger_left")]
+    [TestCase(0, 80, FacingDirection.Down, "dagger_down")]
+    [TestCase(0, -80, FacingDirection.Up, "dagger_up")]
+    public async Task LongswordAndDaggerThrownDaggerHitsAtMidRangeInAllDirections(
+        float offsetX,
+        float offsetY,
+        FacingDirection facing,
+        string expectedProjectileAnimation)
+    {
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.SkeletonArena, autoFree: true);
+        await runner.AwaitIdleFrame();
+
+        var world = runner.Scene();
+        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
+        var target = world.GetNode<Pawn>(SceneNodeNames.Skeleton);
+        target.SetPhysicsProcess(false);
+        await runner.SimulateKeyPressed(Key.Key6).AwaitInputProcessed();
+
+        target.GlobalPosition += player.BodyCenter - target.BodyCenter + new Vector2(offsetX, offsetY);
+        player.Simulation.SetFacing(facing);
+        int startHealth = target.Health;
+
+        await runner.SimulateMouseButtonPressed(MouseButton.Right).AwaitInputProcessed();
+        await runner.AwaitMillis(260);
+        var dagger = world.GetChildren().OfType<Projectile>().Single();
+        AssertString(dagger.Animation.ToString()).IsEqual(expectedProjectileAnimation);
+
+        await runner.AwaitMillis(650);
+        AssertInt(target.Health).IsEqual(startHealth - 1);
+        AssertInt(world.GetChildren().OfType<Projectile>().Count()).IsEqual(0);
     }
 
     [TestCase]

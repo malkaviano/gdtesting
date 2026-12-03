@@ -11,7 +11,7 @@ Testing architecture, commands, and conventions for C# gameplay code and Godot 4
 
 2. **Scene Integration Specs (`specs/`, GdUnit4 in `GdTesting.csproj`)**
    - Runs inside a real headless Godot runtime via `gdUnit4.api`, `gdUnit4.test.adapter`, and `ISceneRunner.Load(...)`.
-   - Use for Godot wiring only: `Pawn` + specialized `PawnController` composition (`PlayerController`, `MeleeChaseController`, `RangedChaseController`), fail-fast `WeaponProfile` and `ProjectileEmitterProfile` validation, ranged line-of-sight blocking (`RangedCombat`), physics layers (`PhysicsLayers`), `IDamageable` / `Projectile` collision wiring, `CombatGizmos` ownership, and `AnimatedSprite2D` playback.
+   - Use for Godot wiring only: `Pawn` + specialized `PawnController` composition (`PlayerController`, `MeleeChaseController`, `RangedChaseController`), fail-fast `WeaponProfile` (`MeleeWeaponProfile`, `RangedWeaponProfile`, `HybridWeaponProfile`) and `ProjectileEmitterProfile` validation, multi-effect moves (`swipe_throw` melee swipe + thrown dagger projectile), ranged line-of-sight blocking (`RangedCombat`), physics layers (`PhysicsLayers`), `IDamageable` / `Projectile` collision wiring, `CombatGizmos` ownership, and `AnimatedSprite2D` playback.
 
 ## Solution & Folder Layout
 

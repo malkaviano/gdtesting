@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cx6nwjwsf1yp0"
-path="res://.godot/imported/character_1h_longsword_dagger_paired_cut_64x64.png-ba2e12e03cc5ecd7fa87b8cb0645c6fc.ctex"
+uid="uid://cyuyd8od4vu4r"
+path="res://.godot/imported/dagger_16x16.png-858f3f54c7676e6b6cc8a9a70190bb9c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/character_1h_longsword_dagger_paired_cut_64x64.png"
-dest_files=["res://.godot/imported/character_1h_longsword_dagger_paired_cut_64x64.png-ba2e12e03cc5ecd7fa87b8cb0645c6fc.ctex"]
+source_file="res://assets/sprites/dagger_16x16.png"
+dest_files=["res://.godot/imported/dagger_16x16.png-858f3f54c7676e6b6cc8a9a70190bb9c.ctex"]
 
 [params]
 

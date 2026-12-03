@@ -23,7 +23,7 @@ Distance = 16.0
 script = ExtResource("2_move")
 DurationSeconds = 0.8
 Motion = SubResource("Motion_Bite")
-Effect = SubResource("Effect_Bite")
+Effects = [SubResource("Effect_Bite")]
 
 [resource]
 script = ExtResource("1_weapon")
