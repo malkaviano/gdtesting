@@ -2,6 +2,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
+using GdTesting.Scenes.Combat;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Scenes.Player;
 using GdTesting.Scenes.Projectiles;
@@ -34,7 +35,7 @@ public sealed class PlayerSceneSpec
         AssertInt(controller.ActiveSlot).IsEqual(controller.InitialSlot);
         AssertObject(player.EquippedProfile).IsEqual(controller.Loadout[controller.InitialSlot]);
 
-        AssertInt(controller.Loadout.Length).IsEqual(4);
+        AssertInt(controller.Loadout.Length).IsEqual(6);
         AssertThat(player.Faction).IsEqual(Faction.Player);
         AssertThat(player.WeaponKind).IsEqual(WeaponKind.Greatsword2H);
         AssertBool(player.CanAttack).IsTrue();
@@ -62,10 +63,15 @@ public sealed class PlayerSceneSpec
         AssertInt(controller.ActiveSlot).IsEqual(0);
         AssertObject(anim.SpriteFrames).IsEqual(controller.Loadout[0].Frames!);
 
+        await runner.SimulateKeyPressed(Key.Key5).AwaitInputProcessed();
+        AssertThat(player.WeaponKind).IsEqual(WeaponKind.Longsword1H);
+        AssertInt(controller.ActiveSlot).IsEqual(4);
+        AssertString(anim.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_longsword_oak_shield_frames.tres");
+
         await runner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
         AssertThat(player.WeaponKind).IsEqual(WeaponKind.Longsword1H);
         AssertInt(controller.ActiveSlot).IsEqual(1);
-        AssertObject(anim.SpriteFrames).IsEqual(controller.Loadout[1].Frames!);
+        AssertString(anim.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_longsword_frames.tres");
 
         await runner.SimulateKeyPressed(Key.Key3).AwaitInputProcessed();
         AssertThat(player.WeaponKind).IsEqual(WeaponKind.Crossbow);
@@ -76,6 +82,38 @@ public sealed class PlayerSceneSpec
         AssertThat(player.WeaponKind).IsEqual(WeaponKind.Greatsword2H);
         AssertInt(controller.ActiveSlot).IsEqual(3);
         AssertObject(anim.SpriteFrames).IsEqual(controller.Loadout[3].Frames!);
+    }
+
+    [TestCase]
+    public async Task DualWieldSlotUsesSwordSlashAndHigherDamagePairedCut()
+    {
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.WerewolfArena, autoFree: true);
+        await runner.AwaitIdleFrame();
+
+        var player = runner.Scene().GetNode<Pawn>(SceneNodeNames.Player);
+        var target = runner.Scene().GetNode<Pawn>(SceneNodeNames.Werewolf);
+        target.SetPhysicsProcess(false);
+        var sprite = player.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
+        await runner.SimulateKeyPressed(Key.Key6).AwaitInputProcessed();
+        AssertString(sprite.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_longsword_dagger_frames.tres");
+
+        Vector2 front = SurfaceTrace.FindFrontSurface(player.Hurtbox, FacingDirection.Right);
+        Vector2 targetFront = SurfaceTrace.FindFrontSurface(target.Hurtbox, FacingDirection.Left);
+        target.GlobalPosition += front + Vector2.Right * 7 - targetFront;
+        int initialHealth = target.Health;
+
+        await runner.SimulateMouseButtonPressed(MouseButton.Left).AwaitInputProcessed();
+        AssertString(sprite.Animation.ToString()).IsEqual("attack_right");
+        await runner.AwaitMillis(600);
+
+        AssertInt(target.Health).IsEqual(initialHealth - 1);
+        Vector2 start = player.Position;
+        await runner.SimulateMouseButtonPressed(MouseButton.Right).AwaitInputProcessed();
+        AssertString(sprite.Animation.ToString()).IsEqual("paired_cut_right");
+        await runner.AwaitMillis(450);
+        AssertInt(target.Health).IsEqual(initialHealth - 3);
+        AssertBool(player.Position.IsEqualApprox(start + Vector2.Right * 4)).IsTrue();
+        AssertString(sprite.Animation.ToString()).IsEqual("idle_right");
     }
 
     [TestCase]

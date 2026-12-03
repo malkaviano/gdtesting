@@ -124,3 +124,13 @@ WEAPON_SKINS = {
         "streak": (255, 228, 170, 150),
     },
 }
+
+# Cool steel and aged bronze distinguish the dagger from the longsword.
+WEAPON_SKINS["bronze_hilt_dagger"] = {
+    **WEAPON_SKINS["steel_longsword_1h"],
+    "blade_edge": (202, 226, 225, 255),
+    "blade_mid": (110, 149, 155, 255),
+    "guard_hi": (215, 159, 93, 255),
+    "guard_mid": (143, 90, 57, 255),
+    "grip_mid": (104, 52, 46, 255),
+}

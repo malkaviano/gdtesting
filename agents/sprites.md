@@ -20,7 +20,7 @@ Godot 4 pixel-art spritesheet conventions, `SpriteFrames` animation layout, and 
 - Every character sheet uses **4 rows** in fixed order:
   1. Row 0: `down` (front view)
   2. Row 1: `left` (profile left)
-  3. Row 2: `right` (horizontal mirror of `left`)
+  3. Row 2: `right` (usually a horizontal mirror of `left`; the sword-and-shield sheet swaps arm depth to preserve handedness)
   4. Row 3: `up` (back view)
 - Pixel rendering uses nearest-neighbor filtering (`default_texture_filter=0` / `texture_filter = 1`), selective hue-shifted outlines (`tools/palette.py`), and a semi-transparent ground oval shadow anchored at local `y = 28..30`.
 
@@ -45,7 +45,7 @@ Godot 4 pixel-art spritesheet conventions, `SpriteFrames` animation layout, and 
 - **Shared modules:** `tools/palette.py`, `tools/canvas.py`, `tools/character_parts.py`, `tools/weapons.py`.
 - **Entry generators:**
   - `generate_atlas.py` (root) → `assets/sprites/character_unarmed_32x32.png` (`128×128`) + `assets/sprites/character_sprite_frames.tres`
-  - `tools/moveset_1h_sword.py` → `assets/sprites/character_1h_longsword_64x64.png` (`832×256`, `13×4`) + `assets/sprites/character_1h_longsword_frames.tres`
+  - `tools/moveset_1h_sword.py` → one `832×256` PNG per one-handed loadout (see below)
   - `tools/moveset_2h_sword.py` → `assets/sprites/character_2h_greatsword_64x64.png` (`1216×256`, `19×4`) + `assets/sprites/character_2h_greatsword_frames.tres`
   - `tools/moveset_xbow.py` → `assets/sprites/character_xbow_64x64.png` (`768×256`, `12×4`) + `assets/sprites/character_xbow_frames.tres`, plus `assets/sprites/bolt_xbow_16x16.png` (`64×16`) + `assets/sprites/bolt_xbow_frames.tres`
   - `tools/generate_bear.py` → `assets/sprites/brown_bear_64x64.png` (`384×256`, `6×4`) + `assets/sprites/brown_bear_frames.tres` (`walk_{dir}` @ `7.0` fps)
@@ -56,3 +56,20 @@ Godot 4 pixel-art spritesheet conventions, `SpriteFrames` animation layout, and 
   - `tools/generate_werewolf.py` → `assets/sprites/werewolf_64x64.png` (`640×256`, `10×4`) + `assets/sprites/werewolf_frames.tres` (`walk_{dir}` @ `11.0` fps)
   - `tools/generate_teleport_pad.py` → `assets/sprites/teleport_pad_32x32.png` (`32×32`)
 - **Clean root rule:** Never write diagnostic zoom previews or temporary test PNGs into the Godot project root.
+
+### One-handed equipment combinations
+
+Player slot 2 equips the longsword alone. Slot 5 pairs it with a round oak shield. The shield art is baked into the longsword atlas so it follows the existing walk, slash, and thrust timing. The sword stays in the right hand. The left profile shows the shield in front of the torso, and the right profile lets the torso cover it.
+
+| Command | PNG in `assets/sprites/` |
+| --- | --- |
+| `python3 tools/moveset_1h_sword.py` | `character_1h_longsword_64x64.png` (original sword alone) |
+| `python3 tools/moveset_1h_sword.py --weapon longsword --shield oak_shield` | `character_1h_longsword_oak_shield_64x64.png` (player slot 5) |
+| `python3 tools/moveset_1h_sword.py --weapon longsword --offhand-weapon dagger` | `character_1h_longsword_dagger_64x64.png` (player slot 6) |
+
+Use `--out-dir /tmp/sword-trials` to try changes to an existing model. Identical PNGs are left in place. Updating a PNG with different contents at the same path requires `--replace`. Optional `--preview-dir /tmp/sword-preview` writes previews in a subdirectory for each combination.
+
+- **New shield:** Define a `ShieldModel` in `tools/shields.py` and register it in `SHIELDS` under its filename-safe name. Supply a palette and four pixel views (front, back, near side, far side). In each view, `.` is transparent and `grip` is the zero-based pixel aligned with the hand. Draw both side views facing left. The generator handles pose offsets and draw order.
+- **New one-handed weapon using the same poses:** Register a `WeaponArt` in `WEAPONS` in `tools/moveset_1h_sword.py` with a distinct filename-safe name, a palette key, and a renderer matching `draw_1h_longsword`'s hand and orientation parameters. The palette supplies slash and thrust effects. Registered equipment appears in `--help`. Each combination gets its own PNG.
+- **Dual wield:** The first weapon occupies the right hand and drives the slash. The second occupies the left. For slot 6, the secondary closes both blades together. Generate its separate five-column sheet with `python3 tools/moveset_1h_sword.py --offhand-weapon dagger --paired-cut`. Column 2 is the contact pose at 0.15 s. Each weapon supplies its own blade renderer, palette and guard orientations. The ordered item names identify the atlas. The set profile owns attack timings, reach and movement.
+- **Use a variant in Godot:** Give it a separate `SpriteFrames` resource with the original frame regions and timings. Set its atlas texture to the variant PNG and assign the frames to the weapon profile. The bare sword and oak shield both have frames in `assets/sprites/`.

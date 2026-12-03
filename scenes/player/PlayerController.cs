@@ -44,17 +44,8 @@ public partial class PlayerController : PawnController
         {
             switch (keyEvent.Keycode)
             {
-                case Key.Key1:
-                    SelectSlot(0);
-                    break;
-                case Key.Key2:
-                    SelectSlot(1);
-                    break;
-                case Key.Key3:
-                    SelectSlot(2);
-                    break;
-                case Key.Key4:
-                    SelectSlot(3);
+                case >= Key.Key1 and <= Key.Key9:
+                    SelectSlot((int)keyEvent.Keycode - (int)Key.Key1);
                     break;
                 case Key.Space:
                 case Key.J:

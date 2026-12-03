@@ -1,4 +1,4 @@
-"""Grid-aligned pixel-art weapon renderers for the 1H longsword and the crossbow."""
+"""Grid-aligned pixel-art renderers for blades, crossbows, and attack effects."""
 
 import math
 from canvas import Canvas, add_selective_outline
@@ -19,6 +19,40 @@ def _paint_blade_segment(layer, x, y, dx, dy, px_perp, py_perp, width, is_tip, s
         layer.p(x + px_perp, y + py_perp, skin["blade_mid"])
     else:
         layer.p(x, y, skin["blade_hi"])
+
+
+# Each step advances one pixel along the dominant axis of the blade.
+_DAGGER_DIRECTIONS = {
+    "left": (-1, 0), "right": (1, 0), "up": (0, -1), "down": (0, 1),
+    "up_left": (-1, -1), "up_right": (1, -1),
+    "down_left": (-1, 1), "down_right": (1, 1), "shallow_down_left": (-1, 0.5),
+}
+
+
+def draw_dagger(c, hand_x, hand_y, orientation, skin, draw_grip_over_hand=False):
+    """Draw a short double-edged blade with a bronze guard and a leather grip."""
+    dx, dy = _DAGGER_DIRECTIONS[orientation]
+    # The right edge of the two-pixel grip leads when the blade points right.
+    if dx > 0:
+        hand_x += 1
+    layer = Canvas(c.w, c.h, c.ox, c.oy)
+
+    def point(distance, across, color):
+        layer.p(hand_x + round(dx * distance - dy * across),
+                hand_y + round(dy * distance + dx * across), skin[color])
+
+    point(-2, 0, "guard_mid")
+    if draw_grip_over_hand:
+        point(0, 0, "grip_mid")
+    for across in (-1, 0, 1):
+        point(2, across, "guard_hi" if across < 1 else "guard_mid")
+    # Shorten diagonals so the point stays at the same distance from the grip.
+    tip = round(9 / math.hypot(dx, dy))
+    for distance in range(3, tip + 1):
+        point(distance, 0, "blade_edge")
+        if distance < tip - 1:
+            point(distance, 1, "blade_mid")
+    c.composite_layer(add_selective_outline(layer.img, skin["out_metal"]))
 
 
 def draw_1h_longsword(c, hand_x, hand_y, orientation, skin, draw_grip_over_hand=False):
