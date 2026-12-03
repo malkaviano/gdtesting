@@ -100,26 +100,47 @@ public sealed class PlayerSceneSpec
     }
 
     [TestCase]
-    public async Task MaceSlotReusesOneHandedSlashAndThrustMoveset()
+    public async Task MaceSlotUsesSwingAndOverheadSlamMoveset()
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.Player, autoFree: true);
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.WerewolfArena, autoFree: true);
         await runner.AwaitIdleFrame();
 
-        var player = (Pawn)runner.Scene();
+        var player = runner.Scene().GetNode<Pawn>(SceneNodeNames.Player);
+        var target = runner.Scene().GetNode<Pawn>(SceneNodeNames.Werewolf);
+        target.SetPhysicsProcess(false);
+        target.Simulation.SetFacing(FacingDirection.Left);
+        target.Hurtbox.SetFacing(FacingDirection.Left);
         var anim = player.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
         await runner.SimulateKeyPressed(Key.Key8).AwaitInputProcessed();
         AssertString(anim.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_mace_frames.tres");
 
+        // Primary swing deals 1 damage + 6 px knockback.
+        Vector2 front = SurfaceTrace.FindFrontSurface(player.Hurtbox, FacingDirection.Right);
+        Vector2 targetFront = SurfaceTrace.FindFrontSurface(target.Hurtbox, FacingDirection.Left);
+        target.GlobalPosition += front + Vector2.Right * 14 - targetFront;
+        int initialHealth = target.Health;
+        Vector2 targetBeforePrimary = target.GlobalPosition;
+
         await runner.SimulateMouseButtonPressed(MouseButton.Left).AwaitInputProcessed();
         AssertString(anim.Animation.ToString()).IsEqual("attack_right");
         await runner.AwaitMillis(550);
+        AssertInt(target.Health).IsEqual(initialHealth - 1);
+        AssertBool(target.GlobalPosition.IsEqualApprox(targetBeforePrimary + Vector2.Right * 6)).IsTrue();
         AssertString(anim.Animation.ToString()).IsEqual("idle_right");
 
-        Vector2 start = player.Position;
+        // Secondary overhead slam steps 5 px forward and deals 2 damage + 12 px knockback.
+        front = SurfaceTrace.FindFrontSurface(player.Hurtbox, FacingDirection.Right);
+        targetFront = SurfaceTrace.FindFrontSurface(target.Hurtbox, FacingDirection.Left);
+        target.GlobalPosition += front + Vector2.Right * 12 - targetFront;
+        Vector2 playerStart = player.Position;
+        Vector2 targetBeforeSlam = target.GlobalPosition;
+
         await runner.SimulateMouseButtonPressed(MouseButton.Right).AwaitInputProcessed();
-        AssertString(anim.Animation.ToString()).IsEqual("thrust_right");
-        await runner.AwaitMillis(450);
-        AssertBool(player.Position.IsEqualApprox(start + Vector2.Right * 8)).IsTrue();
+        AssertString(anim.Animation.ToString()).IsEqual("overhead_slam_right");
+        await runner.AwaitMillis(650);
+        AssertInt(target.Health).IsEqual(initialHealth - 3);
+        AssertBool(target.GlobalPosition.IsEqualApprox(targetBeforeSlam + Vector2.Right * 12)).IsTrue();
+        AssertBool(player.Position.IsEqualApprox(playerStart + Vector2.Right * 5)).IsTrue();
         AssertBool(player.IsAttacking).IsFalse();
         AssertString(anim.Animation.ToString()).IsEqual("idle_right");
     }

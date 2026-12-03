@@ -437,13 +437,15 @@ public sealed class WeaponProfileSpec
         AssertDirectionalAnimations(maceProfile.Frames!, AnimationNames.Idle);
         AssertDirectionalAnimations(maceProfile.Frames!, AnimationNames.Walk);
         AssertDirectionalAnimations(maceProfile.Frames!, AnimationNames.Attack);
-        AssertDirectionalAnimations(maceProfile.Frames!, AnimationNames.Thrust);
+        AssertDirectionalAnimations(maceProfile.Frames!, AnimationNames.OverheadSlam);
+        AssertBool(maceProfile.Frames!.HasAnimation(AnimationNames.ForDirection(AnimationNames.Thrust, FacingDirection.Right))).IsFalse();
         var maceWeapon = (ConfiguredWeapon)maceProfile.CreateWeapon();
         var macePrimary = (MeleeStrikeEffect)maceWeapon.PrimaryAttack!.Effects.Single();
         AssertFloat(macePrimary.Knockback).IsEqual(6.0f);
-        AssertString(maceWeapon.SecondaryAttack!.AnimationPrefix).IsEqual(AnimationNames.Thrust);
-        var maceSecondary = (SweptMeleeEffect)maceWeapon.SecondaryAttack.Effects.Single();
-        AssertFloat(maceSecondary.Knockback).IsEqual(6.0f);
+        AssertString(maceWeapon.SecondaryAttack!.AnimationPrefix).IsEqual(AnimationNames.OverheadSlam);
+        var maceSecondary = (MeleeStrikeEffect)maceWeapon.SecondaryAttack.Effects.Single();
+        AssertInt(maceSecondary.Damage).IsEqual(2);
+        AssertFloat(maceSecondary.Knockback).IsEqual(12.0f);
     }
 
     [TestCase]

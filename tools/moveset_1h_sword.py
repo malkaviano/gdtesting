@@ -29,10 +29,13 @@ from moveset_rig import (
     WEAPONS,
     generate_thrown_dagger_assets,
     render_moveset_atlas,
+    render_packed_clips_atlas,
     save_diagnostic_previews,
     write_loadout_sprite_frames,
+    write_packed_sprite_frames,
     write_png_checked,
 )
+from overhead_slam import OVERHEAD_SLAM_SPEC
 from paired_cut import PAIRED_CUT_SPEC
 from palette import WEAPON_SKINS
 from shields import SHIELDS
@@ -383,6 +386,66 @@ def make_base_frame(direction: str, col: int, main: BoundWeapon, offhand):
     return make_pose(direction, col, main.skin, resting, main.draw)
 
 
+def _make_slash_frame(direction: str, pose: int, main: BoundWeapon, offhand):
+    resting = offhand.guarded if isinstance(offhand, BoundWeapon) else offhand
+    return make_pose(direction, pose + 4, main.skin, resting, main.draw)
+
+
+def _make_thrust_frame(direction: str, pose: int, main: BoundWeapon, offhand):
+    mapped_col = (9, 10, 11, 12, 8)[pose]
+    resting = offhand.guarded if isinstance(offhand, BoundWeapon) else offhand
+    return make_pose(direction, mapped_col, main.skin, resting, main.draw)
+
+
+def _make_offhand_thrust_frame(direction: str, pose: int, main: BoundWeapon, offhand):
+    if not isinstance(offhand, BoundWeapon):
+        raise ValueError("Clip 'offhand_thrust' requires --offhand-weapon.")
+    if pose == 4:
+        return make_base_frame(direction, 8, main, offhand)
+    mapped_col = (9, 10, 11, 12)[pose]
+    facing = {"left": "right", "right": "left"}.get(direction, direction)
+    frame = make_pose(facing, mapped_col, offhand.skin, main.guarded, offhand.draw)
+    return frame.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+
+
+LOCOMOTION_SPEC = MovesetSpec(
+    name="locomotion",
+    columns=4,
+    requires_offhand=False,
+    render_frame=make_base_frame,
+    preview_columns=range(4),
+)
+SLASH_SPEC = MovesetSpec(
+    name="slash",
+    columns=5,
+    requires_offhand=False,
+    render_frame=_make_slash_frame,
+    preview_columns=range(5),
+    animation_name="attack",
+    fps=12.0,
+    frame_durations=(1.1, 0.7, 0.9, 0.8, 0.9),
+)
+THRUST_SPEC = MovesetSpec(
+    name="thrust",
+    columns=5,
+    requires_offhand=False,
+    render_frame=_make_thrust_frame,
+    preview_columns=range(5),
+    animation_name="thrust",
+    fps=20.0,
+    frame_durations=(1.0, 1.0, 2.0, 1.0, 1.0),
+)
+OFFHAND_THRUST_SPEC = MovesetSpec(
+    name="offhand_thrust",
+    columns=5,
+    requires_offhand=True,
+    render_frame=_make_offhand_thrust_frame,
+    preview_columns=range(5),
+    animation_name="offhand_thrust",
+    fps=25.0,
+    frame_durations=(1.0, 1.0, 2.0, 1.0, 1.0),
+)
+
 BASE_SPEC = MovesetSpec(
     name="base",
     columns=13,
@@ -390,7 +453,37 @@ BASE_SPEC = MovesetSpec(
     render_frame=make_base_frame,
     preview_columns=range(4, 9),
 )
-MOVESETS = {spec.name: spec for spec in (BASE_SPEC, PAIRED_CUT_SPEC, SWIPE_THROW_SPEC)}
+MOVESETS = {spec.name: spec for spec in (BASE_SPEC, PAIRED_CUT_SPEC, SWIPE_THROW_SPEC, OVERHEAD_SLAM_SPEC)}
+CLIPS = {
+    spec.name: spec
+    for spec in (SLASH_SPEC, THRUST_SPEC, OFFHAND_THRUST_SPEC, OVERHEAD_SLAM_SPEC, PAIRED_CUT_SPEC, SWIPE_THROW_SPEC)
+}
+
+
+def _parse_move_tokens(tokens: list[str]) -> list[tuple[MovesetSpec, str]]:
+    parsed: list[tuple[MovesetSpec, str]] = []
+    used_names: set[str] = set()
+    for token in tokens:
+        if ":" in token:
+            clip_name, anim_name = token.split(":", 1)
+            if not anim_name:
+                raise ValueError(f"Invalid move token '{token}': expected clip[:anim_name].")
+        else:
+            clip_name, anim_name = token, None
+
+        if clip_name not in CLIPS:
+            available = ", ".join(CLIPS)
+            raise ValueError(f"Unknown move clip '{clip_name}'. Available clips: {available}.")
+
+        spec = CLIPS[clip_name]
+        resolved_anim = anim_name or spec.animation_name
+        if not resolved_anim:
+            raise ValueError(f"Move clip '{clip_name}' requires an explicit animation name alias.")
+        if resolved_anim in used_names:
+            raise ValueError(f"Duplicate animation name '{resolved_anim}' in --moves.")
+        used_names.add(resolved_anim)
+        parsed.append((spec, resolved_anim))
+    return parsed
 
 
 def _loadout_stem(main: BoundWeapon, left_item) -> str:
@@ -415,6 +508,7 @@ def build_atlas(
     offhand_skin_name=None,
     replace=False,
     moveset="base",
+    moves=None,
     paired_cut=False,
     write_frames=False,
 ):
@@ -424,12 +518,42 @@ def build_atlas(
         raise ValueError("The left hand can hold one item.")
 
     offhand = offhand_weapon.bind(offhand_skin_name) if offhand_weapon is not None else shield
+    stem = _loadout_stem(main, offhand)
+
+    if moves is not None:
+        parsed_moves = _parse_move_tokens(list(moves))
+        clip_specs = [spec for spec, _anim in parsed_moves]
+        atlas_path = out_dir / f"{stem}_64x64.png"
+        atlas = render_packed_clips_atlas(
+            LOCOMOTION_SPEC,
+            clip_specs,
+            main,
+            offhand,
+            validate_mirror=(offhand is None),
+        )
+        write_png_checked(atlas, atlas_path, replace=replace)
+        total_cols = LOCOMOTION_SPEC.columns + sum(spec.columns for spec in clip_specs)
+        if preview_dir is not None:
+            save_diagnostic_previews(atlas, atlas_path, preview_dir, range(LOCOMOTION_SPEC.columns, total_cols))
+        if write_frames:
+            placements: list[tuple[MovesetSpec, str, int]] = []
+            cursor = LOCOMOTION_SPEC.columns
+            for spec, anim_name in parsed_moves:
+                placements.append((spec, anim_name, cursor))
+                cursor += spec.columns
+            write_packed_sprite_frames(
+                out_dir / f"{stem}_frames.tres",
+                atlas_path.name,
+                total_cols,
+                placements,
+            )
+        return atlas_path
+
     if paired_cut:
         moveset = "paired_cut"
 
     specs = [spec for spec in (BASE_SPEC, PAIRED_CUT_SPEC, SWIPE_THROW_SPEC) if not spec.requires_offhand or isinstance(offhand, BoundWeapon)] if moveset == "all" else [MOVESETS[moveset]]
 
-    stem = _loadout_stem(main, offhand)
     written: list[Path] = []
     extra_for_frames: list[tuple[MovesetSpec, str]] = []
     for spec in specs:
@@ -472,7 +596,13 @@ if __name__ == "__main__":
     offhand_group.add_argument("--shield", choices=["none", *SHIELDS], default="none")
     offhand_group.add_argument("--offhand-weapon", choices=WEAPONS, help="Left-hand weapon for a dual-wield set")
     parser.add_argument("--offhand-skin", choices=WEAPON_SKINS, help="Optional palette skin override for off-hand weapon")
-    parser.add_argument("--moveset", choices=[*MOVESETS, "all"], default="base", help="Moveset sheet(s) to generate")
+    parser.add_argument("--moveset", choices=[*MOVESETS, "all"], default="base", help="Legacy fixed moveset sheet(s) to generate")
+    parser.add_argument(
+        "--moves",
+        nargs="+",
+        metavar="CLIP[:ANIM]",
+        help="On-demand composable clip(s) packed after locomotion (e.g. slash overhead_slam or thrust:attack)",
+    )
     parser.add_argument("--paired-cut", action="store_true", help="Alias for --moveset paired_cut")
     parser.add_argument("--write-frames", action="store_true", help="Write/update matching SpriteFrames .tres")
     parser.add_argument("--projectile-strip", action="store_true", help="Also generate 16x16 thrown dagger projectile assets")
@@ -485,6 +615,7 @@ if __name__ == "__main__":
         print("Shields :", ", ".join(SHIELDS))
         print("Skins   :", ", ".join(WEAPON_SKINS))
         print("Movesets:", ", ".join(MOVESETS))
+        print("Clips   :", ", ".join(CLIPS))
         raise SystemExit(0)
 
     if args.paired_cut and not args.offhand_weapon:
@@ -501,6 +632,7 @@ if __name__ == "__main__":
             preview_dir=args.preview_dir,
             replace=args.replace,
             moveset=args.moveset,
+            moves=args.moves,
             paired_cut=args.paired_cut,
             write_frames=args.write_frames,
         )

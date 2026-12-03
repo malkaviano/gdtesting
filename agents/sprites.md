@@ -38,6 +38,7 @@ Godot 4 pixel-art spritesheet conventions, `SpriteFrames` animation layout, and 
 | `backstep_shot_{dir}` | 6 | `20.0` | `false` | Crossbow crouch, backstep, plant, fire, recoil, and reload |
 | `paired_cut_{dir}` | 5 | `20.0` | `false` | Dual-wield inward cut (`character_1h_<main>_<offhand>_paired_cut_64x64.png`, e.g., Longsword + Shortsword slot 7) |
 | `swipe_throw_{dir}` | 7 | `20.0` | `false` | Dual-wield sword swipe followed by throwing off-hand weapon and belt redraw (`character_1h_<main>_<offhand>_swipe_throw_64x64.png`, slot 6) |
+| `overhead_slam_{dir}` | 6 | `20.0` | `false` | Composable 1H overhead downward crush + ground shockburst (`tools/overhead_slam.py`, packed in `character_1h_mace_64x64.png`, slot 8) |
 | `offhand_thrust_{dir}` | 5 | `25.0` | `false` | Off-hand thrust animation stored in dual-wield `*_frames.tres` |
 | `dagger_{dir}` | 1 | `5.0` | `true` | Thrown bronze-hilted dagger projectile strip stored in `dagger_frames.tres` (`dagger_16x16.png`) |
 | `bolt_{dir}` | 1 | `5.0` | `true` | Stored in `bolt_xbow_frames.tres` |
@@ -46,10 +47,10 @@ Godot 4 pixel-art spritesheet conventions, `SpriteFrames` animation layout, and 
 ## Generator Pipeline (`tools/`)
 
 - `tools/` is ignored by Godot (`tools/.gdignore`) and uses Python 3 + Pillow (`PIL`). All generators output into `assets/sprites/`.
-- **Shared modules:** `tools/palette.py`, `tools/canvas.py`, `tools/character_parts.py`, `tools/weapons.py`, `tools/shields.py`, `tools/moveset_rig.py`, `tools/paired_cut.py`, `tools/swipe_throw.py`.
+- **Shared modules:** `tools/palette.py`, `tools/canvas.py`, `tools/character_parts.py`, `tools/weapons.py`, `tools/shields.py`, `tools/moveset_rig.py`, `tools/overhead_slam.py`, `tools/paired_cut.py`, `tools/swipe_throw.py`.
 - **Entry generators:**
   - `generate_atlas.py` (root) → `assets/sprites/character_unarmed_32x32.png` (`128×128`) + `assets/sprites/character_sprite_frames.tres`
-  - `tools/moveset_1h_sword.py` → weapon-injected 1H loadout generator producing base (`832×256`), `paired_cut` (`320×256`), `swipe_throw` (`448×256`), thrown dagger strip (`dagger_16x16.png`, `64×16`), and matching `SpriteFrames` `.tres` files (see below)
+  - `tools/moveset_1h_sword.py` → weapon-injected 1H loadout generator supporting both legacy fixed sheets (`base` `832×256`, `paired_cut` `320×256`, `swipe_throw` `448×256`) and on-demand packed clip atlases via `--moves <clip[:anim_name]> ...` (plus thrown dagger strip `dagger_16x16.png`, `64×16`, and matching `SpriteFrames` `.tres` files; see below)
   - `tools/moveset_2h_sword.py` → `assets/sprites/character_2h_greatsword_64x64.png` (`1216×256`, `19×4`) + `assets/sprites/character_2h_greatsword_frames.tres`
   - `tools/moveset_xbow.py` → `assets/sprites/character_xbow_64x64.png` (`768×256`, `12×4`) + `assets/sprites/character_xbow_frames.tres`, plus `assets/sprites/bolt_xbow_16x16.png` (`64×16`) + `assets/sprites/bolt_xbow_frames.tres`
   - `tools/generate_bear.py` → `assets/sprites/brown_bear_64x64.png` (`384×256`, `6×4`) + `assets/sprites/brown_bear_frames.tres` (`walk_{dir}` @ `7.0` fps)
@@ -63,7 +64,7 @@ Godot 4 pixel-art spritesheet conventions, `SpriteFrames` animation layout, and 
 
 ### One-handed equipment combinations
 
-`tools/moveset_1h_sword.py` uses [moveset_rig.py](../tools/moveset_rig.py) (`WeaponArt` / `BoundWeapon` / `MovesetSpec`) so any registered 1H weapon (`longsword`, `shortsword`, `dagger`, `mace`) and palette skin (`--skin`, `--offhand-skin`) can be injected cleanly into any registered moveset (`base`, `paired_cut`, `swipe_throw`, or `all`). Run `python3 tools/moveset_1h_sword.py --list` to inspect all registered weapons, shields, skins, and movesets.
+`tools/moveset_1h_sword.py` uses [moveset_rig.py](../tools/moveset_rig.py) (`WeaponArt` / `BoundWeapon` / `MovesetSpec`) so any registered 1H weapon (`longsword`, `shortsword`, `dagger`, `mace`) and palette skin (`--skin`, `--offhand-skin`) can be injected cleanly either into fixed movesets (`--moveset base|paired_cut|swipe_throw|overhead_slam|all`) or packed on demand after `locomotion` (`4×4`) via `--moves <clip[:anim_name]> ...` (for example `--moves slash overhead_slam` or `--moves thrust:attack overhead_slam`). Run `python3 tools/moveset_1h_sword.py --list` to inspect all registered weapons, shields, skins, movesets, and clips.
 
 | Command | Output in `assets/sprites/` |
 | --- | --- |
@@ -71,10 +72,10 @@ Godot 4 pixel-art spritesheet conventions, `SpriteFrames` animation layout, and 
 | `python3 tools/moveset_1h_sword.py --weapon longsword --shield oak_shield` | `character_1h_longsword_oak_shield_64x64.png` (player slot 5) |
 | `python3 tools/moveset_1h_sword.py --weapon longsword --offhand-weapon dagger --moveset swipe_throw --write-frames --projectile-strip` | `character_1h_longsword_dagger_64x64.png`, `character_1h_longsword_dagger_swipe_throw_64x64.png`, `dagger_16x16.png`, `dagger_frames.tres`, and `character_1h_longsword_dagger_frames.tres` (player slot 6) |
 | `python3 tools/moveset_1h_sword.py --weapon longsword --offhand-weapon shortsword --moveset base` + `--moveset paired_cut --write-frames` | `character_1h_longsword_shortsword_64x64.png`, `character_1h_longsword_shortsword_paired_cut_64x64.png`, and `character_1h_longsword_shortsword_frames.tres` (player slot 7) |
-| `python3 tools/moveset_1h_sword.py --weapon mace --moveset base --write-frames` | `character_1h_mace_64x64.png` and `character_1h_mace_frames.tres` (player slot 8) |
+| `python3 tools/moveset_1h_sword.py --weapon mace --moves slash overhead_slam --write-frames` | `character_1h_mace_64x64.png` (`960×256`, `15×4`, zero unused `thrust` columns) and `character_1h_mace_frames.tres` (player slot 8) |
 
 Use `--out-dir /tmp/sword-trials` to test changes or inject new combinations without touching project assets. Identical PNGs are left in place. Updating an existing PNG requires `--replace`. Optional `--preview-dir /tmp/sword-preview` writes 3x full-sheet and 5x zoomed attack previews per atlas.
 
 - **New shield:** Define a `ShieldModel` in `tools/shields.py` and register it in `SHIELDS` under its filename-safe name. Supply a palette and four pixel views (front, back, near side, far side). In each view, `.` is transparent and `grip` is the zero-based pixel aligned with the hand. Draw both side views facing left. The generator handles pose offsets and draw order.
-- **Injecting a new 1H weapon across movesets:** Add a palette skin in `tools/palette.py` (`WEAPON_SKINS`), implement a hand-anchored renderer in `tools/weapons.py` accepting `(canvas, hand_x, hand_y, orientation, skin, draw_grip_over_hand=False)`, and register a `WeaponArt` in `tools/moveset_rig.py` (`WEAPONS`) with `guard_views`. Any moveset (`base`, `paired_cut`, `swipe_throw`) renders automatically with that weapon in either hand.
-- **Adding a new composable moveset:** Implement `render_frame(direction, col, main: BoundWeapon, offhand)` and export a `MovesetSpec`, then register it in `MOVESETS` in `tools/moveset_1h_sword.py`. Pass `--write-frames` to generate the corresponding Godot `SpriteFrames` `.tres` automatically.
+- **Injecting a new 1H weapon across movesets:** Add a palette skin in `tools/palette.py` (`WEAPON_SKINS`), implement a hand-anchored renderer in `tools/weapons.py` accepting `(canvas, hand_x, hand_y, orientation, skin, draw_grip_over_hand=False)`, and register a `WeaponArt` in `tools/moveset_rig.py` (`WEAPONS`) with `guard_views`. Any clip or moveset (`slash`, `thrust`, `overhead_slam`, `paired_cut`, `swipe_throw`) renders automatically with that weapon in either hand.
+- **Adding a new composable clip/moveset:** Implement `render_frame(direction, col, main: BoundWeapon, offhand)` and export a `MovesetSpec`, then register it in `CLIPS` (and `MOVESETS` if standalone) in `tools/moveset_1h_sword.py`. Pass `--moves ... --write-frames` to pack only the needed clips and generate the corresponding Godot `SpriteFrames` `.tres` automatically.

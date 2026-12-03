@@ -378,3 +378,107 @@ def generate_thrown_dagger_assets(
         preview.save(p_out / "dagger_16x16_5x.png")
 
     return png_path
+
+
+def render_packed_clips_atlas(
+    locomotion_spec: MovesetSpec,
+    clip_specs: Sequence[MovesetSpec],
+    main: BoundWeapon,
+    offhand: object | None = None,
+    validate_mirror: bool = False,
+) -> Image.Image:
+    """Render locomotion + selected attack clips sequentially into a single packed 4-row atlas."""
+    for spec in clip_specs:
+        if spec.requires_offhand and offhand is None:
+            raise ValueError(f"Clip '{spec.name}' requires an off-hand item or weapon.")
+
+    total_cols = locomotion_spec.columns + sum(spec.columns for spec in clip_specs)
+    atlas = Image.new("RGBA", (total_cols * 64, 4 * 64), T)
+
+    start_col = 0
+    for spec in (locomotion_spec, *clip_specs):
+        for row, direction in enumerate(("down", "left", "right", "up")):
+            for col in range(spec.columns):
+                frame = spec.render_frame(direction, col, main, offhand)
+                bounds = frame.getbbox()
+                if bounds is None or min(bounds[:2]) == 0 or max(bounds[2:]) == 64:
+                    raise ValueError(f"Empty or clipped {direction} pose in {spec.name} column {col}")
+                atlas.paste(frame, ((start_col + col) * 64, row * 64))
+        start_col += spec.columns
+
+    if validate_mirror:
+        validate_mirrored_poses(atlas, 64, 64, allow_mirrored_du_x=True, du_cols=range(locomotion_spec.columns))
+
+    return atlas
+
+
+def write_packed_sprite_frames(
+    frames_path: Path,
+    atlas_png_name: str,
+    total_columns: int,
+    clip_placements: Sequence[tuple[MovesetSpec, str, int]],
+):
+    """Write a Godot 4 SpriteFrames .tres referencing a single packed on-demand clip atlas."""
+    directions = ("down", "left", "right", "up")
+    existing_uid = _extract_existing_header_uid(frames_path)
+    header = f'[gd_resource type="SpriteFrames" format=3 uid="{existing_uid}"]' if existing_uid else '[gd_resource type="SpriteFrames" format=3]'
+
+    lines = [
+        header,
+        "",
+        f'[ext_resource type="Texture2D" path="res://assets/sprites/{atlas_png_name}" id="1_atlas"]',
+        "",
+    ]
+
+    for row, direction in enumerate(directions):
+        for col in range(total_columns):
+            lines.append(f'[sub_resource type="AtlasTexture" id="AtlasTexture_{direction}_{col}"]')
+            lines.append('atlas = ExtResource("1_atlas")')
+            lines.append(f"region = Rect2({col * 64}, {row * 64}, 64, 64)")
+            lines.append("")
+
+    def entry(tex_id: str, duration: float = 1.0) -> str:
+        return f'{{"duration": {duration}, "texture": SubResource("{tex_id}")}}'
+
+    anims: list[str] = []
+
+    for direction in directions:
+        anims.append(
+            "{\n"
+            f'"frames": [{entry(f"AtlasTexture_{direction}_0")}],\n'
+            '"loop": true,\n'
+            f'"name": &"idle_{direction}",\n'
+            '"speed": 5.0\n'
+            "}"
+        )
+
+    for direction in directions:
+        frames = ", ".join(entry(f"AtlasTexture_{direction}_{col}") for col in (1, 2, 3, 0))
+        anims.append(
+            "{\n"
+            f'"frames": [{frames}],\n'
+            '"loop": true,\n'
+            f'"name": &"walk_{direction}",\n'
+            '"speed": 8.0\n'
+            "}"
+        )
+
+    for spec, anim_name, start_col in clip_placements:
+        assert spec.fps is not None
+        durations = spec.frame_durations or tuple(1.0 for _ in range(spec.columns))
+        for direction in directions:
+            frames = ", ".join(entry(f"AtlasTexture_{direction}_{start_col + c}", durations[c]) for c in range(spec.columns))
+            anims.append(
+                "{\n"
+                f'"frames": [{frames}],\n'
+                '"loop": false,\n'
+                f'"name": &"{anim_name}_{direction}",\n'
+                f'"speed": {spec.fps}\n'
+                "}"
+            )
+
+    lines.append("[resource]")
+    lines.append("animations = [" + ", ".join(anims) + "]")
+    lines.append("")
+    frames_path.write_text("\n".join(lines))
+    print(f"Saved {frames_path}")
