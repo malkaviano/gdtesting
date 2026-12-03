@@ -11,12 +11,16 @@
 [ext_resource type="Script" uid="uid://ggm0yq3l6f0a" path="res://scenes/debug/PawnPreview.cs" id="pawn_preview"]
 [ext_resource type="Script" uid="uid://byw1tqnm3cqdl" path="res://scenes/weapons/WeaponEffects.cs" id="weapon_effects"]
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_2medl"]
+size = Vector2(16, 8)
+
 [sub_resource type="CapsuleShape2D" id="VerticalBody"]
 radius = 8.0
 
 [node name="Wolf" type="CharacterBody2D" unique_id=1945638556]
 texture_filter = 1
-collision_layer = 2
+collision_layer = 8
+collision_mask = 13
 motion_mode = 1
 script = ExtResource("1_pawn")
 Faction = 1
@@ -30,18 +34,9 @@ animation = &"idle_right"
 autoplay = "idle_right"
 offset = Vector2(0, -13)
 
-[node name="HorizontalCollider" type="CollisionPolygon2D" parent="." unique_id=1661046902]
-position = Vector2(6, -18)
-rotation = -2.0367992
-polygon = PackedVector2Array(-4.4773903, 2.2255287, -7.633155, 12.951252, 4.4563255, 6.7187176, 1.7920094, -1.3374243, 6.7450504, -15.636633, -6.6555204, -22.376417, -15.19258, -5.40236)
-script = ExtResource("mirrored_polygon")
-metadata/_hurtbox_mirrored = true
-
-[node name="VerticalCollider" type="CollisionShape2D" parent="." unique_id=968529677]
-visible = false
-position = Vector2(0, -15)
-shape = SubResource("VerticalBody")
-disabled = true
+[node name="GeometryCollider" type="CollisionShape2D" parent="." unique_id=474331343]
+position = Vector2(-1, -4)
+shape = SubResource("RectangleShape2D_2medl")
 
 [node name="HurtboxCenter" type="Marker2D" parent="." unique_id=257776316]
 position = Vector2(0, -14)
@@ -50,8 +45,8 @@ script = ExtResource("hurtbox_center")
 
 [node name="Hurtbox" type="Node" parent="." unique_id=1744071572 node_paths=PackedStringArray("HorizontalCollider", "VerticalCollider")]
 script = ExtResource("hurtbox")
-HorizontalCollider = NodePath("../HorizontalCollider")
-VerticalCollider = NodePath("../VerticalCollider")
+HorizontalCollider = NodePath("../HurtboxArea/HorizontalCollider")
+VerticalCollider = NodePath("../HurtboxArea/VerticalCollider")
 
 [node name="Controller" type="Node" parent="." unique_id=1983781854]
 script = ExtResource("2_controller")
@@ -65,3 +60,20 @@ script = ExtResource("weapon_effects")
 
 [node name="PawnPreview" type="Node" parent="." unique_id=1305692430]
 script = ExtResource("pawn_preview")
+
+[node name="HurtboxArea" type="Area2D" parent="." unique_id=720456195]
+collision_layer = 32
+collision_mask = 0
+
+[node name="HorizontalCollider" type="CollisionPolygon2D" parent="HurtboxArea" unique_id=1661046902]
+position = Vector2(6, -18)
+rotation = -2.0367992
+polygon = PackedVector2Array(-4.4773903, 2.2255287, -7.633155, 12.951252, 4.4563255, 6.7187176, 1.7920094, -1.3374243, 6.7450504, -15.636633, -6.6555204, -22.376417, -15.19258, -5.40236)
+script = ExtResource("mirrored_polygon")
+metadata/_hurtbox_mirrored = true
+
+[node name="VerticalCollider" type="CollisionShape2D" parent="HurtboxArea" unique_id=968529677]
+visible = false
+position = Vector2(0, -15)
+shape = SubResource("VerticalBody")
+disabled = true

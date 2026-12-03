@@ -9,13 +9,17 @@
 [ext_resource type="Script" uid="uid://ggm0yq3l6f0a" path="res://scenes/debug/PawnPreview.cs" id="pawn_preview"]
 [ext_resource type="Script" uid="uid://byw1tqnm3cqdl" path="res://scenes/weapons/WeaponEffects.cs" id="weapon_effects"]
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_2medl"]
+size = Vector2(30, 12)
+
 [sub_resource type="CapsuleShape2D" id="BearBody"]
 radius = 17.0
 height = 48.0
 
 [node name="BrownBear" type="CharacterBody2D" unique_id=1214701701]
 texture_filter = 1
-collision_layer = 2
+collision_layer = 8
+collision_mask = 13
 motion_mode = 1
 script = ExtResource("1_pawn")
 Faction = 1
@@ -29,14 +33,13 @@ animation = &"idle_right"
 autoplay = "idle_right"
 offset = Vector2(0, -17)
 
-[node name="HurtboxCollider" type="CollisionShape2D" parent="." unique_id=409495341]
-position = Vector2(-3, -16)
-rotation = 1.5707964
-shape = SubResource("BearBody")
+[node name="GeometryCollider" type="CollisionShape2D" parent="." unique_id=1174288729]
+position = Vector2(-2, -6)
+shape = SubResource("RectangleShape2D_2medl")
 
 [node name="Hurtbox" type="Node" parent="." unique_id=1828222804 node_paths=PackedStringArray("Collider")]
 script = ExtResource("hurtbox")
-Collider = NodePath("../HurtboxCollider")
+Collider = NodePath("../HurtboxArea/HurtboxCollider")
 
 [node name="Controller" type="Node" parent="." unique_id=652711423]
 script = ExtResource("2_controller")
@@ -50,3 +53,12 @@ script = ExtResource("weapon_effects")
 
 [node name="PawnPreview" type="Node" parent="." unique_id=970002770]
 script = ExtResource("pawn_preview")
+
+[node name="HurtboxArea" type="Area2D" parent="." unique_id=231721308]
+collision_layer = 32
+collision_mask = 0
+
+[node name="HurtboxCollider" type="CollisionShape2D" parent="HurtboxArea" unique_id=409495341]
+position = Vector2(-3, -16)
+rotation = 1.5707964
+shape = SubResource("BearBody")

@@ -5,7 +5,7 @@
 [ext_resource type="Script" uid="uid://60xwtj2kqb5g" path="res://scenes/weapons/ProjectileShotProfile.cs" id="3_shot"]
 [ext_resource type="Script" uid="uid://cac1mk2mbd1gr" path="res://scenes/weapons/RadialProjectileEmitter.cs" id="4_emitter"]
 [ext_resource type="SpriteFrames" uid="uid://wf70jo6tgcev" path="res://assets/sprites/spider_frames.tres" id="5_frames"]
-[ext_resource type="PackedScene" path="res://scenes/projectiles/venom_glob.tscn" id="6_venom"]
+[ext_resource type="PackedScene" uid="uid://b3td45aqp3j3q" path="res://scenes/projectiles/venom_glob.tscn" id="6_venom"]
 
 [sub_resource type="Resource" id="Effect_Spit"]
 script = ExtResource("3_shot")

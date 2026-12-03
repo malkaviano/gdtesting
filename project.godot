@@ -29,6 +29,15 @@ window/stretch/scale_mode="integer"
 
 project/assembly_name="GdTesting"
 
+[layer_names]
+
+2d_physics/layer_1="static"
+2d_physics/layer_2="destroyable"
+2d_physics/layer_3="ally_body"
+2d_physics/layer_4="enemy_body"
+2d_physics/layer_5="ally_hurtbox"
+2d_physics/layer_6="enemy_hurtbox"
+
 [physics]
 
 3d/physics_engine="Jolt Physics"
