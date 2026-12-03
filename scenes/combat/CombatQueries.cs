@@ -13,7 +13,7 @@ internal readonly record struct LocalEffectVolume(
     float Radius);
 
 /// <summary>
-/// Shared 2D origin projection, blocked-motion sampling, and hostile physics shape queries for area combat effects.
+/// Shared 2D origin projection, blocked-motion sampling, and target shape queries for area combat effects.
 /// </summary>
 internal static class CombatQueries
 {
@@ -44,7 +44,7 @@ internal static class CombatQueries
         return actor.MoveAndCollide(displacement, testOnly: true)?.GetTravel() ?? displacement;
     }
 
-    public static Godot.Collections.Array<Godot.Collections.Dictionary> QueryHostiles(
+    public static Godot.Collections.Array<Godot.Collections.Dictionary> QueryAttackTargets(
         Pawn actor, Vector2 startCenter, Vector2 endCenter, float radius)
     {
         Vector2 delta = endCenter - startCenter;
@@ -72,7 +72,7 @@ internal static class CombatQueries
         {
             Shape = shape,
             Transform = transform,
-            CollisionMask = PhysicsLayers.HostileMaskFor(actor.Faction),
+            CollisionMask = PhysicsLayers.AttackMaskFor(actor.Faction),
             Exclude = [actor.GetRid()],
         })
         {

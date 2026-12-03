@@ -40,7 +40,7 @@ internal static class ShockwaveCombat
         bool hitAny = false;
         var direction = facing.ToUnitVector();
         Vector2 fallbackDir = new(direction.X, direction.Y);
-        foreach (var hit in CombatQueries.QueryHostiles(source, center, center, shockwave.Radius))
+        foreach (var hit in CombatQueries.QueryAttackTargets(source, center, center, shockwave.Radius))
         {
             if (hit[PhysicsHitKeys.Collider].AsGodotObject() is IDamageable target
                 && (alreadyHit is null || alreadyHit.Add(target)))

@@ -2,6 +2,7 @@
 
 [ext_resource type="PackedScene" uid="uid://bnge2xecih4a7" path="res://scenes/player/player.tscn" id="1_player"]
 [ext_resource type="PackedScene" uid="uid://trgj33twqb8y" path="res://scenes/world/teleport_pad.tscn" id="2_pad"]
+[ext_resource type="PackedScene" path="res://scenes/props/barrel.tscn" id="3_25m8j"]
 
 [node name="DemoWorld" type="Node2D" unique_id=1261749002]
 y_sort_enabled = true
@@ -44,3 +45,6 @@ position = Vector2(274, 152)
 TargetScenePath = "res://scenes/arenas/werewolf_arena.tscn"
 DestinationLabel = "Werewolf"
 PadTint = Color(0.85, 0.45, 0.55, 1)
+
+[node name="Barrel" parent="." unique_id=1740605075 instance=ExtResource("3_25m8j")]
+position = Vector2(206, 147)

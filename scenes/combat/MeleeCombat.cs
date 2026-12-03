@@ -20,13 +20,13 @@ internal static class MeleeCombat
         if (melee is not IContinuousMeleeEffect)
         {
             Vector2 center = baseCenter + CombatQueries.SampleBlockedTravel(attacker, facing, endAdvance);
-            return CombatQueries.QueryHostiles(attacker, center, center, melee.Radius)
+            return CombatQueries.QueryAttackTargets(attacker, center, center, melee.Radius)
                 .Any(hit => hit[PhysicsHitKeys.Collider].AsGodotObject() == target);
         }
 
         Vector2 startCenter = baseCenter + CombatQueries.SampleBlockedTravel(attacker, facing, startAdvance);
         Vector2 endCenter = baseCenter + CombatQueries.SampleBlockedTravel(attacker, facing, endAdvance);
-        return CombatQueries.QueryHostiles(attacker, startCenter, endCenter, melee.Radius)
+        return CombatQueries.QueryAttackTargets(attacker, startCenter, endCenter, melee.Radius)
             .Any(hit => hit[PhysicsHitKeys.Collider].AsGodotObject() == target);
     }
 
@@ -95,7 +95,7 @@ internal static class MeleeCombat
         var direction = facing.ToUnitVector();
         Vector2 knockback = new Vector2(direction.X, direction.Y) * melee.Knockback;
         double holdDurationSeconds = melee is IGrabMeleeEffect grab ? grab.HoldDurationSeconds : 0.0;
-        foreach (var hit in CombatQueries.QueryHostiles(attacker, startCenter, endCenter, melee.Radius))
+        foreach (var hit in CombatQueries.QueryAttackTargets(attacker, startCenter, endCenter, melee.Radius))
         {
             if (hit[PhysicsHitKeys.Collider].AsGodotObject() is IDamageable target
                 && (alreadyHit is null || alreadyHit.Add(target)))

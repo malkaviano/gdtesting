@@ -9,6 +9,7 @@ public static class PhysicsLayers
 {
     public const uint Player = 1u << 0;
     public const uint Enemy = 1u << 1;
+    public const uint Destructible = 1u << 2;
 
     /// <summary>
     /// Returns the collision layer bit owned by pawns belonging to <paramref name="faction"/>.
@@ -29,4 +30,7 @@ public static class PhysicsLayers
         Faction.Enemy => Player,
         _ => 0u,
     };
+
+    public static uint AttackMaskFor(Faction attackerFaction) =>
+        attackerFaction is Faction.Player or Faction.Enemy ? HostileMaskFor(attackerFaction) | Destructible : 0u;
 }

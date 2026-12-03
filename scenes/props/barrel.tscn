@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/barrel_16x16.png" id="barrel"]
+[ext_resource type="Script" path="res://scenes/props/DestructibleProp.cs" id="prop"]
+
+[sub_resource type="RectangleShape2D" id="BarrelShape"]
+size = Vector2(14, 14)
+
+[node name="Barrel" type="StaticBody2D" groups=["props"]]
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("prop")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+texture = ExtResource("barrel")
+offset = Vector2(0, -8)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -8)
+shape = SubResource("BarrelShape")

@@ -178,7 +178,7 @@ internal static class AttackEffectHandlers
 
             emitter.Fire(
                 wielder, wielder.BodyCenter, notification.Facing, notification.AimDirection,
-                effect.Projectile, PhysicsLayers.HostileMaskFor(wielder.Faction));
+                effect.Projectile, PhysicsLayers.AttackMaskFor(wielder.Faction));
             return null;
         }
     }
