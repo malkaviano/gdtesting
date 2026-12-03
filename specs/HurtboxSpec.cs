@@ -112,6 +112,7 @@ public sealed class HurtboxSpec
         }
     }
 
+    [TestCase(SpecScenes.BrownBear)]
     [TestCase(SpecScenes.Wolf)]
     [TestCase(SpecScenes.Werewolf)]
     public async Task CenterMarkerOverridesGeometryUntilRemoved(string scenePath)
@@ -145,6 +146,7 @@ public sealed class HurtboxSpec
         }
     }
 
+    [TestCase(SpecScenes.BrownBear)]
     [TestCase(SpecScenes.Wolf)]
     [TestCase(SpecScenes.Werewolf)]
     public async Task PreviewMirrorsEveryVertexAboutThePawnOrigin(string scenePath)

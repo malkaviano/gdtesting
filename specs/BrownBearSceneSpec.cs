@@ -2,6 +2,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
+using GdTesting.Scenes.Combat;
 using GdTesting.Scenes.Enemies;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Scenes.Player;
@@ -16,6 +17,38 @@ namespace GdTesting.Specs;
 [RequireGodotRuntime]
 public sealed class BrownBearSceneSpec
 {
+    [TestCase]
+    public async Task FlankReceivesHitsOnlyWhenBearFacesSideways()
+    {
+        var runner = ISceneRunner.Load(SpecScenes.BrownBear, autoFree: true);
+        var bear = (Pawn)runner.Scene();
+        var space = bear.GetWorld2D().DirectSpaceState;
+        using var query = new PhysicsPointQueryParameters2D
+        {
+            CollisionMask = PhysicsLayers.EnemyHurtbox,
+            CollideWithAreas = true,
+            CollideWithBodies = false,
+        };
+
+        foreach (var facing in new[] { FacingDirection.Up, FacingDirection.Left, FacingDirection.Down, FacingDirection.Right })
+        {
+            bear.Simulation.SetFacing(facing);
+            await bear.ToSignal(bear.GetTree(), SceneTree.SignalName.PhysicsFrame);
+            await bear.ToSignal(bear.GetTree(), SceneTree.SignalName.PhysicsFrame);
+
+            query.Position = bear.ToGlobal(new Vector2(0, -17));
+            AssertInt(space.IntersectPoint(query).Count).IsEqual(1);
+            query.Position = bear.ToGlobal(new Vector2(-22, -17));
+            bool sideways = facing is FacingDirection.Left or FacingDirection.Right;
+            AssertBool(space.IntersectPoint(query).Count > 0).IsEqual(sideways);
+
+            query.Position = bear.ToGlobal(new Vector2(-27, -17));
+            AssertBool(space.IntersectPoint(query).Count > 0).IsEqual(facing == FacingDirection.Left);
+            query.Position = bear.ToGlobal(new Vector2(27, -17));
+            AssertBool(space.IntersectPoint(query).Count > 0).IsEqual(facing == FacingDirection.Right);
+        }
+    }
+
     [TestCase]
     public async Task HorizontalBoltsAtMuzzleHeightHitAndDefeatBear()
     {

@@ -5,16 +5,18 @@
 [ext_resource type="Resource" uid="uid://uuik8ifebcea" path="res://assets/weapons/bear_claws.tres" id="3_bear_claws"]
 [ext_resource type="SpriteFrames" uid="uid://cchl5cshouhob" path="res://assets/sprites/brown_bear_frames.tres" id="4_bear_frames"]
 [ext_resource type="Script" uid="uid://br6f2c7gg3uj4" path="res://scenes/debug/CombatGizmos.cs" id="gizmos"]
-[ext_resource type="Script" uid="uid://c15ipui1nvhwb" path="res://scenes/combat/SimpleHurtbox.cs" id="hurtbox"]
+[ext_resource type="Script" uid="uid://dd2biwt4g08q6" path="res://scenes/combat/OrientedHurtbox.cs" id="hurtbox"]
+[ext_resource type="Script" uid="uid://st0g6q5mel75" path="res://scenes/combat/HurtboxCenter.cs" id="hurtbox_center"]
+[ext_resource type="Script" uid="uid://c8fs1nvkthgvt" path="res://scenes/combat/MirroredHurtboxPolygon.cs" id="mirrored_polygon"]
 [ext_resource type="Script" uid="uid://ggm0yq3l6f0a" path="res://scenes/debug/PawnPreview.cs" id="pawn_preview"]
 [ext_resource type="Script" uid="uid://byw1tqnm3cqdl" path="res://scenes/weapons/WeaponEffects.cs" id="weapon_effects"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_2medl"]
 size = Vector2(30, 12)
 
-[sub_resource type="CapsuleShape2D" id="BearBody"]
+[sub_resource type="CapsuleShape2D" id="FrontBackHurtbox"]
 radius = 17.0
-height = 48.0
+height = 37.0
 
 [node name="BrownBear" type="CharacterBody2D" unique_id=1214701701]
 texture_filter = 1
@@ -37,9 +39,15 @@ offset = Vector2(0, -17)
 position = Vector2(-2, -6)
 shape = SubResource("RectangleShape2D_2medl")
 
-[node name="Hurtbox" type="Node" parent="." unique_id=1828222804 node_paths=PackedStringArray("Collider")]
+[node name="HurtboxCenter" type="Marker2D" parent="."]
+position = Vector2(0, -17.5)
+gizmo_extents = 3.0
+script = ExtResource("hurtbox_center")
+
+[node name="Hurtbox" type="Node" parent="." unique_id=1828222804 node_paths=PackedStringArray("HorizontalCollider", "VerticalCollider")]
 script = ExtResource("hurtbox")
-Collider = NodePath("../HurtboxArea/HurtboxCollider")
+HorizontalCollider = NodePath("../HurtboxArea/HorizontalCollider")
+VerticalCollider = NodePath("../HurtboxArea/VerticalCollider")
 
 [node name="Controller" type="Node" parent="." unique_id=652711423]
 script = ExtResource("2_controller")
@@ -58,7 +66,13 @@ script = ExtResource("pawn_preview")
 collision_layer = 32
 collision_mask = 0
 
-[node name="HurtboxCollider" type="CollisionShape2D" parent="HurtboxArea" unique_id=409495341]
-position = Vector2(-3, -16)
-rotation = 1.5707964
-shape = SubResource("BearBody")
+[node name="HorizontalCollider" type="CollisionPolygon2D" parent="HurtboxArea" unique_id=409495341]
+polygon = PackedVector2Array(29, -19, 25, -21, 23, -25, 18, -29, 15, -33, 10, -36, 2, -36, -5, -32, -12, -31, -21, -27, -24, -25, -24, -22, -22, -19, -22, -15, -17, -9, -18, -4, -16, 0, -10, 0, -7, -5, 5, -5, 6, 0, 12, 0, 15, -6, 14, -10, 19, -13, 28, -14, 29, -16)
+script = ExtResource("mirrored_polygon")
+metadata/_hurtbox_mirrored = true
+
+[node name="VerticalCollider" type="CollisionShape2D" parent="HurtboxArea" unique_id=573449453]
+visible = false
+position = Vector2(0, -17.5)
+shape = SubResource("FrontBackHurtbox")
+disabled = true
