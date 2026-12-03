@@ -18,7 +18,7 @@ public sealed class SkeletonAxeWeapon : Weapon
             Radius: 13.0f,
             Damage: 1,
             Knockback: 6.0f,
-            Origin: MeleeOrigin.FrontSurface));
+            Origin: EffectOrigin.FrontSurface));
 
     public override WeaponKind Kind => WeaponKind.SkeletonAxe;
     public override AttackMove? PrimaryAttack => ChopMove;

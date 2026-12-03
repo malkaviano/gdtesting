@@ -27,20 +27,29 @@ public partial class RangedWeaponProfile : ArmedWeaponProfile, IProjectileWeapon
         }
 
         ProjectileEmitter.Validate();
-        ValidateMoves(primaryMoves);
-        ValidateMoves(secondaryMoves);
-    }
 
-    private void ValidateMoves(IReadOnlyList<AttackMoveProfile> moves)
-    {
-        foreach (AttackMoveProfile move in moves)
+        bool hasProjectile = false;
+        foreach (AttackMoveProfile move in primaryMoves.Concat(secondaryMoves))
         {
-            AttackEffectProfile[] authored = move.Effects.Where(effect => effect is not null).ToArray();
-            if (authored.Length == 0 || authored.Any(effect => effect is not ProjectileShotProfile))
+            foreach (AttackEffectProfile effect in move.Effects.Where(effect => effect is not null))
             {
-                throw new InvalidOperationException(
-                    $"{nameof(RangedWeaponProfile)} ({Kind}) move '{move.AnimationPrefix}' requires one or more {nameof(ProjectileShotProfile)} effects.");
+                if (effect.Category == AttackEffectCategory.DirectMelee)
+                {
+                    throw new InvalidOperationException(
+                        $"{nameof(RangedWeaponProfile)} ({Kind}) move '{move.AnimationPrefix}' cannot include direct melee strikes; use {nameof(HybridWeaponProfile)}.");
+                }
+
+                if (effect.Category == AttackEffectCategory.Projectile)
+                {
+                    hasProjectile = true;
+                }
             }
+        }
+
+        if (!hasProjectile)
+        {
+            throw new InvalidOperationException(
+                $"{nameof(RangedWeaponProfile)} ({Kind}) requires at least one projectile effect.");
         }
     }
 }

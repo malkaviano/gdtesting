@@ -170,3 +170,26 @@ WEAPON_SKINS["iron_mace_1h"] = {
     "slash_tail": (192, 138, 78, 130),
     "slash_ghost": (232, 194, 124, 95),
 }
+
+# Heavy forged iron 2H warhammer maul on dark oak polehaft with brass collar and shockwave ember trails.
+WEAPON_SKINS["iron_warhammer_2h"] = {
+    "grip_class": "2h",
+    "out_metal": (24, 28, 44, 255),
+    "head_edge": (236, 244, 252, 255),
+    "head_hi": (178, 190, 206, 255),
+    "head_mid": (122, 134, 154, 255),
+    "head_shd": (74, 84, 104, 255),
+    "haft_hi": (166, 112, 68, 255),
+    "haft_mid": (126, 78, 46, 255),
+    "haft_shd": (84, 50, 32, 255),
+    "guard_hi": (246, 210, 96, 255),
+    "guard_mid": (196, 146, 52, 255),
+    "guard_shd": (132, 86, 34, 255),
+    "grip_hi": (146, 62, 58, 255),
+    "grip_mid": (108, 44, 44, 255),
+    "grip_shd": (68, 28, 32, 255),
+    "slash_hi": (255, 250, 232, 255),
+    "slash_mid": (248, 206, 122, 232),
+    "slash_tail": (196, 140, 74, 136),
+    "slash_ghost": (236, 196, 122, 98),
+}

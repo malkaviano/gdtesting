@@ -446,6 +446,47 @@ public sealed class WeaponProfileSpec
         var maceSecondary = (MeleeStrikeEffect)maceWeapon.SecondaryAttack.Effects.Single();
         AssertInt(maceSecondary.Damage).IsEqual(2);
         AssertFloat(maceSecondary.Knockback).IsEqual(12.0f);
+
+        var warhammerProfile = ResourceLoader.Load<MeleeWeaponProfile>("res://assets/weapons/warhammer_2h.tres");
+        AssertObject(warhammerProfile).IsNotNull();
+        AssertObject(warhammerProfile.Frames).IsNotNull();
+        AssertDirectionalAnimations(warhammerProfile.Frames!, AnimationNames.Idle);
+        AssertDirectionalAnimations(warhammerProfile.Frames!, AnimationNames.Walk);
+        AssertDirectionalAnimations(warhammerProfile.Frames!, AnimationNames.Attack);
+        AssertDirectionalAnimations(warhammerProfile.Frames!, AnimationNames.GroundSlam);
+        AssertBool(warhammerProfile.Frames!.HasAnimation(AnimationNames.ForDirection(AnimationNames.Whirlwind, FacingDirection.Right))).IsFalse();
+        var warhammerWeapon = (ConfiguredWeapon)warhammerProfile.CreateWeapon();
+        var warhammerPrimary = (MeleeStrikeEffect)warhammerWeapon.PrimaryAttack!.Effects.Single();
+        AssertFloat(warhammerPrimary.Knockback).IsEqual(8.0f);
+        AssertString(warhammerWeapon.SecondaryAttack!.AnimationPrefix).IsEqual(AnimationNames.GroundSlam);
+        AssertInt(warhammerWeapon.SecondaryAttack.Effects.Count).IsEqual(2);
+        var slamDirect = (MeleeStrikeEffect)warhammerWeapon.SecondaryAttack.Effects[0];
+        var slamWave = (ShockwaveEffect)warhammerWeapon.SecondaryAttack.Effects[1];
+        AssertInt(slamDirect.Damage).IsEqual(2);
+        AssertFloat(slamDirect.Knockback).IsEqual(12.0f);
+        AssertFloat(slamWave.Radius).IsEqual(24.0f);
+        AssertInt(slamWave.Damage).IsEqual(1);
+        AssertFloat(slamWave.Knockback).IsEqual(10.0f);
+
+        var primaryWithShockwave = new MeleeWeaponProfile
+        {
+            Kind = WeaponKind.Longsword1H,
+            Frames = maceProfile.Frames,
+            PrimaryMoves =
+            [
+                new AttackMoveProfile
+                {
+                    DurationSeconds = 0.4,
+                    Effects =
+                    [
+                        new MeleeStrikeProfile { TriggerTimeSeconds = 0.1 },
+                        new ShockwaveProfile { TriggerTimeSeconds = 0.2, Radius = 20.0f, Knockback = 8.0f },
+                    ],
+                },
+            ],
+        };
+        var primaryWaveWeapon = (ConfiguredWeapon)primaryWithShockwave.CreateWeapon();
+        AssertObject(primaryWaveWeapon.PrimaryAttack!.Effects[1]).IsInstanceOf<ShockwaveEffect>();
     }
 
     [TestCase]
@@ -488,6 +529,114 @@ public sealed class WeaponProfileSpec
         AssertThrown(() => rangedOnly.CreateWeapon()).IsInstanceOf<InvalidOperationException>();
     }
 
+    [TestCase]
+    public void MeleeWeaponProfileRejectsProjectileShotProfileViaSelfValidation()
+    {
+        var invalidProjectileOnMelee = new MeleeWeaponProfile
+        {
+            Kind = WeaponKind.Longsword1H,
+            PrimaryMoves =
+            [
+                new AttackMoveProfile
+                {
+                    DurationSeconds = 0.4,
+                    Effects = [new ProjectileShotProfile { TriggerTimeSeconds = 0.1 }],
+                },
+            ],
+        };
+        AssertThrown(() => invalidProjectileOnMelee.CreateWeapon()).IsInstanceOf<InvalidOperationException>();
+
+        var lateTrigger = new MeleeWeaponProfile
+        {
+            Kind = WeaponKind.Longsword1H,
+            PrimaryMoves =
+            [
+                new AttackMoveProfile
+                {
+                    DurationSeconds = 0.4,
+                    Effects = [new MeleeStrikeProfile { TriggerTimeSeconds = 0.4, Radius = 12.0f }],
+                },
+            ],
+        };
+        AssertThrown(() => lateTrigger.CreateWeapon()).IsInstanceOf<InvalidOperationException>();
+
+        var nonPositiveRadius = new MeleeWeaponProfile
+        {
+            Kind = WeaponKind.Longsword1H,
+            PrimaryMoves =
+            [
+                new AttackMoveProfile
+                {
+                    DurationSeconds = 0.4,
+                    Effects = [new ShockwaveProfile { TriggerTimeSeconds = 0.1, Radius = 0.0f }],
+                },
+            ],
+        };
+        AssertThrown(() => nonPositiveRadius.CreateWeapon()).IsInstanceOf<InvalidOperationException>();
+    }
+
+    [TestCase]
+    public void RangedWeaponProfileAllowsDerivedShockwaveAndRejectsDirectMelee()
+    {
+        var emitter = new CardinalMuzzleEmitter { ProjectileScene = ResourceLoader.Load<PackedScene>("res://scenes/projectiles/crossbow_bolt.tscn") };
+
+        var projectileWithShockwave = new RangedWeaponProfile
+        {
+            Kind = WeaponKind.Crossbow,
+            ProjectileEmitter = emitter,
+            PrimaryMoves =
+            [
+                new AttackMoveProfile
+                {
+                    DurationSeconds = 0.4,
+                    Effects =
+                    [
+                        new ProjectileShotProfile { TriggerTimeSeconds = 0.1 },
+                        new ShockwaveProfile { TriggerTimeSeconds = 0.1, Radius = 18.0f, Knockback = 8.0f },
+                    ],
+                },
+            ],
+        };
+        var weapon = (ConfiguredWeapon)projectileWithShockwave.CreateWeapon();
+        AssertInt(weapon.PrimaryAttack!.Effects.Count).IsEqual(2);
+        AssertObject(weapon.PrimaryAttack.Effects[0]).IsInstanceOf<ProjectileShotEffect>();
+        AssertObject(weapon.PrimaryAttack.Effects[1]).IsInstanceOf<ShockwaveEffect>();
+
+        var rangedWithDirectMelee = new RangedWeaponProfile
+        {
+            Kind = WeaponKind.Crossbow,
+            ProjectileEmitter = emitter,
+            PrimaryMoves =
+            [
+                new AttackMoveProfile
+                {
+                    DurationSeconds = 0.4,
+                    Effects =
+                    [
+                        new ProjectileShotProfile { TriggerTimeSeconds = 0.1 },
+                        new MeleeStrikeProfile { TriggerTimeSeconds = 0.1 },
+                    ],
+                },
+            ],
+        };
+        AssertThrown(() => rangedWithDirectMelee.CreateWeapon()).IsInstanceOf<InvalidOperationException>();
+
+        var shockwaveOnlyOnRanged = new RangedWeaponProfile
+        {
+            Kind = WeaponKind.Crossbow,
+            ProjectileEmitter = emitter,
+            PrimaryMoves =
+            [
+                new AttackMoveProfile
+                {
+                    DurationSeconds = 0.4,
+                    Effects = [new ShockwaveProfile { TriggerTimeSeconds = 0.1, Radius = 18.0f }],
+                },
+            ],
+        };
+        AssertThrown(() => shockwaveOnlyOnRanged.CreateWeapon()).IsInstanceOf<InvalidOperationException>();
+    }
+
     private static void AssertDirectionalAnimations(SpriteFrames frames, string prefix)
     {
         foreach (var facing in Enum.GetValues<FacingDirection>())
@@ -517,11 +666,18 @@ public sealed class WeaponProfileSpec
             }
             else
             {
+                AssertFloat((float)authoredEffect.TriggerTimeSeconds).IsLess((float)authoredProfile.DurationSeconds);
+                if (authoredEffect is ShockwaveProfile shockwaveProfile)
+                {
+                    AssertFloat(shockwaveProfile.Radius).IsGreater(0.0f);
+                    AssertInt(shockwaveProfile.Damage).IsGreaterEqual(0);
+                    continue;
+                }
+
                 var meleeProfile = authoredEffect as MeleeAttackEffectProfile;
                 AssertObject(meleeProfile).IsNotNull();
                 AssertFloat(meleeProfile!.Radius).IsGreater(0.0f);
                 AssertInt(meleeProfile.Damage).IsGreater(0);
-                AssertFloat((float)meleeProfile.TriggerTimeSeconds).IsLess((float)authoredProfile.DurationSeconds);
                 if (meleeProfile is SweptMeleeProfile swept)
                 {
                     AssertFloat((float)swept.ActiveDurationSeconds).IsGreater(0.0f);
@@ -584,6 +740,16 @@ public sealed class WeaponProfileSpec
                         .IsEqualApprox((float)expectedGrab.HoldDurationSeconds, 0.0001f);
                     AssertBool(actualGrab.AbortOnMiss).IsEqual(expectedGrab.AbortOnMiss);
                 }
+            }
+            else if (expectedEffect is ShockwaveEffect expectedWave)
+            {
+                var actualWave = (ShockwaveEffect)actualEffect;
+                AssertFloat((float)actualWave.TriggerTimeSeconds).IsEqualApprox((float)expectedWave.TriggerTimeSeconds, 0.0001f);
+                AssertThat(actualWave.Origin).IsEqual(expectedWave.Origin);
+                AssertFloat(actualWave.ForwardOffset).IsEqualApprox(expectedWave.ForwardOffset, 0.0001f);
+                AssertFloat(actualWave.Radius).IsEqualApprox(expectedWave.Radius, 0.0001f);
+                AssertInt(actualWave.Damage).IsEqual(expectedWave.Damage);
+                AssertFloat(actualWave.Knockback).IsEqualApprox(expectedWave.Knockback, 0.0001f);
             }
             else if (expectedEffect is ProjectileShotEffect expectedShot)
             {

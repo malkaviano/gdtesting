@@ -13,6 +13,7 @@ public static class AnimationNames
     public const string PairedCut = "paired_cut";
     public const string SwipeThrow = "swipe_throw";
     public const string OverheadSlam = "overhead_slam";
+    public const string GroundSlam = "ground_slam";
     public const string Whirlwind = "whirlwind";
     public const string BackstepShot = "backstep_shot";
     public const string Rend = "rend";

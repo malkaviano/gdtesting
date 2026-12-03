@@ -19,7 +19,7 @@ public sealed class WerewolfClawsWeapon : Weapon
             ActiveDurationSeconds: 0.10,
             Damage: 1,
             Knockback: 10.0f,
-            Origin: MeleeOrigin.FrontSurface));
+            Origin: EffectOrigin.FrontSurface));
 
     private static readonly AttackMove RendMove = new(
         AnimationNames.Rend,
@@ -32,7 +32,7 @@ public sealed class WerewolfClawsWeapon : Weapon
             ActiveDurationSeconds: 0.12,
             Damage: 2,
             Knockback: 14.0f,
-            Origin: MeleeOrigin.FrontSurface));
+            Origin: EffectOrigin.FrontSurface));
 
     private static readonly AttackMove PounceMove = new(
         AnimationNames.Pounce,
@@ -45,7 +45,7 @@ public sealed class WerewolfClawsWeapon : Weapon
             ActiveDurationSeconds: 0.14,
             Damage: 1,
             Knockback: 8.0f,
-            Origin: MeleeOrigin.FrontSurface));
+            Origin: EffectOrigin.FrontSurface));
 
     public static IReadOnlyList<AttackMove> PrimaryMoves { get; } = [SlashMove, RendMove, PounceMove];
 

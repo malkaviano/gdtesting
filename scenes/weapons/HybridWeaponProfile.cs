@@ -28,34 +28,27 @@ public partial class HybridWeaponProfile : ArmedWeaponProfile, IProjectileWeapon
 
         ProjectileEmitter.Validate();
 
-        bool hasMelee = false;
+        bool hasNonProjectile = false;
         bool hasProjectile = false;
         foreach (AttackMoveProfile move in primaryMoves.Concat(secondaryMoves))
         {
-            AttackEffectProfile[] authored = move.Effects.Where(effect => effect is not null).ToArray();
-            if (authored.Length == 0)
+            foreach (AttackEffectProfile effect in move.Effects.Where(effect => effect is not null))
             {
-                throw new InvalidOperationException(
-                    $"{nameof(HybridWeaponProfile)} ({Kind}) move '{move.AnimationPrefix}' requires at least one effect profile.");
-            }
-
-            foreach (AttackEffectProfile effect in authored)
-            {
-                if (effect is MeleeAttackEffectProfile)
-                {
-                    hasMelee = true;
-                }
-                else if (effect is ProjectileShotProfile)
+                if (effect.Category == AttackEffectCategory.Projectile)
                 {
                     hasProjectile = true;
+                }
+                else
+                {
+                    hasNonProjectile = true;
                 }
             }
         }
 
-        if (!hasMelee || !hasProjectile)
+        if (!hasNonProjectile || !hasProjectile)
         {
             throw new InvalidOperationException(
-                $"{nameof(HybridWeaponProfile)} ({Kind}) requires both melee and projectile effects.");
+                $"{nameof(HybridWeaponProfile)} ({Kind}) requires both close/area and projectile effects.");
         }
     }
 }

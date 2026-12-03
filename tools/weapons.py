@@ -878,6 +878,191 @@ def draw_2h_greatsword(c, lead_x, lead_y, orientation, skin, draw_grip=True):
     c.composite_layer(outlined)
 
 
+def draw_2h_warhammer(c, lead_x, lead_y, orientation, skin, draw_grip=True):
+    """
+    Draw a pixel-crisp 2H double-faced warhammer anchored at lead hand (lead_x, lead_y).
+    Horizontal mirror pairs share exact relative masks around the 2px hand box so 2H
+    idle/walk down-vs-up symmetry remains pixel-exact.
+    """
+    layer = Canvas(c.w, c.h, c.ox, c.oy)
+    hx = int(lead_x)
+    hy = int(lead_y)
+    mirror_x = orientation in ("down_right", "up_right", "right")
+
+    def plot(dx, dy, color_key):
+        px = (hx + 1 - dx) if mirror_x else (hx + dx)
+        layer.p(px, hy + dy, skin[color_key])
+
+    def paint_diag_maul(cx: int, cy: int, y_dir: int):
+        for rx in range(-5, 6):
+            for ry in range(-5, 6):
+                u = (-rx) + (ry * y_dir)
+                v = rx + (ry * y_dir)
+                if not ((-1 <= u <= 2 and abs(v) <= 7) or (u in (-2, 3) and abs(v) <= 5)):
+                    continue
+                if u in (0, 1) and abs(v) <= 1:
+                    key = "guard_hi" if v <= 0 else "guard_mid"
+                elif v <= -5:
+                    key = "head_edge"
+                elif v >= 5:
+                    key = "head_shd"
+                elif u >= 2:
+                    key = "head_hi" if v <= 0 else "head_mid"
+                else:
+                    key = "head_hi" if v < 0 else "head_mid"
+                plot(cx + rx, cy + ry, key)
+        # Crown finial spike ahead of the maul head
+        plot(cx - 3, cy + 3 * y_dir, "head_edge")
+        plot(cx - 4, cy + 4 * y_dir, "head_hi")
+
+    if orientation in ("down_left", "down_right"):
+        if draw_grip:
+            for k in range(0, 5):
+                plot(k, -max(0, k - 1), "grip_hi" if k % 2 == 0 else "grip_mid")
+                plot(k + 1, -max(0, k - 1), "grip_shd")
+        plot(5, -4, "guard_hi")
+        plot(5, -3, "guard_mid")
+        plot(4, -4, "guard_shd")
+        for i in range(1, 11):
+            plot(-i, 1 + i, "haft_hi")
+            plot(-i + 1, 1 + i, "haft_shd")
+        plot(-11, 11, "guard_hi")
+        plot(-10, 12, "guard_mid")
+        plot(-12, 10, "guard_shd")
+        paint_diag_maul(-13, 13, 1)
+
+    elif orientation in ("up_left", "up_right"):
+        if draw_grip:
+            for k in range(0, 5):
+                plot(k, k, "grip_hi" if k % 2 == 0 else "grip_mid")
+                plot(k + 1, k, "grip_shd")
+        plot(5, 4, "guard_hi")
+        plot(5, 3, "guard_mid")
+        plot(4, 4, "guard_shd")
+        for i in range(1, 11):
+            plot(-i, -i, "haft_hi")
+            plot(-i + 1, -i, "haft_shd")
+        plot(-11, -10, "guard_hi")
+        plot(-10, -11, "guard_mid")
+        plot(-12, -9, "guard_shd")
+        paint_diag_maul(-13, -12, -1)
+
+    elif orientation == "shallow_down_left":
+        if draw_grip:
+            for k in range(0, 6):
+                layer.p(hx + k, hy - (k // 3), skin["grip_hi"] if k % 2 == 0 else skin["grip_mid"])
+                layer.p(hx + k, hy - (k // 3) + 1, skin["grip_shd"])
+        layer.p(hx + 6, hy - 2, skin["guard_hi"])
+        layer.p(hx + 6, hy - 1, skin["guard_shd"])
+        for i in range(1, 14):
+            bx = hx - i
+            by = hy + 1 + (i // 2)
+            layer.p(bx, by, skin["haft_hi"])
+            layer.p(bx, by + 1, skin["haft_shd"])
+        cx, cy = hx - 14, hy + 8
+        for dy, key in ((-1, "guard_hi"), (0, "guard_mid"), (1, "guard_shd")):
+            layer.p(cx, cy + dy, skin[key])
+        for ox, col_depth in (
+            (-1, "head_mid"),
+            (-2, "guard_hi"),
+            (-3, "guard_hi"),
+            (-4, "head_hi"),
+            (-5, "head_mid"),
+        ):
+            for dy in range(-5, 6):
+                if abs(dy) == 5 and ox in (-1, -5):
+                    continue
+                if ox in (-2, -3) and abs(dy) <= 1:
+                    key = "guard_hi" if dy <= 0 else "guard_mid"
+                elif dy <= -4:
+                    key = "head_edge"
+                elif dy >= 4:
+                    key = "head_shd"
+                else:
+                    key = col_depth
+                layer.p(cx + ox, cy + dy, skin[key])
+        layer.p(cx - 6, cy, skin["head_edge"])
+        layer.p(cx - 7, cy, skin["head_hi"])
+
+    elif orientation in ("left", "right"):
+        if draw_grip:
+            for k in range(0, 6):
+                plot(k, 0, "grip_hi" if k % 2 == 0 else "grip_mid")
+                plot(k, 1, "grip_shd")
+        plot(6, 0, "guard_hi")
+        plot(6, 1, "guard_shd")
+        for dx in range(-13, 0):
+            plot(dx, 0, "haft_hi")
+            plot(dx, 1, "haft_shd")
+        plot(-14, -1, "guard_hi")
+        plot(-14, 0, "guard_mid")
+        plot(-14, 1, "guard_shd")
+        for ox, base_key in (
+            (-15, "head_mid"),
+            (-16, "head_hi"),
+            (-17, "head_hi"),
+            (-18, "head_hi"),
+            (-19, "head_mid"),
+        ):
+            for dy in range(-5, 6):
+                if abs(dy) == 5 and ox in (-15, -19):
+                    continue
+                if ox in (-16, -17) and dy in (0, 1):
+                    key = "guard_hi" if dy == 0 else "guard_mid"
+                elif dy <= -4:
+                    key = "head_edge"
+                elif dy >= 4:
+                    key = "head_shd"
+                else:
+                    key = base_key
+                plot(ox, dy, key)
+        plot(-20, 0, "head_edge")
+        plot(-21, 0, "head_hi")
+
+    elif orientation in ("down", "up"):
+        step = 1 if orientation == "down" else -1
+        if draw_grip:
+            for k in range(0, 5):
+                layer.p(hx, hy - k * step, skin["grip_hi"] if k % 2 == 0 else skin["grip_mid"])
+                layer.p(hx + 1, hy - k * step, skin["grip_shd"])
+        layer.p(hx, hy - 5 * step, skin["guard_hi"])
+        layer.p(hx + 1, hy - 5 * step, skin["guard_shd"])
+        for i in range(1, 14):
+            by = hy + i * step
+            layer.p(hx, by, skin["haft_hi"])
+            layer.p(hx + 1, by, skin["haft_shd"])
+        cy = hy + 14 * step
+        for ox, key in ((-1, "guard_hi"), (0, "guard_mid"), (1, "guard_shd")):
+            layer.p(hx + ox, cy, skin[key])
+        for dist, base_key in (
+            (15, "head_mid"),
+            (16, "head_hi"),
+            (17, "head_hi"),
+            (18, "head_hi"),
+            (19, "head_mid"),
+        ):
+            by = hy + dist * step
+            for ox in range(-5, 6):
+                if abs(ox) == 5 and dist in (15, 19):
+                    continue
+                if dist in (16, 17) and ox in (0, 1):
+                    key = "guard_hi" if ox == 0 else "guard_mid"
+                elif ox <= -4:
+                    key = "head_edge"
+                elif ox >= 4:
+                    key = "head_shd"
+                else:
+                    key = base_key
+                layer.p(hx + ox, by, skin[key])
+        layer.p(hx, hy + 20 * step, skin["head_edge"])
+        layer.p(hx, hy + 21 * step, skin["head_hi"])
+
+    else:
+        raise ValueError(f"Unsupported warhammer orientation {orientation!r}")
+
+    c.composite_layer(add_selective_outline(layer.img, skin["out_metal"]))
+
+
 def _norm_angle_diff(a, start_deg, sweep_deg):
     """Return normalized progress t in [0, 1] along directed arc from start_deg by sweep_deg, or None."""
     if sweep_deg > 0:

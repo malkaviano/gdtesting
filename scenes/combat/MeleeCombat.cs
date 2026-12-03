@@ -7,20 +7,11 @@ using GdTesting.Simulation.Combat;
 
 namespace GdTesting.Scenes.Combat;
 
-internal readonly record struct LocalMeleeSweep(
-    Vector2 BaseOrigin,
-    Vector2 MotionEndOrigin,
-    Vector2 StartCenter,
-    Vector2 EndCenter,
-    float Radius);
-
 /// <summary>
-/// Uses a single shared volume calculation for reach prediction, hit delivery, and debug gizmo drawing.
+/// Uses a single shared volume calculation for melee reach prediction, strike delivery, and preview geometry.
 /// </summary>
 internal static class MeleeCombat
 {
-    private const float SweepEpsilon = 0.001f;
-
     public static bool CanReach(
         Pawn attacker, Pawn target, FacingDirection facing, MeleeAttackEffect melee, AttackMotion motion, double delta)
     {
@@ -28,14 +19,14 @@ internal static class MeleeCombat
         (float startAdvance, float endAdvance) = SampleSweepAdvances(melee, motion, singleShotTickDelta: delta);
         if (melee is not IContinuousMeleeEffect)
         {
-            Vector2 center = baseCenter + SampleBlockedTravel(attacker, facing, endAdvance);
-            return QueryMeleeHits(attacker, center, center, melee.Radius)
+            Vector2 center = baseCenter + CombatQueries.SampleBlockedTravel(attacker, facing, endAdvance);
+            return CombatQueries.QueryHostiles(attacker, center, center, melee.Radius)
                 .Any(hit => hit[PhysicsHitKeys.Collider].AsGodotObject() == target);
         }
 
-        Vector2 startCenter = baseCenter + SampleBlockedTravel(attacker, facing, startAdvance);
-        Vector2 endCenter = baseCenter + SampleBlockedTravel(attacker, facing, endAdvance);
-        return QueryMeleeHits(attacker, startCenter, endCenter, melee.Radius)
+        Vector2 startCenter = baseCenter + CombatQueries.SampleBlockedTravel(attacker, facing, startAdvance);
+        Vector2 endCenter = baseCenter + CombatQueries.SampleBlockedTravel(attacker, facing, endAdvance);
+        return CombatQueries.QueryHostiles(attacker, startCenter, endCenter, melee.Radius)
             .Any(hit => hit[PhysicsHitKeys.Collider].AsGodotObject() == target);
     }
 
@@ -48,7 +39,7 @@ internal static class MeleeCombat
         float endFraction)
     {
         Vector2 currentCenter = StrikeCenter(attacker, melee, facing);
-        if (melee is not IContinuousMeleeEffect || stepTravel.LengthSquared() <= SweepEpsilon * SweepEpsilon)
+        if (melee is not IContinuousMeleeEffect || stepTravel.LengthSquared() <= CombatQueries.SweepEpsilon * CombatQueries.SweepEpsilon)
         {
             return (currentCenter, currentCenter);
         }
@@ -57,18 +48,8 @@ internal static class MeleeCombat
         return (previousCenter + stepTravel * startFraction, previousCenter + stepTravel * endFraction);
     }
 
-    public static Vector2 LocalOrigin(IHurtbox hurtbox, MeleeOrigin origin, FacingDirection facing) =>
-        origin == MeleeOrigin.FrontSurface
-            ? SurfaceTrace.FindLocalFrontSurface(hurtbox, facing)
-            : hurtbox.GetLocalCenter(facing);
-
-    public static Vector2 StrikeCenter(Pawn attacker, MeleeAttackEffect melee, FacingDirection facing)
-    {
-        var direction = facing.ToUnitVector();
-        Vector2 localCenter = LocalOrigin(attacker.Hurtbox, melee.Origin, facing)
-            + new Vector2(direction.X, direction.Y) * melee.ForwardOffset;
-        return attacker.Hurtbox.ToGlobal(localCenter);
-    }
+    public static Vector2 StrikeCenter(Pawn attacker, MeleeAttackEffect melee, FacingDirection facing) =>
+        CombatQueries.ProjectWorldCenter(attacker, melee.Origin, melee.ForwardOffset, facing);
 
     public static (float StartAdvance, float EndAdvance) SampleSweepAdvances(
         MeleeAttackEffect melee, AttackMotion motion, double? singleShotTickDelta = null)
@@ -87,14 +68,14 @@ internal static class MeleeCombat
         return (advance, advance);
     }
 
-    public static LocalMeleeSweep ComputeLocalSweep(
+    public static LocalEffectVolume ComputeLocalSweep(
         IHurtbox hurtbox, FacingDirection facing, MeleeAttackEffect melee, AttackMotion motion)
     {
         var direction = facing.ToUnitVector();
         var facingVec = new Vector2(direction.X, direction.Y);
-        Vector2 baseOrigin = LocalOrigin(hurtbox, melee.Origin, facing);
+        Vector2 baseOrigin = CombatQueries.ResolveLocalOrigin(hurtbox, melee.Origin, facing);
         (float startShift, float endShift) = SampleSweepAdvances(melee, motion);
-        return new LocalMeleeSweep(
+        return new LocalEffectVolume(
             baseOrigin,
             baseOrigin + facingVec * endShift,
             baseOrigin + facingVec * (startShift + melee.ForwardOffset),
@@ -114,7 +95,7 @@ internal static class MeleeCombat
         var direction = facing.ToUnitVector();
         Vector2 knockback = new Vector2(direction.X, direction.Y) * melee.Knockback;
         double holdDurationSeconds = melee is IGrabMeleeEffect grab ? grab.HoldDurationSeconds : 0.0;
-        foreach (var hit in QueryMeleeHits(attacker, startCenter, endCenter, melee.Radius))
+        foreach (var hit in CombatQueries.QueryHostiles(attacker, startCenter, endCenter, melee.Radius))
         {
             if (hit[PhysicsHitKeys.Collider].AsGodotObject() is IDamageable target
                 && (alreadyHit is null || alreadyHit.Add(target)))
@@ -125,53 +106,5 @@ internal static class MeleeCombat
         }
 
         return hitAny;
-    }
-
-    private static Vector2 SampleBlockedTravel(Pawn attacker, FacingDirection facing, float advance)
-    {
-        if (advance == 0.0f || attacker.IsHeld)
-        {
-            return Vector2.Zero;
-        }
-
-        var direction = facing.ToUnitVector();
-        var displacement = new Vector2(direction.X, direction.Y) * advance;
-        return attacker.MoveAndCollide(displacement, testOnly: true)?.GetTravel() ?? displacement;
-    }
-
-    private static Godot.Collections.Array<Godot.Collections.Dictionary> QueryMeleeHits(
-        Pawn attacker, Vector2 startCenter, Vector2 endCenter, float radius)
-    {
-        Vector2 delta = endCenter - startCenter;
-        float distance = delta.Length();
-
-        Shape2D shape;
-        Transform2D transform;
-        if (distance <= SweepEpsilon)
-        {
-            shape = new CircleShape2D { Radius = radius };
-            transform = new Transform2D(0.0f, endCenter);
-        }
-        else
-        {
-            shape = new CapsuleShape2D
-            {
-                Radius = radius,
-                Height = distance + radius * 2.0f,
-            };
-            transform = new Transform2D(delta.Angle() - Mathf.Pi * 0.5f, (startCenter + endCenter) * 0.5f);
-        }
-
-        using (shape)
-        using (var query = new PhysicsShapeQueryParameters2D
-        {
-            Shape = shape,
-            Transform = transform,
-            CollisionMask = PhysicsLayers.HostileMaskFor(attacker.Faction),
-            Exclude = [attacker.GetRid()],
-        })
-        {
-            return attacker.GetWorld2D().DirectSpaceState.IntersectShape(query);
-        }
     }
 }

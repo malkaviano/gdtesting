@@ -17,7 +17,7 @@ public sealed class GreatswordWeapon : Weapon
             ForwardOffset: 6.0f,
             Radius: 20.0f,
             Damage: 1,
-            Origin: MeleeOrigin.FrontSurface));
+            Origin: EffectOrigin.FrontSurface));
 
     private static readonly AttackMove WhirlwindMove = new(
         AnimationNames.Whirlwind,
@@ -28,7 +28,7 @@ public sealed class GreatswordWeapon : Weapon
             ForwardOffset: 0.0f,
             Radius: 29.0f,
             Damage: 1,
-            Origin: MeleeOrigin.BodyCenter));
+            Origin: EffectOrigin.BodyCenter));
 
     public override WeaponKind Kind => WeaponKind.Greatsword2H;
     public override AttackMove? PrimaryAttack => SweepMove;

@@ -1,9 +1,9 @@
 namespace GdTesting.Simulation.Combat;
 
 /// <summary>
-/// Reference point on the attacker used to project a melee hit volume.
+/// Reference point on the actor used to project an area combat effect.
 /// </summary>
-public enum MeleeOrigin
+public enum EffectOrigin
 {
     BodyCenter,
     FrontSurface,
@@ -23,7 +23,7 @@ public abstract record MeleeAttackEffect(
     float Radius,
     int Damage = 1,
     float Knockback = 0.0f,
-    MeleeOrigin Origin = MeleeOrigin.FrontSurface) : AttackEffect(TriggerTimeSeconds);
+    EffectOrigin Origin = EffectOrigin.FrontSurface) : AttackEffect(TriggerTimeSeconds);
 
 /// <summary>
 /// Marks a melee effect active across a positive duration window rather than a single instant tick.
@@ -53,7 +53,7 @@ public sealed record MeleeStrikeEffect(
     float Radius,
     int Damage = 1,
     float Knockback = 0.0f,
-    MeleeOrigin Origin = MeleeOrigin.FrontSurface)
+    EffectOrigin Origin = EffectOrigin.FrontSurface)
     : MeleeAttackEffect(TriggerTimeSeconds, ForwardOffset, Radius, Damage, Knockback, Origin);
 
 /// <summary>
@@ -71,7 +71,7 @@ public sealed record SweptMeleeEffect : MeleeAttackEffect, IContinuousMeleeEffec
         double ActiveDurationSeconds,
         int Damage = 1,
         float Knockback = 0.0f,
-        MeleeOrigin Origin = MeleeOrigin.FrontSurface)
+        EffectOrigin Origin = EffectOrigin.FrontSurface)
         : base(TriggerTimeSeconds, ForwardOffset, Radius, Damage, Knockback, Origin)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(ActiveDurationSeconds);
@@ -95,7 +95,7 @@ public sealed record GrabMeleeEffect : MeleeAttackEffect, IGrabMeleeEffect
         bool AbortOnMiss = true,
         int Damage = 1,
         float Knockback = 0.0f,
-        MeleeOrigin Origin = MeleeOrigin.FrontSurface)
+        EffectOrigin Origin = EffectOrigin.FrontSurface)
         : base(TriggerTimeSeconds, ForwardOffset, Radius, Damage, Knockback, Origin)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(HoldDurationSeconds);
@@ -123,7 +123,7 @@ public sealed record SweptGrabMeleeEffect : MeleeAttackEffect, IContinuousMeleeE
         bool AbortOnMiss = true,
         int Damage = 1,
         float Knockback = 0.0f,
-        MeleeOrigin Origin = MeleeOrigin.FrontSurface)
+        EffectOrigin Origin = EffectOrigin.FrontSurface)
         : base(TriggerTimeSeconds, ForwardOffset, Radius, Damage, Knockback, Origin)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(ActiveDurationSeconds);
@@ -131,6 +131,37 @@ public sealed record SweptGrabMeleeEffect : MeleeAttackEffect, IContinuousMeleeE
         this.ActiveDurationSeconds = ActiveDurationSeconds;
         this.HoldDurationSeconds = HoldDurationSeconds;
         this.AbortOnMiss = AbortOnMiss;
+    }
+}
+
+/// <summary>
+/// Derived circular shockwave pulse emitted at <see cref="AttackEffect.TriggerTimeSeconds"/>.
+/// </summary>
+public sealed record ShockwaveEffect : AttackEffect
+{
+    public float ForwardOffset { get; }
+    public float Radius { get; }
+    public int Damage { get; }
+    public float Knockback { get; }
+    public EffectOrigin Origin { get; }
+
+    public ShockwaveEffect(
+        double triggerTimeSeconds,
+        float forwardOffset,
+        float radius,
+        int damage = 1,
+        float knockback = 0.0f,
+        EffectOrigin origin = EffectOrigin.FrontSurface)
+        : base(triggerTimeSeconds)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(radius);
+        ArgumentOutOfRangeException.ThrowIfNegative(damage);
+        ArgumentOutOfRangeException.ThrowIfNegative(knockback);
+        ForwardOffset = forwardOffset;
+        Radius = radius;
+        Damage = damage;
+        Knockback = knockback;
+        Origin = origin;
     }
 }
 

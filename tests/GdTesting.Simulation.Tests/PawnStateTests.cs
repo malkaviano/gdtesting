@@ -636,4 +636,30 @@ public sealed class PawnStateTests
         Assert.Equal(move, copy);
         Assert.Equal(move.GetHashCode(), copy.GetHashCode());
     }
+
+    [Fact]
+    public void ShockwaveEffectValidatesBoundsAndTriggersAfterMeleeStrike()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ShockwaveEffect(0.25, 8.0f, radius: 0.0f));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ShockwaveEffect(0.25, 8.0f, radius: 24.0f, damage: -1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ShockwaveEffect(0.25, 8.0f, radius: 24.0f, knockback: -0.5f));
+
+        var direct = new MeleeStrikeEffect(0.20, 8.0f, 12.0f, Damage: 2, Knockback: 12.0f);
+        var shockwave = new ShockwaveEffect(0.25, 8.0f, 24.0f, damage: 1, knockback: 10.0f);
+        var move = new AttackMove(
+            AnimationNames.GroundSlam,
+            DurationSeconds: 0.60,
+            new AttackMotion(0.125, 0.075, 5.0f),
+            [direct, shockwave]);
+        var weapon = new ConfiguredWeapon(WeaponKind.Greatsword2H, 0.25, secondaryMoves: [move]);
+        var pawn = new PawnState(weapon, FacingDirection.Right);
+
+        Assert.True(pawn.TryStartAttack(AttackInput.Secondary));
+        PawnStep directStep = pawn.Step(default, 0.20);
+        Assert.Equal(direct, Assert.Single(directStep.AllTriggeredEffects).Effect);
+
+        PawnStep waveStep = pawn.Step(default, 0.05);
+        Assert.Equal(shockwave, Assert.Single(waveStep.AllTriggeredEffects).Effect);
+        Assert.Equal(directStep.AttackId, waveStep.AttackId);
+    }
 }

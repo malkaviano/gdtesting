@@ -17,7 +17,7 @@ public sealed class LongswordWeapon : Weapon
             ForwardOffset: 5.0f,
             Radius: 15.0f,
             Damage: 1,
-            Origin: MeleeOrigin.FrontSurface));
+            Origin: EffectOrigin.FrontSurface));
 
     private static readonly AttackMove ThrustMove = new(
         AnimationNames.Thrust,
@@ -29,7 +29,7 @@ public sealed class LongswordWeapon : Weapon
             Radius: 10.0f,
             ActiveDurationSeconds: 0.10,
             Damage: 1,
-            Origin: MeleeOrigin.FrontSurface));
+            Origin: EffectOrigin.FrontSurface));
 
     public override WeaponKind Kind => WeaponKind.Longsword1H;
     public override AttackMove? PrimaryAttack => SlashMove;

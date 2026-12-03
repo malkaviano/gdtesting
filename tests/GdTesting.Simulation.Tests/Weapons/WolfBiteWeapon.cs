@@ -19,7 +19,7 @@ public sealed class WolfBiteWeapon : Weapon
             ActiveDurationSeconds: 0.14,
             Damage: 1,
             Knockback: 6.0f,
-            Origin: MeleeOrigin.FrontSurface));
+            Origin: EffectOrigin.FrontSurface));
 
     public override WeaponKind Kind => WeaponKind.WolfBite;
     public override AttackMove? PrimaryAttack => BiteMove;

@@ -35,7 +35,7 @@ public sealed class PlayerSceneSpec
         AssertInt(controller.ActiveSlot).IsEqual(controller.InitialSlot);
         AssertObject(player.EquippedProfile).IsEqual(controller.Loadout[controller.InitialSlot]);
 
-        AssertInt(controller.Loadout.Length).IsEqual(8);
+        AssertInt(controller.Loadout.Length).IsEqual(9);
         AssertThat(player.Faction).IsEqual(Faction.Player);
         AssertThat(player.WeaponKind).IsEqual(WeaponKind.Greatsword2H);
         AssertBool(player.CanAttack).IsTrue();
@@ -97,6 +97,59 @@ public sealed class PlayerSceneSpec
         AssertThat(player.WeaponKind).IsEqual(WeaponKind.Longsword1H);
         AssertInt(controller.ActiveSlot).IsEqual(7);
         AssertString(anim.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_mace_frames.tres");
+
+        await runner.SimulateKeyPressed(Key.Key9).AwaitInputProcessed();
+        AssertThat(player.WeaponKind).IsEqual(WeaponKind.Greatsword2H);
+        AssertInt(controller.ActiveSlot).IsEqual(8);
+        AssertString(anim.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_2h_warhammer_frames.tres");
+    }
+
+    [TestCase]
+    public async Task WarhammerSlotUsesHeavySwingAndTwoStageGroundSlam()
+    {
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.WerewolfArena, autoFree: true);
+        await runner.AwaitIdleFrame();
+
+        var player = runner.Scene().GetNode<Pawn>(SceneNodeNames.Player);
+        var target = runner.Scene().GetNode<Pawn>(SceneNodeNames.Werewolf);
+        target.SetPhysicsProcess(false);
+        target.Simulation.SetFacing(FacingDirection.Left);
+        target.Hurtbox.SetFacing(FacingDirection.Left);
+        var anim = player.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
+        await runner.SimulateKeyPressed(Key.Key9).AwaitInputProcessed();
+        AssertString(anim.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_2h_warhammer_frames.tres");
+
+        // Stage 1 test at outer shockwave range (28 px surface gap: beyond 25 px direct hammer hit, inside 37 px wave).
+        Vector2 front = SurfaceTrace.FindFrontSurface(player.Hurtbox, FacingDirection.Right);
+        Vector2 targetFront = SurfaceTrace.FindFrontSurface(target.Hurtbox, FacingDirection.Left);
+        target.GlobalPosition += front + Vector2.Right * 28 - targetFront;
+        int initialHealth = target.Health;
+        Vector2 playerStart = player.Position;
+        Vector2 targetBeforeWave = target.GlobalPosition;
+
+        await runner.SimulateMouseButtonPressed(MouseButton.Right).AwaitInputProcessed();
+        AssertString(anim.Animation.ToString()).IsEqual("ground_slam_right");
+        await runner.AwaitMillis(900);
+        AssertInt(target.Health).IsEqual(initialHealth - 1);
+        AssertBool(target.GlobalPosition.IsEqualApprox(targetBeforeWave + Vector2.Right * 10)).IsTrue();
+        AssertBool(player.Position.IsEqualApprox(playerStart + Vector2.Right * 5)).IsTrue();
+        AssertString(anim.Animation.ToString()).IsEqual("idle_right");
+
+        // Stage 2 test at close range (12 px gap): direct strike deals 2 dmg + 12 px knockback without double-hitting.
+        front = SurfaceTrace.FindFrontSurface(player.Hurtbox, FacingDirection.Right);
+        targetFront = SurfaceTrace.FindFrontSurface(target.Hurtbox, FacingDirection.Left);
+        target.GlobalPosition += front + Vector2.Right * 12 - targetFront;
+        Vector2 playerBeforeDirect = player.Position;
+        Vector2 targetBeforeDirect = target.GlobalPosition;
+
+        await runner.SimulateMouseButtonPressed(MouseButton.Right).AwaitInputProcessed();
+        AssertString(anim.Animation.ToString()).IsEqual("ground_slam_right");
+        await runner.AwaitMillis(900);
+        AssertInt(target.Health).IsEqual(initialHealth - 3);
+        AssertBool(target.GlobalPosition.IsEqualApprox(targetBeforeDirect + Vector2.Right * 12)).IsTrue();
+        AssertBool(player.Position.IsEqualApprox(playerBeforeDirect + Vector2.Right * 5)).IsTrue();
+        AssertBool(player.IsAttacking).IsFalse();
+        AssertString(anim.Animation.ToString()).IsEqual("idle_right");
     }
 
     [TestCase]

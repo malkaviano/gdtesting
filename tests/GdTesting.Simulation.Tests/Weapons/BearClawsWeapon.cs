@@ -18,7 +18,7 @@ public sealed class BearClawsWeapon : Weapon
             Radius: 14.0f,
             Damage: 1,
             Knockback: 12.0f,
-            Origin: MeleeOrigin.FrontSurface));
+            Origin: EffectOrigin.FrontSurface));
 
     public override WeaponKind Kind => WeaponKind.BearClaws;
     public override AttackMove? PrimaryAttack => SwipeMove;

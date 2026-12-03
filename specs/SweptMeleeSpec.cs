@@ -90,7 +90,7 @@ public sealed class SweptMeleeSpec
             ActiveDurationSeconds: 0.2,
             Damage: 1,
             Knockback: 0.0f,
-            Origin: MeleeOrigin.BodyCenter);
+            Origin: EffectOrigin.BodyCenter);
 
         // Segment endpoints are 30 px left/right of Spider (Spider radius = 10, strike radius = 7), so neither circle reaches it alone.
         Vector2 startCenter = spider.BodyCenter + Vector2.Left * 30;

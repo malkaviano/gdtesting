@@ -16,6 +16,32 @@ public partial class ProjectileShotProfile : AttackEffectProfile
     [Export(PropertyHint.Range, "0.05,20,0.1,or_greater,suffix:s")]
     public double LifetimeSeconds { get; set; } = 3.0;
 
+    internal override AttackEffectCategory Category => AttackEffectCategory.Projectile;
+
+    public override void ValidateFor(ArmedWeaponProfile owner, AttackMoveProfile move)
+    {
+        base.ValidateFor(owner, move);
+        if (Speed <= 0.0f)
+        {
+            throw new InvalidOperationException(
+                $"{owner.GetType().Name} ({owner.Kind}) move '{move.AnimationPrefix}' {nameof(ProjectileShotProfile)} requires positive {nameof(Speed)}.");
+        }
+
+        if (LifetimeSeconds <= 0.0)
+        {
+            throw new InvalidOperationException(
+                $"{owner.GetType().Name} ({owner.Kind}) move '{move.AnimationPrefix}' {nameof(ProjectileShotProfile)} requires positive {nameof(LifetimeSeconds)}.");
+        }
+
+        if (owner is not IProjectileWeaponProfile { ProjectileEmitter: { } emitter })
+        {
+            throw new InvalidOperationException(
+                $"{owner.GetType().Name} ({owner.Kind}) move '{move.AnimationPrefix}' uses {nameof(ProjectileShotProfile)}, which requires an {nameof(IProjectileWeaponProfile)} with a configured emitter.");
+        }
+
+        emitter.Validate();
+    }
+
     /// <summary>
     /// Converts this projectile shot definition into a simulation <see cref="ProjectileShotEffect"/>.
     /// </summary>

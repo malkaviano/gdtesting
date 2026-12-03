@@ -9,9 +9,19 @@ import re
 from PIL import Image, ImageDraw
 
 from canvas import Canvas
-from palette import T, WEAPON_SKINS
+import character_parts as cp
+from palette import PAL, T, WEAPON_SKINS
 from symmetry import validate_mirrored_poses
-from weapons import draw_1h_longsword, draw_1h_mace, draw_dagger, draw_shortsword, draw_thrown_dagger
+from weapons import (
+    draw_1h_longsword,
+    draw_1h_mace,
+    draw_2h_greatsword,
+    draw_2h_warhammer,
+    draw_dagger,
+    draw_shortsword,
+    draw_thrown_dagger,
+    greatsword_rear_hand,
+)
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SPRITES_DIR = PROJECT_ROOT / "assets" / "sprites"
@@ -85,6 +95,105 @@ SHORTSWORD = WeaponArt("shortsword", "steel_shortsword_1h", draw_shortsword)
 DAGGER = WeaponArt("dagger", "bronze_hilt_dagger", draw_dagger, ("up_right", "up_left", "up_left", "up_left"))
 MACE = WeaponArt("mace", "iron_mace_1h", draw_1h_mace)
 WEAPONS = {item.name: item for item in (LONGSWORD, SHORTSWORD, DAGGER, MACE)}
+
+
+@dataclass(frozen=True)
+class WeaponArt2H:
+    """Registered 2H weapon model that can be bound cleanly into any 2H clip."""
+
+    name: str
+    default_skin: str
+    renderer: Callable
+    rear_hand_fn: Callable = greatsword_rear_hand
+
+    def bind(self, skin_name: str | None = None) -> "BoundWeapon2H":
+        resolved_skin = skin_name or self.default_skin
+        skin = WEAPON_SKINS[resolved_skin]
+        draw = partial(self.renderer, skin=skin, draw_grip=True)
+        return BoundWeapon2H(art=self, skin_name=resolved_skin, skin=skin, draw=draw, rear_hand_fn=self.rear_hand_fn)
+
+
+@dataclass(frozen=True)
+class BoundWeapon2H:
+    """Concrete 2H weapon renderer + palette + rear-hand grip geometry."""
+
+    art: WeaponArt2H
+    skin_name: str
+    skin: dict
+    draw: Callable
+    rear_hand_fn: Callable
+
+    @property
+    def name(self) -> str:
+        return self.art.name
+
+    def rear_hand(self, lead_x: int, lead_y: int, orientation: str) -> tuple[int, int]:
+        return self.rear_hand_fn(lead_x, lead_y, orientation)
+
+    def __call__(self, canvas: Canvas, lead_x: int, lead_y: int, orientation: str, draw_grip: bool = True):
+        # draw partial already binds skin and draw_grip=True unless overridden cleanly via renderer
+        if draw_grip:
+            self.draw(canvas, lead_x, lead_y, orientation)
+        else:
+            self.art.renderer(canvas, lead_x, lead_y, orientation, self.skin, draw_grip=False)
+
+
+GREATSWORD_2H = WeaponArt2H("greatsword", "steel_greatsword_2h", draw_2h_greatsword)
+WARHAMMER_2H = WeaponArt2H("warhammer", "iron_warhammer_2h", draw_2h_warhammer)
+WEAPONS_2H = {item.name: item for item in (GREATSWORD_2H, WARHAMMER_2H)}
+
+
+def stamp_2h_hand(c: Canvas, hx: int, hy: int, tone: str = "hi"):
+    """Stamp a crisp 2x2 outlined hand over a 2H hilt so both hands read clearly."""
+    hx, hy = int(hx), int(hy)
+    h_hi = PAL["skin_hi"] if tone == "hi" else PAL["skin_mid"]
+    h_shd = PAL["skin_mid"] if tone == "hi" else PAL["skin_shd"]
+    c.hline(hx, hx + 1, hy - 1, PAL["out_skin"])
+    c.hline(hx, hx + 1, hy + 2, PAL["out_skin"])
+    c.vline(hx - 1, hy, hy + 1, PAL["out_skin"])
+    c.vline(hx + 2, hy, hy + 1, PAL["out_skin"])
+    c.p(hx, hy, h_hi)
+    c.p(hx + 1, hy, h_hi)
+    c.p(hx, hy + 1, h_shd)
+    c.p(hx + 1, hy + 1, h_shd)
+
+
+def draw_2h_weapon_and_hands(
+    c: Canvas,
+    lead_xy: tuple[int, int],
+    orientation: str,
+    weapon: BoundWeapon2H,
+    lead_tone: str = "hi",
+    rear_tone: str = "hi",
+    draw_hands: bool = True,
+):
+    """Draw a bound 2H weapon and stamp both lead and rear hands along its hilt."""
+    lx, ly = lead_xy
+    rx, ry = weapon.rear_hand(lx, ly, orientation)
+    weapon(c, lx, ly, orientation, draw_grip=True)
+    if draw_hands:
+        stamp_2h_hand(c, rx, ry, tone=rear_tone)
+        stamp_2h_hand(c, lx, ly, tone=lead_tone)
+    return (lx, ly), (rx, ry)
+
+
+def draw_up_left_shoulder_tucked(c: Canvas, dx: int = 0, dy: int = 0, raised: bool = False):
+    """In back view, draw the left shoulder reaching inward toward the 2H hilt."""
+    x0 = dx
+    yt = 15 + dy
+    if raised:
+        c.p(x0 + 8, yt + 1, PAL["out_cloth"])
+        c.p(x0 + 9, yt + 1, PAL["out_cloth"])
+        c.p(x0 + 9, yt + 2, PAL["tunic_mid"])
+        c.p(x0 + 8, yt + 2, PAL["tunic_shd"])
+        c.p(x0 + 7, yt + 2, PAL["out_cloth"])
+        c.p(x0 + 9, yt + 3, PAL["tunic_shd"])
+        c.p(x0 + 8, yt + 3, PAL["out_cloth"])
+    else:
+        c.vline(x0 + 8, yt + 2, yt + 4, PAL["out_cloth"])
+        c.rect(x0 + 9, yt + 2, x0 + 10, yt + 4, PAL["tunic_mid"])
+        c.p(x0 + 10, yt + 3, PAL["tunic_shd"])
+        c.p(x0 + 9, yt + 5, PAL["out_cloth"])
 
 
 def write_png_checked(atlas: Image.Image, atlas_path: Path, replace: bool = False) -> Path:

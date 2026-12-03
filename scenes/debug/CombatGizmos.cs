@@ -29,12 +29,17 @@ public partial class CombatGizmos : Node2D
     [Export]
     public bool ShowGizmosInGame { get; set; }
 
+    private readonly record struct ActiveFlash(
+        int AttackId,
+        Vector2 WorldStart,
+        Vector2 WorldEnd,
+        float Radius,
+        EffectGizmoPalette Palette,
+        bool MergesAcrossTicks,
+        double RemainingTime);
+
     private Pawn _pawn = null!;
-    private double _activeStrikeFlashTime;
-    private int _lastStrikeAttackId;
-    private Vector2 _lastStrikeWorldStart;
-    private Vector2 _lastStrikeWorldEnd;
-    private float _lastStrikeRadius;
+    private readonly List<ActiveFlash> _activeFlashes = [];
 
     private readonly record struct GizmoWeaponView(
         float EngagementRange,
@@ -48,40 +53,67 @@ public partial class CombatGizmos : Node2D
         _pawn.EffectTriggered += OnEffectTriggered;
     }
 
-    public override void _ExitTree() => _pawn.EffectTriggered -= OnEffectTriggered;
+    public override void _ExitTree()
+    {
+        _pawn.EffectTriggered -= OnEffectTriggered;
+        _activeFlashes.Clear();
+    }
 
     private void OnEffectTriggered(AttackEffectNotification notification)
     {
-        if (notification.Effect is MeleeAttackEffect strike && ShouldDrawCombatGizmos())
+        if (!ShouldDrawCombatGizmos()
+            || AttackEffectHandlers.BuildRuntimeFlash(_pawn, notification) is not { } flash)
         {
-            (Vector2 start, Vector2 end) = MeleeCombat.ResolveSweepSegment(
-                _pawn,
-                strike,
-                notification.Facing,
-                notification.StepTravel,
-                notification.StartFraction,
-                notification.EndFraction);
-
-            if (notification.AttackId != 0 && notification.AttackId == _lastStrikeAttackId && _activeStrikeFlashTime > 0.0)
-            {
-                _lastStrikeWorldEnd = end;
-            }
-            else
-            {
-                _lastStrikeAttackId = notification.AttackId;
-                _lastStrikeWorldStart = start;
-                _lastStrikeWorldEnd = end;
-                _lastStrikeRadius = strike.Radius;
-            }
-
-            _activeStrikeFlashTime = StrikeFlashDuration;
-            QueueRedraw();
+            return;
         }
+
+        if (flash.MergesAcrossTicks && flash.AttackId != 0)
+        {
+            for (int i = _activeFlashes.Count - 1; i >= 0; i--)
+            {
+                ActiveFlash existing = _activeFlashes[i];
+                if (existing.MergesAcrossTicks
+                    && existing.AttackId == flash.AttackId
+                    && existing.Palette == flash.Palette)
+                {
+                    _activeFlashes[i] = existing with
+                    {
+                        WorldEnd = flash.WorldEnd,
+                        Radius = flash.Radius,
+                        RemainingTime = StrikeFlashDuration,
+                    };
+                    QueueRedraw();
+                    return;
+                }
+            }
+        }
+
+        _activeFlashes.Add(new ActiveFlash(
+            flash.AttackId,
+            flash.WorldStart,
+            flash.WorldEnd,
+            flash.Radius,
+            flash.Palette,
+            flash.MergesAcrossTicks,
+            StrikeFlashDuration));
+        QueueRedraw();
     }
 
     public override void _Process(double delta)
     {
-        _activeStrikeFlashTime = Math.Max(0.0, _activeStrikeFlashTime - delta);
+        for (int i = _activeFlashes.Count - 1; i >= 0; i--)
+        {
+            double remaining = _activeFlashes[i].RemainingTime - delta;
+            if (remaining <= 0.0)
+            {
+                _activeFlashes.RemoveAt(i);
+            }
+            else
+            {
+                _activeFlashes[i] = _activeFlashes[i] with { RemainingTime = remaining };
+            }
+        }
+
         Visible = ShouldDrawCombatGizmos();
         if (Visible)
         {
@@ -133,15 +165,18 @@ public partial class CombatGizmos : Node2D
 
         DrawDirectionGizmos(hurtbox, _pawn.Facing, weapon, emphasis: 1.0f, drawBodyCenterMoves: true);
 
-        if (_activeStrikeFlashTime > 0.0)
+        foreach (ActiveFlash flash in _activeFlashes)
         {
-            float alpha = (float)(_activeStrikeFlashTime / StrikeFlashDuration);
+            float alpha = (float)(flash.RemainingTime / StrikeFlashDuration);
+            (Color flashFill, Color flashOutline) = flash.Palette == EffectGizmoPalette.DerivedEffect
+                ? (new Color(0.70f, 0.42f, 1.0f, 0.28f * alpha), new Color(0.78f, 0.55f, 1.0f, 0.95f * alpha))
+                : (new Color(1.0f, 0.92f, 0.25f, 0.28f * alpha), new Color(1.0f, 0.95f, 0.35f, 0.95f * alpha));
             DrawSweptDisk(
-                ToLocal(_lastStrikeWorldStart),
-                ToLocal(_lastStrikeWorldEnd),
-                _lastStrikeRadius,
-                new Color(1.0f, 0.92f, 0.25f, 0.28f * alpha),
-                new Color(1.0f, 0.95f, 0.35f, 0.95f * alpha),
+                ToLocal(flash.WorldStart),
+                ToLocal(flash.WorldEnd),
+                flash.Radius,
+                flashFill,
+                flashOutline,
                 outlineWidth: 1.5f);
         }
     }
@@ -247,48 +282,55 @@ public partial class CombatGizmos : Node2D
         float emphasis,
         bool drawBodyCenterMoves)
     {
+        Color derivedOutline = new(0.66f, 0.36f, 1.0f, 0.90f * emphasis);
+        Color derivedFill = new(0.66f, 0.36f, 1.0f, 0.16f * emphasis);
+
         bool drewOriginMarker = false;
         foreach (AttackMove move in moves)
         {
             bool hasMotion = move.Motion.DriveSeconds > 0.0 && move.Motion.Distance != 0.0f;
-            bool drewMelee = false;
+            bool drewAreaEffect = false;
 
             foreach (AttackEffect effect in move.Effects)
             {
-                if (effect is not MeleeAttackEffect melee)
+                if (AttackEffectHandlers.BuildPreviewGizmo(hurtbox, facing, effect, move.Motion) is not { } gizmo)
                 {
                     continue;
                 }
 
-                drewMelee = true;
-                if (melee.Origin == MeleeOrigin.BodyCenter && !drawBodyCenterMoves)
+                if (gizmo.Origin == EffectOrigin.BodyCenter && !drawBodyCenterMoves)
                 {
                     continue;
                 }
 
-                LocalMeleeSweep sweep = MeleeCombat.ComputeLocalSweep(hurtbox, facing, melee, move.Motion);
-                if (melee.Origin == MeleeOrigin.FrontSurface && !drewOriginMarker)
+                (Color effectOutline, Color effectFill) = gizmo.Palette == EffectGizmoPalette.DerivedEffect
+                    ? (derivedOutline, derivedFill)
+                    : (outlineColor, fillColor);
+
+                drewAreaEffect = true;
+                if (gizmo.Origin == EffectOrigin.FrontSurface && !drewOriginMarker)
                 {
                     DrawCircle(frontSurface, 2.0f, new Color(1.0f, 1.0f, 1.0f, 0.95f * emphasis));
                     drewOriginMarker = true;
                 }
 
+                LocalEffectVolume volume = gizmo.Volume;
                 if (hasMotion)
                 {
-                    DrawLine(sweep.BaseOrigin, sweep.MotionEndOrigin, new Color(0.95f, 0.45f, 0.95f, 0.85f * emphasis), 1.0f);
-                    DrawCircle(sweep.MotionEndOrigin, 1.5f, new Color(0.95f, 0.45f, 0.95f, 0.95f * emphasis));
-                    if (sweep.BaseOrigin.DistanceTo(sweep.MotionEndOrigin) is float impactDist
+                    DrawLine(volume.BaseOrigin, volume.MotionEndOrigin, new Color(0.95f, 0.45f, 0.95f, 0.85f * emphasis), 1.0f);
+                    DrawCircle(volume.MotionEndOrigin, 1.5f, new Color(0.95f, 0.45f, 0.95f, 0.95f * emphasis));
+                    if (volume.BaseOrigin.DistanceTo(volume.MotionEndOrigin) is float impactDist
                         && Mathf.Abs(Mathf.Abs(move.Motion.Distance) - impactDist) > 0.25f)
                     {
-                        Vector2 fullEnd = sweep.BaseOrigin + facingVec * move.Motion.Distance;
-                        DrawLine(sweep.MotionEndOrigin, fullEnd, new Color(0.95f, 0.45f, 0.95f, 0.40f * emphasis), 1.0f);
+                        Vector2 fullEnd = volume.BaseOrigin + facingVec * move.Motion.Distance;
+                        DrawLine(volume.MotionEndOrigin, fullEnd, new Color(0.95f, 0.45f, 0.95f, 0.40f * emphasis), 1.0f);
                     }
                 }
 
-                DrawSweptDisk(sweep.StartCenter, sweep.EndCenter, sweep.Radius, fillColor, outlineColor);
+                DrawSweptDisk(volume.StartCenter, volume.EndCenter, volume.Radius, effectFill, effectOutline);
             }
 
-            if (!drewMelee && hasMotion)
+            if (!drewAreaEffect && hasMotion)
             {
                 Vector2 motionEnd = localCenter + facingVec * move.Motion.Distance;
                 DrawLine(localCenter, motionEnd, new Color(0.95f, 0.45f, 0.95f, 0.85f * emphasis), 1.0f);

@@ -53,6 +53,7 @@ public abstract partial class ArmedWeaponProfile : WeaponProfile
                 $"{GetType().Name} ({Kind}) requires at least one authored primary or secondary move.");
         }
 
+        ValidateMoves(primaryProfiles.Concat(secondaryProfiles));
         ValidateProfile(primaryProfiles, secondaryProfiles);
 
         AttackMove[] primary = primaryProfiles.Select(move => move.ToAttackMove()).ToArray();
@@ -65,7 +66,33 @@ public abstract partial class ArmedWeaponProfile : WeaponProfile
             PrimaryMoves.Where(move => move is not null).Select(move => move.ToAttackMove()).ToArray(),
             SecondaryMoves.Where(move => move is not null).Select(move => move.ToAttackMove()).ToArray());
 
-    protected abstract void ValidateProfile(
+    private void ValidateMoves(IEnumerable<AttackMoveProfile> moves)
+    {
+        foreach (AttackMoveProfile move in moves)
+        {
+            if (move.DurationSeconds <= 0.0)
+            {
+                throw new InvalidOperationException(
+                    $"{GetType().Name} ({Kind}) move '{move.AnimationPrefix}' requires positive {nameof(move.DurationSeconds)}.");
+            }
+
+            AttackEffectProfile[] authored = move.Effects.Where(effect => effect is not null).ToArray();
+            if (authored.Length == 0)
+            {
+                throw new InvalidOperationException(
+                    $"{GetType().Name} ({Kind}) move '{move.AnimationPrefix}' requires at least one effect profile.");
+            }
+
+            foreach (AttackEffectProfile effect in authored)
+            {
+                effect.ValidateFor(this, move);
+            }
+        }
+    }
+
+    protected virtual void ValidateProfile(
         IReadOnlyList<AttackMoveProfile> primaryMoves,
-        IReadOnlyList<AttackMoveProfile> secondaryMoves);
+        IReadOnlyList<AttackMoveProfile> secondaryMoves)
+    {
+    }
 }

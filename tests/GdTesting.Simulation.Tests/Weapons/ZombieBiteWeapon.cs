@@ -20,7 +20,7 @@ public sealed class ZombieBiteWeapon : Weapon
             AbortOnMiss: true,
             Damage: 1,
             Knockback: 0.0f,
-            Origin: MeleeOrigin.FrontSurface));
+            Origin: EffectOrigin.FrontSurface));
 
     public override WeaponKind Kind => WeaponKind.ZombieBite;
     public override AttackMove? PrimaryAttack => BiteMove;

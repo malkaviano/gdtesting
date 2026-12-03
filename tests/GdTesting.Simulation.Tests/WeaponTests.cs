@@ -26,13 +26,13 @@ public sealed class WeaponTests
         Assert.IsType<LongswordWeapon>(weapon);
         Assert.True(weapon.CanAttack);
         var slash = Assert.IsType<MeleeStrikeEffect>(weapon.PrimaryAttack!.Effect);
-        Assert.Equal(MeleeOrigin.FrontSurface, slash.Origin);
+        Assert.Equal(EffectOrigin.FrontSurface, slash.Origin);
         Assert.Equal("thrust", weapon.SecondaryAttack!.AnimationPrefix);
         Assert.Equal(8.0f, weapon.SecondaryAttack.Motion.Distance);
         var thrust = Assert.IsType<SweptMeleeEffect>(weapon.SecondaryAttack.Effect);
         Assert.Equal(0.05, thrust.TriggerTimeSeconds);
         Assert.Equal(0.10, thrust.ActiveDurationSeconds);
-        Assert.Equal(MeleeOrigin.FrontSurface, thrust.Origin);
+        Assert.Equal(EffectOrigin.FrontSurface, thrust.Origin);
     }
 
     [Fact]
@@ -42,10 +42,10 @@ public sealed class WeaponTests
 
         Assert.IsType<GreatswordWeapon>(weapon);
         var sweep = Assert.IsType<MeleeStrikeEffect>(weapon.PrimaryAttack!.Effect);
-        Assert.Equal(MeleeOrigin.FrontSurface, sweep.Origin);
+        Assert.Equal(EffectOrigin.FrontSurface, sweep.Origin);
         Assert.Equal("whirlwind", weapon.SecondaryAttack!.AnimationPrefix);
         var whirlwind = Assert.IsType<MeleeStrikeEffect>(weapon.SecondaryAttack.Effect);
-        Assert.Equal(MeleeOrigin.BodyCenter, whirlwind.Origin);
+        Assert.Equal(EffectOrigin.BodyCenter, whirlwind.Origin);
         Assert.Equal(0.0f, whirlwind.ForwardOffset);
         Assert.Equal(29.0f, whirlwind.Radius);
     }
@@ -70,7 +70,7 @@ public sealed class WeaponTests
 
         Assert.IsType<BearClawsWeapon>(weapon);
         var swipe = Assert.IsType<MeleeStrikeEffect>(weapon.PrimaryAttack!.Effect);
-        Assert.Equal(MeleeOrigin.FrontSurface, swipe.Origin);
+        Assert.Equal(EffectOrigin.FrontSurface, swipe.Origin);
         Assert.Equal(1, swipe.Damage);
         Assert.Equal(12.0f, swipe.Knockback);
         Assert.Null(weapon.SecondaryAttack);
@@ -89,7 +89,7 @@ public sealed class WeaponTests
         var bite = Assert.IsType<SweptMeleeEffect>(weapon.PrimaryAttack.Effect);
         Assert.Equal(0.24, bite.TriggerTimeSeconds);
         Assert.Equal(0.14, bite.ActiveDurationSeconds);
-        Assert.Equal(MeleeOrigin.FrontSurface, bite.Origin);
+        Assert.Equal(EffectOrigin.FrontSurface, bite.Origin);
         Assert.Equal(1, bite.Damage);
         Assert.Equal(6.0f, bite.Knockback);
         Assert.Null(weapon.SecondaryAttack);
@@ -126,7 +126,7 @@ public sealed class WeaponTests
         Assert.True(bite.AbortOnMiss);
         Assert.Equal(1, bite.Damage);
         Assert.Equal(0.0f, bite.Knockback);
-        Assert.Equal(MeleeOrigin.FrontSurface, bite.Origin);
+        Assert.Equal(EffectOrigin.FrontSurface, bite.Origin);
     }
 
     [Fact]
@@ -221,7 +221,7 @@ public sealed class WeaponTests
         Assert.Equal(0.25, chop.TriggerTimeSeconds);
         Assert.Equal(1, chop.Damage);
         Assert.Equal(6.0f, chop.Knockback);
-        Assert.Equal(MeleeOrigin.FrontSurface, chop.Origin);
+        Assert.Equal(EffectOrigin.FrontSurface, chop.Origin);
     }
 
     [Fact]

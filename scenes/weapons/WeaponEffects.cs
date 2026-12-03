@@ -21,7 +21,7 @@ public partial class WeaponEffects : Node
     }
 
     /// <summary>
-    /// Executes <paramref name="notification"/> and returns whether a melee check hit any target, or <see langword="null"/> for projectiles.
+    /// Executes <paramref name="notification"/> and returns whether an area check hit any target, or <see langword="null"/> for projectiles.
     /// </summary>
     internal bool? ResolveEffect(Pawn wielder, AttackEffectNotification notification)
     {
@@ -31,32 +31,6 @@ public partial class WeaponEffects : Node
             _lastAttackId = notification.AttackId;
         }
 
-        switch (notification.Effect)
-        {
-            case MeleeAttackEffect melee:
-                (Vector2 startCenter, Vector2 endCenter) = MeleeCombat.ResolveSweepSegment(
-                    wielder,
-                    melee,
-                    notification.Facing,
-                    notification.StepTravel,
-                    notification.StartFraction,
-                    notification.EndFraction);
-                return MeleeCombat.Strike(wielder, notification.Facing, melee, startCenter, endCenter, _hitTargets);
-
-            case ProjectileShotEffect shot:
-                if (wielder.EquippedProfile is not IProjectileWeaponProfile { ProjectileEmitter: { } emitter })
-                {
-                    throw new InvalidOperationException(
-                        $"Pawn '{wielder.Name}' fired a projectile without a configured {nameof(IProjectileWeaponProfile)} emitter.");
-                }
-
-                emitter.Fire(
-                    wielder, wielder.BodyCenter, notification.Facing, notification.AimDirection,
-                    shot.Projectile, PhysicsLayers.HostileMaskFor(wielder.Faction));
-                return null;
-
-            default:
-                return null;
-        }
+        return AttackEffectHandlers.Resolve(wielder, notification, _hitTargets);
     }
 }
