@@ -234,7 +234,7 @@ def draw_shortsword(c, hand_x, hand_y, orientation, skin, draw_grip_over_hand=Fa
     c.composite_layer(add_selective_outline(layer.img, skin["out_metal"]))
 
 
-def draw_1h_axe(c, hand_x, hand_y, orientation, skin, draw_grip_over_hand=False):
+def draw_1h_axe(c, hand_x, hand_y, orientation, skin, draw_grip_over_hand=False, *, back_view=False):
     """Rotate a single-edged axe about the grip, mirroring around the two-pixel hand."""
     # Rows run from the head to the butt. The socket sits in column two.
     pattern = (
@@ -266,7 +266,10 @@ def draw_1h_axe(c, hand_x, hand_y, orientation, skin, draw_grip_over_hand=False)
     for y in range(-15, 16):
         for x in range(-15, 16):
             row = 12 - round(x * ux + y * uy)
-            col = 2 + round(x * uy - y * ux)
+            across = round(x * uy - y * ux)
+            # In the back view the swing runs counterclockwise. Compensate for
+            # the rightward grip mirror so the edge leads on both sides of the arc.
+            col = 3 - across if back_view and dx > 0 else 2 + across
             if 0 <= row < len(pattern) and 0 <= col < len(pattern[row]):
                 pixel = pattern[row][col]
                 if pixel == "." or (pixel == "g" and not draw_grip_over_hand):

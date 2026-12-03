@@ -50,11 +50,13 @@ class WeaponArt:
     default_skin: str
     renderer: Callable
     guard_views: tuple[str, str, str, str] = ("down_right", "down_left", "shallow_down_left", "shallow_down_left")
+    back_renderer: Callable | None = None
 
-    def bind(self, skin_name: str | None = None) -> "BoundWeapon":
+    def bind(self, skin_name: str | None = None, *, back_view: bool = False) -> "BoundWeapon":
         resolved_skin = skin_name or self.default_skin
         skin = WEAPON_SKINS[resolved_skin]
-        draw = partial(self.renderer, skin=skin, draw_grip_over_hand=True)
+        renderer = self.back_renderer if back_view and self.back_renderer else self.renderer
+        draw = partial(renderer, skin=skin, draw_grip_over_hand=True)
         guarded = GuardedBlade(draw, *self.guard_views)
         return BoundWeapon(art=self, skin_name=resolved_skin, skin=skin, draw=draw, guarded=guarded)
 
@@ -95,7 +97,7 @@ LONGSWORD = WeaponArt("longsword", "steel_longsword_1h", draw_1h_longsword)
 SHORTSWORD = WeaponArt("shortsword", "steel_shortsword_1h", draw_shortsword)
 DAGGER = WeaponArt("dagger", "bronze_hilt_dagger", draw_dagger, ("up_right", "up_left", "up_left", "up_left"))
 MACE = WeaponArt("mace", "iron_mace_1h", draw_1h_mace)
-AXE = WeaponArt("axe", "steel_axe_1h", draw_1h_axe)
+AXE = WeaponArt("axe", "steel_axe_1h", draw_1h_axe, back_renderer=partial(draw_1h_axe, back_view=True))
 WEAPONS = {item.name: item for item in (LONGSWORD, SHORTSWORD, DAGGER, MACE, AXE)}
 
 
@@ -235,17 +237,30 @@ def render_moveset_atlas(
     renderer = raw_renderer or spec.render_frame
     atlas = Image.new("RGBA", (spec.columns * 64, 4 * 64), T)
     for row, direction in enumerate(("down", "left", "right", "up")):
+        row_main, row_offhand = main, offhand
+        if direction == "up":
+            if isinstance(main, BoundWeapon) and main.art.back_renderer:
+                row_main = main.art.bind(main.skin_name, back_view=True)
+            if isinstance(offhand, BoundWeapon) and offhand.art.back_renderer:
+                row_offhand = offhand.art.bind(offhand.skin_name, back_view=True)
         for col in range(spec.columns):
-            frame = renderer(direction, col, main, offhand)
+            frame = renderer(direction, col, row_main, row_offhand)
             bounds = frame.getbbox()
             if bounds is None or min(bounds[:2]) == 0 or max(bounds[2:]) == 64:
                 raise ValueError(f"Empty or clipped {direction} pose in {spec.name} column {col}")
             atlas.paste(frame, (col * 64, row * 64))
 
     if validate_mirror:
-        validate_mirrored_poses(atlas, 64, 64, allow_mirrored_du_x=True, du_cols=range(4))
+        _validate_weapon_symmetry(atlas, main, range(4))
 
     return atlas
+
+
+def _validate_weapon_symmetry(atlas, main, locomotion_columns):
+    # A single-edged head changes the silhouette between front and back views.
+    if isinstance(main, BoundWeapon) and main.art.back_renderer:
+        locomotion_columns = ()
+    validate_mirrored_poses(atlas, 64, 64, allow_mirrored_du_x=True, du_cols=locomotion_columns)
 
 
 def save_diagnostic_previews(atlas: Image.Image, atlas_path: Path, preview_dir: Path, attack_columns: Sequence[int]):
@@ -508,17 +523,11 @@ def render_packed_clips_atlas(
 
     start_col = 0
     for spec in (locomotion_spec, *clip_specs):
-        for row, direction in enumerate(("down", "left", "right", "up")):
-            for col in range(spec.columns):
-                frame = spec.render_frame(direction, col, main, offhand)
-                bounds = frame.getbbox()
-                if bounds is None or min(bounds[:2]) == 0 or max(bounds[2:]) == 64:
-                    raise ValueError(f"Empty or clipped {direction} pose in {spec.name} column {col}")
-                atlas.paste(frame, ((start_col + col) * 64, row * 64))
+        atlas.paste(render_moveset_atlas(spec, main, offhand), (start_col * 64, 0))
         start_col += spec.columns
 
     if validate_mirror:
-        validate_mirrored_poses(atlas, 64, 64, allow_mirrored_du_x=True, du_cols=range(locomotion_spec.columns))
+        _validate_weapon_symmetry(atlas, main, range(locomotion_spec.columns))
 
     return atlas
 
