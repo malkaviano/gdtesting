@@ -1,10 +1,10 @@
-[gd_resource type="Resource" script_class="MeleeWeaponProfile" format=3]
+[gd_resource type="Resource" script_class="MeleeWeaponProfile" format=3 uid="uid://cpen23g03k0g1"]
 
 [ext_resource type="Script" uid="uid://n61h2np5qtuv" path="res://scenes/weapons/MeleeWeaponProfile.cs" id="1_weapon"]
 [ext_resource type="Script" uid="uid://byxbtf517asw7" path="res://scenes/weapons/AttackMoveProfile.cs" id="2_move"]
 [ext_resource type="Script" uid="uid://bkowubru7f1wx" path="res://scenes/weapons/AttackMotionProfile.cs" id="3_motion"]
 [ext_resource type="Script" uid="uid://d36nme6rpef8c" path="res://scenes/weapons/MeleeStrikeProfile.cs" id="4_melee"]
-[ext_resource type="SpriteFrames" path="res://assets/sprites/character_1h_longsword_oak_shield_frames.tres" id="5_frames"]
+[ext_resource type="SpriteFrames" uid="uid://dyhgetyscxl3r" path="res://assets/sprites/character_1h_longsword_oak_shield_frames.tres" id="5_frames"]
 [ext_resource type="Script" uid="uid://du0crnk0gdfe7" path="res://scenes/weapons/SweptMeleeProfile.cs" id="6_swept"]
 
 [sub_resource type="Resource" id="Effect_Slash"]

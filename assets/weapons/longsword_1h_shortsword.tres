@@ -1,10 +1,10 @@
-[gd_resource type="Resource" script_class="MeleeWeaponProfile" format=3]
+[gd_resource type="Resource" script_class="MeleeWeaponProfile" format=3 uid="uid://dyof8u1tri25n"]
 
 [ext_resource type="Script" uid="uid://n61h2np5qtuv" path="res://scenes/weapons/MeleeWeaponProfile.cs" id="1_weapon"]
 [ext_resource type="Script" uid="uid://byxbtf517asw7" path="res://scenes/weapons/AttackMoveProfile.cs" id="2_move"]
 [ext_resource type="Script" uid="uid://bkowubru7f1wx" path="res://scenes/weapons/AttackMotionProfile.cs" id="3_motion"]
 [ext_resource type="Script" uid="uid://d36nme6rpef8c" path="res://scenes/weapons/MeleeStrikeProfile.cs" id="4_melee"]
-[ext_resource type="SpriteFrames" path="res://assets/sprites/character_1h_longsword_shortsword_frames.tres" id="5_frames"]
+[ext_resource type="SpriteFrames" uid="uid://sdbb3sh2nnx6" path="res://assets/sprites/character_1h_longsword_shortsword_frames.tres" id="5_frames"]
 
 [sub_resource type="Resource" id="Effect_Slash"]
 script = ExtResource("4_melee")
@@ -26,23 +26,23 @@ Damage = 2
 
 [sub_resource type="Resource" id="Motion_PairedCut"]
 script = ExtResource("3_motion")
-WindupSeconds = 0.10
+WindupSeconds = 0.1
 DriveSeconds = 0.05
 Distance = 5.0
 
 [sub_resource type="Resource" id="Move_PairedCut"]
 script = ExtResource("2_move")
 AnimationPrefix = "paired_cut"
-DurationSeconds = 0.40
+DurationSeconds = 0.4
 Motion = SubResource("Motion_PairedCut")
 Effects = [SubResource("Effect_PairedCut")]
 
 [resource]
 resource_name = "Longsword and Shortsword"
 script = ExtResource("1_weapon")
-Kind = 1
 CooldownSeconds = 0.15
 EngagementRange = 14.0
-Frames = ExtResource("5_frames")
 PrimaryMoves = [SubResource("Move_Slash")]
 SecondaryMoves = [SubResource("Move_PairedCut")]
+Kind = 1
+Frames = ExtResource("5_frames")

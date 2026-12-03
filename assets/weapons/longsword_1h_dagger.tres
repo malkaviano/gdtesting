@@ -1,12 +1,12 @@
-[gd_resource type="Resource" script_class="HybridWeaponProfile" format=3]
+[gd_resource type="Resource" script_class="HybridWeaponProfile" format=3 uid="uid://637d21gbfwhc"]
 
-[ext_resource type="Script" path="res://scenes/weapons/HybridWeaponProfile.cs" id="1_weapon"]
+[ext_resource type="Script" uid="uid://bfixv02p8wwdm" path="res://scenes/weapons/HybridWeaponProfile.cs" id="1_weapon"]
 [ext_resource type="Script" uid="uid://byxbtf517asw7" path="res://scenes/weapons/AttackMoveProfile.cs" id="2_move"]
 [ext_resource type="Script" uid="uid://bkowubru7f1wx" path="res://scenes/weapons/AttackMotionProfile.cs" id="3_motion"]
 [ext_resource type="Script" uid="uid://d36nme6rpef8c" path="res://scenes/weapons/MeleeStrikeProfile.cs" id="4_melee"]
 [ext_resource type="Script" uid="uid://60xwtj2kqb5g" path="res://scenes/weapons/ProjectileShotProfile.cs" id="5_shot"]
 [ext_resource type="Script" uid="uid://c84elt3fx7hml" path="res://scenes/weapons/CardinalMuzzleEmitter.cs" id="6_emitter"]
-[ext_resource type="SpriteFrames" path="res://assets/sprites/character_1h_longsword_dagger_frames.tres" id="7_frames"]
+[ext_resource type="SpriteFrames" uid="uid://baj0khajmej3" path="res://assets/sprites/character_1h_longsword_dagger_frames.tres" id="7_frames"]
 [ext_resource type="PackedScene" path="res://scenes/projectiles/thrown_dagger.tscn" id="8_dagger"]
 
 [sub_resource type="Resource" id="Effect_Slash"]
@@ -20,12 +20,19 @@ script = ExtResource("2_move")
 DurationSeconds = 0.36666666666666664
 Effects = [SubResource("Effect_Slash")]
 
+[sub_resource type="Resource" id="Emitter_ThrownDagger"]
+script = ExtResource("6_emitter")
+MuzzleDown = Vector2(6, -5)
+MuzzleLeft = Vector2(-12, -12)
+MuzzleRight = Vector2(12, -12)
+MuzzleUp = Vector2(-6, -24)
+ProjectileScene = ExtResource("8_dagger")
+
 [sub_resource type="Resource" id="Effect_Swipe"]
 script = ExtResource("4_melee")
 ForwardOffset = 5.0
 Radius = 15.0
 TriggerTimeSeconds = 0.075
-Damage = 1
 Knockback = 6.0
 
 [sub_resource type="Resource" id="Effect_ThrowDagger"]
@@ -33,7 +40,6 @@ script = ExtResource("5_shot")
 Speed = 210.0
 LifetimeSeconds = 1.4
 TriggerTimeSeconds = 0.225
-Damage = 1
 Knockback = 4.0
 
 [sub_resource type="Resource" id="Motion_SwipeThrow"]
@@ -45,25 +51,16 @@ Distance = 4.0
 [sub_resource type="Resource" id="Move_SwipeThrow"]
 script = ExtResource("2_move")
 AnimationPrefix = "swipe_throw"
-DurationSeconds = 0.5
 Motion = SubResource("Motion_SwipeThrow")
 Effects = [SubResource("Effect_Swipe"), SubResource("Effect_ThrowDagger")]
-
-[sub_resource type="Resource" id="Emitter_ThrownDagger"]
-script = ExtResource("6_emitter")
-ProjectileScene = ExtResource("8_dagger")
-MuzzleDown = Vector2(6, -5)
-MuzzleLeft = Vector2(-12, -12)
-MuzzleRight = Vector2(12, -12)
-MuzzleUp = Vector2(-6, -24)
 
 [resource]
 resource_name = "Longsword and Dagger"
 script = ExtResource("1_weapon")
-Kind = 1
+ProjectileEmitter = SubResource("Emitter_ThrownDagger")
 CooldownSeconds = 0.15
 EngagementRange = 14.0
-Frames = ExtResource("7_frames")
 PrimaryMoves = [SubResource("Move_Slash")]
 SecondaryMoves = [SubResource("Move_SwipeThrow")]
-ProjectileEmitter = SubResource("Emitter_ThrownDagger")
+Kind = 1
+Frames = ExtResource("7_frames")

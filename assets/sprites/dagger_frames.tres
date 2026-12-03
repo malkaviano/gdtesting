@@ -1,6 +1,6 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://d2y73kgrxgqo6"]
 
-[ext_resource type="Texture2D" path="res://assets/sprites/dagger_16x16.png" id="1_dagger"]
+[ext_resource type="Texture2D" uid="uid://cyuyd8od4vu4r" path="res://assets/sprites/dagger_16x16.png" id="1_dagger"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_down"]
 atlas = ExtResource("1_dagger")
@@ -20,23 +20,35 @@ region = Rect2(48, 0, 16, 16)
 
 [resource]
 animations = [{
-"frames": [{"duration": 1.0, "texture": SubResource("AtlasTexture_down")}],
-"loop": true,
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_down")
+}],
+"loop": 1,
 "name": &"dagger_down",
 "speed": 5.0
 }, {
-"frames": [{"duration": 1.0, "texture": SubResource("AtlasTexture_left")}],
-"loop": true,
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_left")
+}],
+"loop": 1,
 "name": &"dagger_left",
 "speed": 5.0
 }, {
-"frames": [{"duration": 1.0, "texture": SubResource("AtlasTexture_right")}],
-"loop": true,
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_right")
+}],
+"loop": 1,
 "name": &"dagger_right",
 "speed": 5.0
 }, {
-"frames": [{"duration": 1.0, "texture": SubResource("AtlasTexture_up")}],
-"loop": true,
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_up")
+}],
+"loop": 1,
 "name": &"dagger_up",
 "speed": 5.0
 }]

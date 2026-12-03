@@ -1,18 +1,17 @@
-[gd_resource type="Resource" script_class="MeleeWeaponProfile" format=3]
+[gd_resource type="Resource" script_class="MeleeWeaponProfile" format=3 uid="uid://c2o0bntlw04k3"]
 
 [ext_resource type="Script" uid="uid://n61h2np5qtuv" path="res://scenes/weapons/MeleeWeaponProfile.cs" id="1_weapon"]
 [ext_resource type="Script" uid="uid://byxbtf517asw7" path="res://scenes/weapons/AttackMoveProfile.cs" id="2_move"]
 [ext_resource type="Script" uid="uid://bkowubru7f1wx" path="res://scenes/weapons/AttackMotionProfile.cs" id="3_motion"]
 [ext_resource type="Script" uid="uid://d36nme6rpef8c" path="res://scenes/weapons/MeleeStrikeProfile.cs" id="4_melee"]
-[ext_resource type="SpriteFrames" path="res://assets/sprites/character_2h_warhammer_frames.tres" id="5_frames"]
-[ext_resource type="Script" path="res://scenes/weapons/ShockwaveProfile.cs" id="6_shockwave"]
+[ext_resource type="SpriteFrames" uid="uid://d3cu0vpmebq0b" path="res://assets/sprites/character_2h_warhammer_frames.tres" id="5_frames"]
+[ext_resource type="Script" uid="uid://ndls7p4wcyoa" path="res://scenes/weapons/ShockwaveProfile.cs" id="6_shockwave"]
 
 [sub_resource type="Resource" id="Effect_HeavySwing"]
 script = ExtResource("4_melee")
 ForwardOffset = 6.0
 Radius = 18.0
 TriggerTimeSeconds = 0.20833333333333337
-Damage = 1
 Knockback = 8.0
 
 [sub_resource type="Resource" id="Move_HeavySwing"]
@@ -23,17 +22,12 @@ Effects = [SubResource("Effect_HeavySwing")]
 [sub_resource type="Resource" id="Effect_SlamDirect"]
 script = ExtResource("4_melee")
 ForwardOffset = 8.0
-Radius = 12.0
-TriggerTimeSeconds = 0.2
 Damage = 2
 Knockback = 12.0
 
 [sub_resource type="Resource" id="Effect_SlamShockwave"]
 script = ExtResource("6_shockwave")
-ForwardOffset = 8.0
-Radius = 24.0
 TriggerTimeSeconds = 0.25
-Damage = 1
 Knockback = 10.0
 
 [sub_resource type="Resource" id="Motion_GroundSlam"]
@@ -52,9 +46,9 @@ Effects = [SubResource("Effect_SlamDirect"), SubResource("Effect_SlamShockwave")
 [resource]
 resource_name = "Warhammer 2H"
 script = ExtResource("1_weapon")
-Kind = 3
 CooldownSeconds = 0.25
 EngagementRange = 18.0
-Frames = ExtResource("5_frames")
 PrimaryMoves = [SubResource("Move_HeavySwing")]
 SecondaryMoves = [SubResource("Move_GroundSlam")]
+Kind = 3
+Frames = ExtResource("5_frames")

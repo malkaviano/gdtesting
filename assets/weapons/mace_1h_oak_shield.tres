@@ -1,17 +1,16 @@
-[gd_resource type="Resource" script_class="MeleeWeaponProfile" format=3]
+[gd_resource type="Resource" script_class="MeleeWeaponProfile" format=3 uid="uid://u4nlmspw8b2r"]
 
 [ext_resource type="Script" uid="uid://n61h2np5qtuv" path="res://scenes/weapons/MeleeWeaponProfile.cs" id="1_weapon"]
 [ext_resource type="Script" uid="uid://byxbtf517asw7" path="res://scenes/weapons/AttackMoveProfile.cs" id="2_move"]
 [ext_resource type="Script" uid="uid://bkowubru7f1wx" path="res://scenes/weapons/AttackMotionProfile.cs" id="3_motion"]
 [ext_resource type="Script" uid="uid://d36nme6rpef8c" path="res://scenes/weapons/MeleeStrikeProfile.cs" id="4_melee"]
-[ext_resource type="SpriteFrames" path="res://assets/sprites/character_1h_mace_oak_shield_frames.tres" id="5_frames"]
+[ext_resource type="SpriteFrames" uid="uid://hyxevddixnmx" path="res://assets/sprites/character_1h_mace_oak_shield_frames.tres" id="5_frames"]
 
 [sub_resource type="Resource" id="Effect_Swing"]
 script = ExtResource("4_melee")
 ForwardOffset = 5.0
 Radius = 15.0
 TriggerTimeSeconds = 0.09166666666666666
-Damage = 1
 Knockback = 6.0
 
 [sub_resource type="Resource" id="Move_Swing"]
@@ -23,7 +22,6 @@ Effects = [SubResource("Effect_Swing")]
 script = ExtResource("4_melee")
 ForwardOffset = 6.0
 Radius = 13.0
-TriggerTimeSeconds = 0.2
 Damage = 2
 Knockback = 12.0
 
@@ -36,16 +34,15 @@ Distance = 5.0
 [sub_resource type="Resource" id="Move_OverheadSlam"]
 script = ExtResource("2_move")
 AnimationPrefix = "overhead_slam"
-DurationSeconds = 0.5
 Motion = SubResource("Motion_OverheadSlam")
 Effects = [SubResource("Effect_OverheadSlam")]
 
 [resource]
 resource_name = "Mace 1H and Oak Shield"
 script = ExtResource("1_weapon")
-Kind = 1
 CooldownSeconds = 0.15
 EngagementRange = 14.0
-Frames = ExtResource("5_frames")
 PrimaryMoves = [SubResource("Move_Swing")]
 SecondaryMoves = [SubResource("Move_OverheadSlam")]
+Kind = 1
+Frames = ExtResource("5_frames")
