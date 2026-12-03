@@ -24,7 +24,7 @@ public partial class CombatGizmos : Node2D
     public bool ShowCombatGizmos { get; set; } = true;
 
     [Export]
-    public bool ShowAllDirectionsInEditor { get; set; } = true;
+    public bool ShowAllDirectionsInEditor { get; set; }
 
     [Export]
     public bool ShowGizmosInGame { get; set; }

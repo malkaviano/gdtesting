@@ -39,7 +39,7 @@ offset = Vector2(0, -17)
 position = Vector2(-2, -6)
 shape = SubResource("RectangleShape2D_2medl")
 
-[node name="HurtboxCenter" type="Marker2D" parent="."]
+[node name="HurtboxCenter" type="Marker2D" parent="." unique_id=883375083]
 position = Vector2(0, -17.5)
 gizmo_extents = 3.0
 script = ExtResource("hurtbox_center")

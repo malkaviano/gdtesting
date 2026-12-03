@@ -30,7 +30,7 @@ public sealed class PlayerSceneSpec
         var controller = (PlayerController)player.Controller!;
 
         AssertBool(gizmos.ShowCombatGizmos).IsTrue();
-        AssertBool(gizmos.ShowAllDirectionsInEditor).IsTrue();
+        AssertBool(gizmos.ShowAllDirectionsInEditor).IsFalse();
         AssertBool(gizmos.ShowGizmosInGame).IsFalse();
         AssertInt(controller.ActiveSlot).IsEqual(controller.InitialSlot);
         AssertObject(player.EquippedProfile).IsEqual(controller.Loadout[controller.InitialSlot]);
