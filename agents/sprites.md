@@ -70,7 +70,7 @@ Godot 4 pixel-art spritesheet conventions, `SpriteFrames` animation layout, and 
 | Command | Output in `assets/sprites/` |
 | --- | --- |
 | `python3 tools/moveset_1h_sword.py` | `character_1h_longsword_64x64.png` (original sword alone) |
-| `python3 tools/moveset_1h_sword.py --weapon longsword --shield oak_shield` | `character_1h_longsword_oak_shield_64x64.png` (player slot 5) |
+| `python3 tools/moveset_1h_sword.py --weapon longsword --shield oak_shield` | `character_1h_longsword_oak_shield_64x64.png` (second press of `2`) |
 | `python3 tools/moveset_1h_sword.py --weapon longsword --offhand-weapon dagger --moveset swipe_throw --write-frames --projectile-strip` | `character_1h_longsword_dagger_64x64.png`, `character_1h_longsword_dagger_swipe_throw_64x64.png`, `dagger_16x16.png`, `dagger_frames.tres`, and `character_1h_longsword_dagger_frames.tres` (player slot 6) |
 | `python3 tools/moveset_1h_sword.py --weapon longsword --offhand-weapon shortsword --moveset base` + `--moveset paired_cut --write-frames` | `character_1h_longsword_shortsword_64x64.png`, `character_1h_longsword_shortsword_paired_cut_64x64.png`, and `character_1h_longsword_shortsword_frames.tres` (player slot 7) |
 | `python3 tools/moveset_1h_sword.py --weapon mace --moves slash overhead_slam --write-frames` | `character_1h_mace_64x64.png` (`960×256`, `15×4`, zero unused `thrust` columns) and `character_1h_mace_frames.tres` |

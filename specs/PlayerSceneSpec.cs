@@ -66,7 +66,7 @@ public sealed class PlayerSceneSpec
         await runner.SimulateKeyPressed(Key.Key5).AwaitInputProcessed();
         AssertThat(player.WeaponKind).IsEqual(WeaponKind.Longsword1H);
         AssertInt(controller.ActiveSlot).IsEqual(4);
-        AssertString(anim.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_longsword_oak_shield_frames.tres");
+        AssertString(anim.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_axe_frames.tres");
 
         await runner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
         AssertThat(player.WeaponKind).IsEqual(WeaponKind.Longsword1H);
@@ -96,12 +96,34 @@ public sealed class PlayerSceneSpec
         await runner.SimulateKeyPressed(Key.Key8).AwaitInputProcessed();
         AssertThat(player.WeaponKind).IsEqual(WeaponKind.Longsword1H);
         AssertInt(controller.ActiveSlot).IsEqual(7);
-        AssertString(anim.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_mace_kite_shield_frames.tres");
+        AssertString(anim.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_mace_frames.tres");
 
         await runner.SimulateKeyPressed(Key.Key9).AwaitInputProcessed();
         AssertThat(player.WeaponKind).IsEqual(WeaponKind.Greatsword2H);
         AssertInt(controller.ActiveSlot).IsEqual(8);
         AssertString(anim.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_2h_warhammer_frames.tres");
+    }
+
+    [TestCase(Key.Key2, "longsword", Key.Key5)]
+    [TestCase(Key.Key5, "axe", Key.Key8)]
+    [TestCase(Key.Key8, "mace", Key.Key2)]
+    public async Task WeaponHotkeyCyclesShieldsAndStartsBareOnReturn(Key key, string weapon, Key otherWeapon)
+    {
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.Player, autoFree: true);
+        await runner.AwaitIdleFrame();
+        var player = (Pawn)runner.Scene();
+        var sprite = player.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
+
+        foreach (string suffix in new[] { "", "_oak_shield", "_kite_shield", "", "_oak_shield" })
+        {
+            await runner.SimulateKeyPressed(key).AwaitInputProcessed();
+            AssertString(player.EquippedProfile!.ResourcePath).IsEqual($"res://assets/weapons/{weapon}_1h{suffix}.tres");
+            AssertString(sprite.SpriteFrames.ResourcePath).IsEqual($"res://assets/sprites/character_1h_{weapon}{suffix}_frames.tres");
+        }
+
+        await runner.SimulateKeyPressed(otherWeapon).AwaitInputProcessed();
+        await runner.SimulateKeyPressed(key).AwaitInputProcessed();
+        AssertString(player.EquippedProfile!.ResourcePath).IsEqual($"res://assets/weapons/{weapon}_1h.tres");
     }
 
     [TestCase]
@@ -165,7 +187,7 @@ public sealed class PlayerSceneSpec
         target.Hurtbox.SetFacing(FacingDirection.Left);
         var anim = player.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
         await runner.SimulateKeyPressed(Key.Key8).AwaitInputProcessed();
-        AssertString(anim.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_mace_kite_shield_frames.tres");
+        AssertString(anim.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_mace_frames.tres");
 
         // Primary swing deals 1 damage + 6 px knockback.
         Vector2 front = SurfaceTrace.FindFrontSurface(player.Hurtbox, FacingDirection.Right);

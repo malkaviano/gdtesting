@@ -20,6 +20,9 @@ public partial class PlayerController : PawnController
     public WeaponProfile[] Loadout { get; set; } = [];
 
     [Export]
+    public Godot.Collections.Dictionary<WeaponProfile, WeaponProfile> NextVariant { get; set; } = new();
+
+    [Export]
     public int InitialSlot { get; set; } = 3;
 
     public int ActiveSlot { get; private set; } = -1;
@@ -45,7 +48,16 @@ public partial class PlayerController : PawnController
             switch (keyEvent.Keycode)
             {
                 case >= Key.Key1 and <= Key.Key9:
-                    SelectSlot((int)keyEvent.Keycode - (int)Key.Key1);
+                    int slot = (int)keyEvent.Keycode - (int)Key.Key1;
+                    if (slot == ActiveSlot && ControlledPawn.EquippedProfile is { } current &&
+                        NextVariant.TryGetValue(current, out var next))
+                    {
+                        ControlledPawn.EquipWeapon(next);
+                    }
+                    else
+                    {
+                        SelectSlot(slot);
+                    }
                     break;
                 case Key.Space:
                 case Key.J:
