@@ -390,6 +390,35 @@ public sealed class WeaponProfileSpec
         shooter.Free();
     }
 
+    [TestCase("axe", AnimationNames.OverheadSlam)]
+    [TestCase("longsword", AnimationNames.Thrust)]
+    [TestCase("mace", AnimationNames.OverheadSlam)]
+    public async Task OneHandedWeaponsEquipWithEitherShield(string weapon, string secondaryAnimation)
+    {
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.Player, autoFree: true);
+        await runner.AwaitIdleFrame();
+        var player = (Pawn)runner.Scene();
+        var sprite = player.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
+        var baseProfile = ResourceLoader.Load<MeleeWeaponProfile>($"res://assets/weapons/{weapon}_1h.tres");
+        var baseWeapon = baseProfile.CreateWeapon();
+
+        foreach (string suffix in new[] { "", "_oak_shield", "_kite_shield" })
+        {
+            var profile = ResourceLoader.Load<MeleeWeaponProfile>($"res://assets/weapons/{weapon}_1h{suffix}.tres");
+            player.EquipWeapon(profile);
+            var equipped = player.Simulation.EquippedWeapon;
+            AssertString(sprite.SpriteFrames.ResourcePath).IsEqual($"res://assets/sprites/character_1h_{weapon}{suffix}_frames.tres");
+            AssertDirectionalAnimations(sprite.SpriteFrames, AnimationNames.Idle);
+            AssertDirectionalAnimations(sprite.SpriteFrames, AnimationNames.Walk);
+            AssertDirectionalAnimations(sprite.SpriteFrames, AnimationNames.Attack);
+            AssertDirectionalAnimations(sprite.SpriteFrames, secondaryAnimation);
+            AssertString(equipped.PrimaryAttack!.AnimationPrefix).IsEqual(AnimationNames.Attack);
+            AssertString(equipped.SecondaryAttack!.AnimationPrefix).IsEqual(secondaryAnimation);
+            AssertMoveMatches(equipped.PrimaryAttack, baseWeapon.PrimaryAttack);
+            AssertMoveMatches(equipped.SecondaryAttack, baseWeapon.SecondaryAttack);
+        }
+    }
+
     [TestCase]
     public async Task AdditionalPlayerLoadoutProfilesValidateAndCreateConfiguredWeapons()
     {

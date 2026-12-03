@@ -171,6 +171,18 @@ WEAPON_SKINS["iron_mace_1h"] = {
     "slash_ghost": (232, 194, 124, 95),
 }
 
+# Ash haft and a cool steel cutting edge for the single-handed axe.
+WEAPON_SKINS["steel_axe_1h"] = {
+    **WEAPON_SKINS["iron_mace_1h"],
+    "head_hi": (173, 195, 202, 255),
+    "head_edge": (232, 248, 245, 255),
+    "haft_hi": (188, 137, 80, 255),
+    "slash_hi": (245, 254, 250, 255),
+    "slash_mid": (171, 217, 220, 230),
+    "slash_tail": (106, 162, 180, 130),
+    "slash_ghost": (157, 201, 204, 95),
+}
+
 # Heavy forged iron 2H warhammer maul on dark oak polehaft with brass collar and shockwave ember trails.
 WEAPON_SKINS["iron_warhammer_2h"] = {
     "grip_class": "2h",

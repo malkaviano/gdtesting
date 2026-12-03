@@ -30,6 +30,18 @@ Weapons execute at runtime through [Weapon.cs](../simulation/GdTesting.Simulatio
 | — | `SkeletonAxeWeapon` *(skeleton default)* | [skeleton_axe.tres](../assets/weapons/skeleton_axe.tres) | `0.700 s` chop (`0.250 s` hit) | `0.45 s` | Deals `1` damage + `6 px` knockback |
 | — | `WerewolfClawsWeapon` *(werewolf default)* | [werewolf_claws.tres](../assets/weapons/werewolf_claws.tres) | Randomized sweeps (`0.65 s` / `0.85 s` / `0.75 s`) | `0.40 s` | Randomly selects swept lateral slash (`1 dmg`), heavy rend (`2 dmg`), or forward pounce (`20 px`, `1 dmg`) |
 
+## One-handed player equipment
+
+Each cell links to a profile that can be passed directly to `Pawn.EquipWeapon`. Both shields appear on the off hand and preserve the main weapon's attacks.
+
+| Main hand | Empty off hand | Oak shield | Kite shield |
+| --- | --- | --- | --- |
+| Axe | [Axe](../assets/weapons/axe_1h.tres) | [Axe and oak shield](../assets/weapons/axe_1h_oak_shield.tres) | [Axe and kite shield](../assets/weapons/axe_1h_kite_shield.tres) |
+| Longsword | [Longsword](../assets/weapons/longsword_1h.tres) | [Longsword and oak shield](../assets/weapons/longsword_1h_oak_shield.tres) | [Longsword and kite shield](../assets/weapons/longsword_1h_kite_shield.tres) |
+| Mace | [Mace](../assets/weapons/mace_1h.tres) | [Mace and oak shield](../assets/weapons/mace_1h_oak_shield.tres) | [Mace and kite shield](../assets/weapons/mace_1h_kite_shield.tres) |
+
+The axe cuts for 1 damage at 0.092 s. Its overhead chop steps forward 5 px and deals 2 damage at 0.175 s. Both attacks have a 0.18 s cooldown.
+
 ## Pawn & Controller Architecture
 
 - [Pawn](../scenes/pawns/Pawn.cs) requires an [IHurtbox](../scenes/combat/IHurtbox.cs) child (failing fast at runtime and warning in Editor if missing), syncs it on facing updates, explicitly resolves triggered effects via its child [WeaponEffects](../scenes/weapons/WeaponEffects.cs) (`ResolveEffect`), updates simulation grab miss-abort outcomes directly, and publishes `EffectTriggered` (`AttackEffectNotification` with effect, `AttackId`, facing, locked aim, and per-tick `StepTravel` / window fractions) as an observational notification stream. Holds release immediately on holder exit via [HoldLink](../scenes/combat/HoldLink.cs).

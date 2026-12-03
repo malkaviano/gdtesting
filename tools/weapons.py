@@ -22,7 +22,7 @@ def _paint_blade_segment(layer, x, y, dx, dy, px_perp, py_perp, width, is_tip, s
 
 
 # Each step advances one pixel along the dominant axis of the blade.
-_DAGGER_DIRECTIONS = {
+_WEAPON_DIRECTIONS = {
     "left": (-1, 0), "right": (1, 0), "up": (0, -1), "down": (0, 1),
     "up_left": (-1, -1), "up_right": (1, -1),
     "down_left": (-1, 1), "down_right": (1, 1), "shallow_down_left": (-1, 0.5),
@@ -31,7 +31,7 @@ _DAGGER_DIRECTIONS = {
 
 def draw_dagger(c, hand_x, hand_y, orientation, skin, draw_grip_over_hand=False):
     """Draw a short double-edged blade with a bronze guard and a leather grip."""
-    dx, dy = _DAGGER_DIRECTIONS[orientation]
+    dx, dy = _WEAPON_DIRECTIONS[orientation]
     # The right edge of the two-pixel grip leads when the blade points right.
     if dx > 0:
         hand_x += 1
@@ -57,7 +57,7 @@ def draw_dagger(c, hand_x, hand_y, orientation, skin, draw_grip_over_hand=False)
 
 def draw_thrown_dagger(c, cx, cy, direction, skin):
     """Draw a compact flying bronze-hilted dagger centered around (cx, cy) inside a 16x16 projectile cell."""
-    dx, dy = _DAGGER_DIRECTIONS[direction]
+    dx, dy = _WEAPON_DIRECTIONS[direction]
     px, py = (-dy, dx) if dx == 0 else (0, 1)
     layer = Canvas(c.w, c.h, c.ox, c.oy)
 
@@ -232,6 +232,48 @@ def draw_shortsword(c, hand_x, hand_y, orientation, skin, draw_grip_over_hand=Fa
         raise ValueError(f"Unsupported shortsword orientation {orientation!r}")
 
     c.composite_layer(add_selective_outline(layer.img, skin["out_metal"]))
+
+
+def draw_1h_axe(c, hand_x, hand_y, orientation, skin, draw_grip_over_hand=False):
+    """Rotate a single-edged axe about the grip, mirroring around the two-pixel hand."""
+    # Rows run from the head to the butt. The socket sits in column two.
+    pattern = (
+        "......he.",
+        "..mhhmhee",
+        "smhhmmhhe",
+        "ssmsmmhhe",
+        "..wd.sshe",
+        "..wd..sse",
+        "..wd...se",
+        "..wd....e",
+        "..wd.....",
+        "..wd.....",
+        "..wd.....",
+        "..wd.....",
+        "..gg.....",
+        "..gg.....",
+        "..wd.....",
+    )
+    colors = {
+        "e": skin["head_edge"], "h": skin["head_hi"], "m": skin["head_mid"],
+        "s": skin["head_shd"], "w": skin["haft_hi"], "d": skin["haft_shd"], "g": skin["grip_mid"],
+    }
+    dx, dy = _WEAPON_DIRECTIONS[orientation]
+    length = math.hypot(dx, dy)
+    ux, uy = -abs(dx) / length, dy / length
+    layer = _layer(c)
+    # Sample the mask at pixel centers so diagonal blades retain a solid edge.
+    for y in range(-15, 16):
+        for x in range(-15, 16):
+            row = 12 - round(x * ux + y * uy)
+            col = 2 + round(x * uy - y * ux)
+            if 0 <= row < len(pattern) and 0 <= col < len(pattern[row]):
+                pixel = pattern[row][col]
+                if pixel == "." or (pixel == "g" and not draw_grip_over_hand):
+                    continue
+                offset_x = 1 - x if dx > 0 else x
+                layer.p(hand_x + offset_x, hand_y + y, colors[pixel])
+    _outlined(c, layer, skin["out_metal"])
 
 
 def draw_1h_mace(c, hand_x, hand_y, orientation, skin, draw_grip_over_hand=False):

@@ -65,7 +65,7 @@ Godot 4 pixel-art spritesheet conventions, `SpriteFrames` animation layout, and 
 
 ### One-handed equipment combinations
 
-`tools/moveset_1h_sword.py` uses [moveset_rig.py](../tools/moveset_rig.py) (`WeaponArt` / `BoundWeapon` / `MovesetSpec`) so any registered 1H weapon (`longsword`, `shortsword`, `dagger`, `mace`) and palette skin (`--skin`, `--offhand-skin`) can be injected cleanly either into fixed movesets (`--moveset base|paired_cut|swipe_throw|overhead_slam|all`) or packed on demand after `locomotion` (`4×4`) via `--moves <clip[:anim_name]> ...` (for example `--moves slash overhead_slam` or `--moves thrust:attack overhead_slam`). Run `python3 tools/moveset_1h_sword.py --list` to inspect all registered weapons, shields, skins, movesets, and clips.
+`tools/moveset_1h_sword.py` uses [moveset_rig.py](../tools/moveset_rig.py) (`WeaponArt` / `BoundWeapon` / `MovesetSpec`) so any registered 1H weapon (`longsword`, `shortsword`, `dagger`, `mace`, `axe`) and palette skin (`--skin`, `--offhand-skin`) can be injected cleanly either into fixed movesets (`--moveset base|paired_cut|swipe_throw|overhead_slam|all`) or packed on demand after `locomotion` (`4×4`) via `--moves <clip[:anim_name]> ...` (for example `--moves slash overhead_slam` or `--moves thrust:attack overhead_slam`). Run `python3 tools/moveset_1h_sword.py --list` to inspect all registered weapons, shields, skins, movesets, and clips.
 
 | Command | Output in `assets/sprites/` |
 | --- | --- |
@@ -75,6 +75,8 @@ Godot 4 pixel-art spritesheet conventions, `SpriteFrames` animation layout, and 
 | `python3 tools/moveset_1h_sword.py --weapon longsword --offhand-weapon shortsword --moveset base` + `--moveset paired_cut --write-frames` | `character_1h_longsword_shortsword_64x64.png`, `character_1h_longsword_shortsword_paired_cut_64x64.png`, and `character_1h_longsword_shortsword_frames.tres` (player slot 7) |
 | `python3 tools/moveset_1h_sword.py --weapon mace --moves slash overhead_slam --write-frames` | `character_1h_mace_64x64.png` (`960×256`, `15×4`, zero unused `thrust` columns) and `character_1h_mace_frames.tres` |
 | `python3 tools/moveset_1h_sword.py --weapon mace --shield kite_shield --moves slash overhead_slam --write-frames` | `character_1h_mace_kite_shield_64x64.png` (`960×256`, `15×4`, metallic kite shield on off-hand) and `character_1h_mace_kite_shield_frames.tres` (player slot 8) |
+
+Generate the axe with `python3 tools/moveset_1h_sword.py --weapon axe --moves slash overhead_slam --write-frames`. Add `--shield oak_shield` or `--shield kite_shield` for either shield variant. The mace uses the same clips. For the longsword with kite shield, use `--weapon longsword --shield kite_shield --write-frames` with the default moveset.
 
 ### Two-handed equipment combinations
 

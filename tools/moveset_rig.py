@@ -13,6 +13,7 @@ import character_parts as cp
 from palette import PAL, T, WEAPON_SKINS
 from symmetry import validate_mirrored_poses
 from weapons import (
+    draw_1h_axe,
     draw_1h_longsword,
     draw_1h_mace,
     draw_2h_greatsword,
@@ -94,7 +95,8 @@ LONGSWORD = WeaponArt("longsword", "steel_longsword_1h", draw_1h_longsword)
 SHORTSWORD = WeaponArt("shortsword", "steel_shortsword_1h", draw_shortsword)
 DAGGER = WeaponArt("dagger", "bronze_hilt_dagger", draw_dagger, ("up_right", "up_left", "up_left", "up_left"))
 MACE = WeaponArt("mace", "iron_mace_1h", draw_1h_mace)
-WEAPONS = {item.name: item for item in (LONGSWORD, SHORTSWORD, DAGGER, MACE)}
+AXE = WeaponArt("axe", "steel_axe_1h", draw_1h_axe)
+WEAPONS = {item.name: item for item in (LONGSWORD, SHORTSWORD, DAGGER, MACE, AXE)}
 
 
 @dataclass(frozen=True)
