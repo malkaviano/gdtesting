@@ -430,6 +430,20 @@ public sealed class WeaponProfileSpec
         AssertInt(swipeThrow.Effects.Count).IsEqual(2);
         AssertObject(swipeThrow.Effects[0]).IsInstanceOf<MeleeStrikeEffect>();
         AssertObject(swipeThrow.Effects[1]).IsInstanceOf<ProjectileShotEffect>();
+
+        var maceProfile = ResourceLoader.Load<MeleeWeaponProfile>("res://assets/weapons/mace_1h.tres");
+        AssertObject(maceProfile).IsNotNull();
+        AssertObject(maceProfile.Frames).IsNotNull();
+        AssertDirectionalAnimations(maceProfile.Frames!, AnimationNames.Idle);
+        AssertDirectionalAnimations(maceProfile.Frames!, AnimationNames.Walk);
+        AssertDirectionalAnimations(maceProfile.Frames!, AnimationNames.Attack);
+        AssertDirectionalAnimations(maceProfile.Frames!, AnimationNames.Thrust);
+        var maceWeapon = (ConfiguredWeapon)maceProfile.CreateWeapon();
+        var macePrimary = (MeleeStrikeEffect)maceWeapon.PrimaryAttack!.Effects.Single();
+        AssertFloat(macePrimary.Knockback).IsEqual(6.0f);
+        AssertString(maceWeapon.SecondaryAttack!.AnimationPrefix).IsEqual(AnimationNames.Thrust);
+        var maceSecondary = (SweptMeleeEffect)maceWeapon.SecondaryAttack.Effects.Single();
+        AssertFloat(maceSecondary.Knockback).IsEqual(6.0f);
     }
 
     [TestCase]

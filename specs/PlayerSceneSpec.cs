@@ -35,7 +35,7 @@ public sealed class PlayerSceneSpec
         AssertInt(controller.ActiveSlot).IsEqual(controller.InitialSlot);
         AssertObject(player.EquippedProfile).IsEqual(controller.Loadout[controller.InitialSlot]);
 
-        AssertInt(controller.Loadout.Length).IsEqual(7);
+        AssertInt(controller.Loadout.Length).IsEqual(8);
         AssertThat(player.Faction).IsEqual(Faction.Player);
         AssertThat(player.WeaponKind).IsEqual(WeaponKind.Greatsword2H);
         AssertBool(player.CanAttack).IsTrue();
@@ -92,6 +92,36 @@ public sealed class PlayerSceneSpec
         AssertThat(player.WeaponKind).IsEqual(WeaponKind.Longsword1H);
         AssertInt(controller.ActiveSlot).IsEqual(6);
         AssertString(anim.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_longsword_shortsword_frames.tres");
+
+        await runner.SimulateKeyPressed(Key.Key8).AwaitInputProcessed();
+        AssertThat(player.WeaponKind).IsEqual(WeaponKind.Longsword1H);
+        AssertInt(controller.ActiveSlot).IsEqual(7);
+        AssertString(anim.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_mace_frames.tres");
+    }
+
+    [TestCase]
+    public async Task MaceSlotReusesOneHandedSlashAndThrustMoveset()
+    {
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.Player, autoFree: true);
+        await runner.AwaitIdleFrame();
+
+        var player = (Pawn)runner.Scene();
+        var anim = player.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
+        await runner.SimulateKeyPressed(Key.Key8).AwaitInputProcessed();
+        AssertString(anim.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_mace_frames.tres");
+
+        await runner.SimulateMouseButtonPressed(MouseButton.Left).AwaitInputProcessed();
+        AssertString(anim.Animation.ToString()).IsEqual("attack_right");
+        await runner.AwaitMillis(550);
+        AssertString(anim.Animation.ToString()).IsEqual("idle_right");
+
+        Vector2 start = player.Position;
+        await runner.SimulateMouseButtonPressed(MouseButton.Right).AwaitInputProcessed();
+        AssertString(anim.Animation.ToString()).IsEqual("thrust_right");
+        await runner.AwaitMillis(450);
+        AssertBool(player.Position.IsEqualApprox(start + Vector2.Right * 8)).IsTrue();
+        AssertBool(player.IsAttacking).IsFalse();
+        AssertString(anim.Animation.ToString()).IsEqual("idle_right");
     }
 
     [TestCase]
@@ -103,6 +133,8 @@ public sealed class PlayerSceneSpec
         var player = runner.Scene().GetNode<Pawn>(SceneNodeNames.Player);
         var target = runner.Scene().GetNode<Pawn>(SceneNodeNames.Werewolf);
         target.SetPhysicsProcess(false);
+        target.Simulation.SetFacing(FacingDirection.Left);
+        target.Hurtbox.SetFacing(FacingDirection.Left);
         var sprite = player.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
         await runner.SimulateKeyPressed(Key.Key7).AwaitInputProcessed();
         AssertString(sprite.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_longsword_shortsword_frames.tres");

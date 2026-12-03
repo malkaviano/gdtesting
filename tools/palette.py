@@ -148,3 +148,25 @@ WEAPON_SKINS["steel_shortsword_1h"] = {
     "grip_mid": (74, 86, 76, 255),
     "grip_shd": (48, 56, 52, 255),
 }
+
+# Forged iron flanged mace head on hardwood haft with brass fittings and warm blunt impact trails.
+WEAPON_SKINS["iron_mace_1h"] = {
+    "grip_class": "1h",
+    "out_metal": (26, 30, 46, 255),
+    "head_edge": (232, 240, 248, 255),
+    "head_hi": (178, 190, 206, 255),
+    "head_mid": (124, 136, 156, 255),
+    "head_shd": (78, 88, 108, 255),
+    "haft_hi": (176, 120, 74, 255),
+    "haft_mid": (136, 86, 50, 255),
+    "haft_shd": (92, 56, 36, 255),
+    "guard_hi": (246, 210, 96, 255),
+    "guard_mid": (196, 146, 52, 255),
+    "guard_shd": (132, 86, 34, 255),
+    "grip_mid": (86, 52, 40, 255),
+    "grip_shd": (54, 32, 26, 255),
+    "slash_hi": (255, 250, 236, 255),
+    "slash_mid": (244, 204, 128, 225),
+    "slash_tail": (192, 138, 78, 130),
+    "slash_ghost": (232, 194, 124, 95),
+}

@@ -234,6 +234,172 @@ def draw_shortsword(c, hand_x, hand_y, orientation, skin, draw_grip_over_hand=Fa
     c.composite_layer(add_selective_outline(layer.img, skin["out_metal"]))
 
 
+def draw_1h_mace(c, hand_x, hand_y, orientation, skin, draw_grip_over_hand=False):
+    """
+    Draw a pixel-crisp 1H flanged iron mace anchored cleanly at (hand_x, hand_y).
+    Horizontal mirror pairs share exact relative masks around the 2px hand box so
+    base-sheet idle/walk down-vs-up symmetry remains pixel-exact.
+    """
+    layer = Canvas(c.w, c.h, c.ox, c.oy)
+    hx = int(hand_x)
+    hy = int(hand_y)
+    mirror_x = orientation in ("down_right", "up_right", "right")
+
+    def plot(dx, dy, color_key):
+        px = (hx + 1 - dx) if mirror_x else (hx + dx)
+        layer.p(px, hy + dy, skin[color_key])
+
+    if orientation in ("down_left", "down_right"):
+        # Brass pommel behind the hand
+        plot(2, -1, "guard_hi")
+        plot(2, 0, "guard_shd")
+        if draw_grip_over_hand:
+            plot(1, 0, "grip_mid")
+            plot(0, 1, "grip_shd")
+        # 2px hardwood haft
+        for i in range(5):
+            plot(-1 - i, 2 + i, "haft_hi")
+            plot(-i, 2 + i, "haft_shd")
+        # 3px brass collar
+        plot(-7, 6, "guard_hi")
+        plot(-6, 7, "guard_mid")
+        plot(-5, 8, "guard_shd")
+        # Solid flanged iron mace head centered at (-8, 9)
+        plot(-10, 7, "head_edge")
+        plot(-8, 7, "head_edge")
+        plot(-9, 8, "head_hi")
+        plot(-8, 8, "head_mid")
+        plot(-7, 8, "head_hi")
+        plot(-10, 9, "head_edge")
+        plot(-9, 9, "head_hi")
+        plot(-8, 9, "head_mid")
+        plot(-7, 9, "head_mid")
+        plot(-6, 9, "head_shd")
+        plot(-10, 10, "head_hi")
+        plot(-9, 10, "head_mid")
+        plot(-8, 10, "head_shd")
+        plot(-7, 10, "head_shd")
+        plot(-9, 11, "head_hi")
+        plot(-8, 11, "head_shd")
+        plot(-6, 11, "head_shd")
+        plot(-10, 11, "head_edge")
+
+    elif orientation in ("up_left", "up_right"):
+        plot(2, 2, "guard_hi")
+        plot(2, 1, "guard_shd")
+        if draw_grip_over_hand:
+            plot(1, 1, "grip_mid")
+            plot(0, 0, "grip_shd")
+        for i in range(5):
+            plot(-1 - i, -1 - i, "haft_hi")
+            plot(-i, -1 - i, "haft_shd")
+        plot(-7, -5, "guard_hi")
+        plot(-6, -6, "guard_mid")
+        plot(-5, -7, "guard_shd")
+        # Solid flanged iron head centered at (-8, -8)
+        plot(-10, -6, "head_edge")
+        plot(-8, -6, "head_hi")
+        plot(-9, -7, "head_edge")
+        plot(-8, -7, "head_mid")
+        plot(-7, -7, "head_hi")
+        plot(-10, -8, "head_edge")
+        plot(-9, -8, "head_hi")
+        plot(-8, -8, "head_mid")
+        plot(-7, -8, "head_shd")
+        plot(-6, -8, "head_shd")
+        plot(-10, -9, "head_hi")
+        plot(-9, -9, "head_mid")
+        plot(-8, -9, "head_shd")
+        plot(-7, -9, "head_shd")
+        plot(-9, -10, "head_edge")
+        plot(-8, -10, "head_mid")
+        plot(-6, -10, "head_hi")
+        plot(-10, -10, "head_edge")
+
+    elif orientation == "shallow_down_left":
+        layer.p(hx + 2, hy, skin["guard_hi"])
+        layer.p(hx + 2, hy + 1, skin["guard_shd"])
+        if draw_grip_over_hand:
+            layer.p(hx, hy, skin["grip_mid"])
+            layer.p(hx + 1, hy, skin["grip_shd"])
+        for i in range(1, 7):
+            bx = hx - i
+            by = hy + 1 + (i // 2)
+            layer.p(bx, by, skin["haft_hi"])
+            layer.p(bx, by + 1, skin["haft_shd"])
+        cx, cy = hx - 7, hy + 4
+        layer.p(cx, cy - 1, skin["guard_hi"])
+        layer.p(cx, cy, skin["guard_mid"])
+        layer.p(cx, cy + 1, skin["guard_shd"])
+        # 5px tall flanged iron head across hx - 8 .. hx - 12 centered at hy + 5
+        head_y = hy + 5
+        for dy, key in ((-1, "head_hi"), (0, "head_mid"), (1, "head_shd")):
+            layer.p(hx - 8, head_y + dy, skin[key])
+            layer.p(hx - 11, head_y + dy, skin["head_edge" if dy < 0 else key])
+        for fx in (hx - 9, hx - 10):
+            layer.p(fx, head_y - 2, skin["head_edge"])
+            layer.p(fx, head_y - 1, skin["head_hi"])
+            layer.p(fx, head_y, skin["head_mid"])
+            layer.p(fx, head_y + 1, skin["head_shd"])
+            layer.p(fx, head_y + 2, skin["head_shd"])
+        layer.p(hx - 12, head_y, skin["head_edge"])
+
+    elif orientation in ("left", "right"):
+        plot(2, 0, "guard_hi")
+        plot(2, 1, "guard_shd")
+        if draw_grip_over_hand:
+            plot(0, 0, "grip_mid")
+            plot(1, 0, "grip_shd")
+        for dx in range(-6, 0):
+            plot(dx, 0, "haft_hi")
+            plot(dx, 1, "haft_shd")
+        plot(-7, -1, "guard_hi")
+        plot(-7, 0, "guard_mid")
+        plot(-7, 1, "guard_shd")
+        for dy, key in ((-1, "head_hi"), (0, "head_mid"), (1, "head_shd")):
+            plot(-8, dy, key)
+            plot(-11, dy, "head_edge" if dy < 0 else key)
+        for dx in (-9, -10):
+            plot(dx, -2, "head_edge")
+            plot(dx, -1, "head_hi")
+            plot(dx, 0, "head_mid")
+            plot(dx, 1, "head_shd")
+            plot(dx, 2, "head_shd")
+        plot(-12, 0, "head_edge")
+
+    elif orientation in ("down", "up"):
+        step = 1 if orientation == "down" else -1
+        layer.p(hx, hy - step, skin["guard_hi"])
+        layer.p(hx + 1, hy - step, skin["guard_shd"])
+        if draw_grip_over_hand:
+            layer.p(hx, hy, skin["grip_mid"])
+            layer.p(hx, hy + step, skin["grip_shd"])
+        for i in range(2, 8):
+            by = hy + i * step
+            layer.p(hx, by, skin["haft_hi"])
+            layer.p(hx + 1, by, skin["haft_shd"])
+        cy = hy + 8 * step
+        layer.p(hx - 1, cy, skin["guard_hi"])
+        layer.p(hx, cy, skin["guard_mid"])
+        layer.p(hx + 1, cy, skin["guard_shd"])
+        for nx, key in ((-1, "head_hi"), (0, "head_mid"), (1, "head_shd")):
+            layer.p(hx + nx, hy + 9 * step, skin[key])
+            layer.p(hx + nx, hy + 12 * step, skin["head_edge" if nx < 0 else key])
+        for dist in (10, 11):
+            fy = hy + dist * step
+            layer.p(hx - 2, fy, skin["head_edge"])
+            layer.p(hx - 1, fy, skin["head_hi"])
+            layer.p(hx, fy, skin["head_mid"])
+            layer.p(hx + 1, fy, skin["head_shd"])
+            layer.p(hx + 2, fy, skin["head_shd"])
+        layer.p(hx, hy + 13 * step, skin["head_edge"])
+
+    else:
+        raise ValueError(f"Unsupported mace orientation {orientation!r}")
+
+    c.composite_layer(add_selective_outline(layer.img, skin["out_metal"]))
+
+
 def draw_1h_longsword(c, hand_x, hand_y, orientation, skin, draw_grip_over_hand=False):
     """
     Draw a pixel-crisp 1H Longsword anchored cleanly in the character's hand at (hand_x, hand_y).

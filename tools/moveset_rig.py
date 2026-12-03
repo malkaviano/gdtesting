@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw
 from canvas import Canvas
 from palette import T, WEAPON_SKINS
 from symmetry import validate_mirrored_poses
-from weapons import draw_1h_longsword, draw_dagger, draw_shortsword, draw_thrown_dagger
+from weapons import draw_1h_longsword, draw_1h_mace, draw_dagger, draw_shortsword, draw_thrown_dagger
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SPRITES_DIR = PROJECT_ROOT / "assets" / "sprites"
@@ -83,7 +83,8 @@ class MovesetSpec:
 LONGSWORD = WeaponArt("longsword", "steel_longsword_1h", draw_1h_longsword)
 SHORTSWORD = WeaponArt("shortsword", "steel_shortsword_1h", draw_shortsword)
 DAGGER = WeaponArt("dagger", "bronze_hilt_dagger", draw_dagger, ("up_right", "up_left", "up_left", "up_left"))
-WEAPONS = {item.name: item for item in (LONGSWORD, SHORTSWORD, DAGGER)}
+MACE = WeaponArt("mace", "iron_mace_1h", draw_1h_mace)
+WEAPONS = {item.name: item for item in (LONGSWORD, SHORTSWORD, DAGGER, MACE)}
 
 
 def write_png_checked(atlas: Image.Image, atlas_path: Path, replace: bool = False) -> Path:

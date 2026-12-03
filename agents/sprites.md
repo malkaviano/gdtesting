@@ -63,7 +63,7 @@ Godot 4 pixel-art spritesheet conventions, `SpriteFrames` animation layout, and 
 
 ### One-handed equipment combinations
 
-`tools/moveset_1h_sword.py` uses [moveset_rig.py](../tools/moveset_rig.py) (`WeaponArt` / `BoundWeapon` / `MovesetSpec`) so any registered 1H weapon (`longsword`, `shortsword`, `dagger`) and palette skin (`--skin`, `--offhand-skin`) can be injected cleanly into any registered moveset (`base`, `paired_cut`, `swipe_throw`, or `all`). Run `python3 tools/moveset_1h_sword.py --list` to inspect all registered weapons, shields, skins, and movesets.
+`tools/moveset_1h_sword.py` uses [moveset_rig.py](../tools/moveset_rig.py) (`WeaponArt` / `BoundWeapon` / `MovesetSpec`) so any registered 1H weapon (`longsword`, `shortsword`, `dagger`, `mace`) and palette skin (`--skin`, `--offhand-skin`) can be injected cleanly into any registered moveset (`base`, `paired_cut`, `swipe_throw`, or `all`). Run `python3 tools/moveset_1h_sword.py --list` to inspect all registered weapons, shields, skins, and movesets.
 
 | Command | Output in `assets/sprites/` |
 | --- | --- |
@@ -71,6 +71,7 @@ Godot 4 pixel-art spritesheet conventions, `SpriteFrames` animation layout, and 
 | `python3 tools/moveset_1h_sword.py --weapon longsword --shield oak_shield` | `character_1h_longsword_oak_shield_64x64.png` (player slot 5) |
 | `python3 tools/moveset_1h_sword.py --weapon longsword --offhand-weapon dagger --moveset swipe_throw --write-frames --projectile-strip` | `character_1h_longsword_dagger_64x64.png`, `character_1h_longsword_dagger_swipe_throw_64x64.png`, `dagger_16x16.png`, `dagger_frames.tres`, and `character_1h_longsword_dagger_frames.tres` (player slot 6) |
 | `python3 tools/moveset_1h_sword.py --weapon longsword --offhand-weapon shortsword --moveset base` + `--moveset paired_cut --write-frames` | `character_1h_longsword_shortsword_64x64.png`, `character_1h_longsword_shortsword_paired_cut_64x64.png`, and `character_1h_longsword_shortsword_frames.tres` (player slot 7) |
+| `python3 tools/moveset_1h_sword.py --weapon mace --moveset base --write-frames` | `character_1h_mace_64x64.png` and `character_1h_mace_frames.tres` (player slot 8) |
 
 Use `--out-dir /tmp/sword-trials` to test changes or inject new combinations without touching project assets. Identical PNGs are left in place. Updating an existing PNG requires `--replace`. Optional `--preview-dir /tmp/sword-preview` writes 3x full-sheet and 5x zoomed attack previews per atlas.
 
