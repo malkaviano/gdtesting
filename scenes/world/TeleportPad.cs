@@ -1,5 +1,4 @@
 using Godot;
-using GdTesting.Scenes.Combat;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Simulation;
 
@@ -29,9 +28,6 @@ public partial class TeleportPad : Area2D
 
     public override void _Ready()
     {
-        CollisionLayer = 0;
-        CollisionMask = PhysicsLayers.Player;
-
         if (GetNodeOrNull<Sprite2D>(nameof(Sprite2D)) is { } sprite)
         {
             sprite.Modulate = PadTint;

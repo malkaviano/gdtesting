@@ -21,13 +21,13 @@ internal static class MeleeCombat
         {
             Vector2 center = baseCenter + CombatQueries.SampleBlockedTravel(attacker, facing, endAdvance);
             return CombatQueries.QueryAttackTargets(attacker, center, center, melee.Radius)
-                .Any(hit => hit[PhysicsHitKeys.Collider].AsGodotObject() == target);
+                .Any(hit => ReferenceEquals(CombatQueries.FindDamageReceiver(hit), target));
         }
 
         Vector2 startCenter = baseCenter + CombatQueries.SampleBlockedTravel(attacker, facing, startAdvance);
         Vector2 endCenter = baseCenter + CombatQueries.SampleBlockedTravel(attacker, facing, endAdvance);
         return CombatQueries.QueryAttackTargets(attacker, startCenter, endCenter, melee.Radius)
-            .Any(hit => hit[PhysicsHitKeys.Collider].AsGodotObject() == target);
+            .Any(hit => ReferenceEquals(CombatQueries.FindDamageReceiver(hit), target));
     }
 
     public static (Vector2 StartCenter, Vector2 EndCenter) ResolveSweepSegment(
@@ -97,7 +97,7 @@ internal static class MeleeCombat
         double holdDurationSeconds = melee is IGrabMeleeEffect grab ? grab.HoldDurationSeconds : 0.0;
         foreach (var hit in CombatQueries.QueryAttackTargets(attacker, startCenter, endCenter, melee.Radius))
         {
-            if (hit[PhysicsHitKeys.Collider].AsGodotObject() is IDamageable target
+            if (CombatQueries.FindDamageReceiver(hit) is { } target
                 && (alreadyHit is null || alreadyHit.Add(target)))
             {
                 target.ReceiveHit(new HitInfo(melee.Damage, knockback, attacker, holdDurationSeconds));

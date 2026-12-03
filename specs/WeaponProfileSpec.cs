@@ -195,6 +195,10 @@ public sealed class WeaponProfileSpec
 
         foreach (FacingDirection facing in Enum.GetValues<FacingDirection>())
         {
+            pawn.Hurtbox.SetFacing(facing);
+            // Allow the physics server to step with the newly selected shapes before casting.
+            await pawn.ToSignal(pawn.GetTree(), SceneTree.SignalName.PhysicsFrame);
+            await pawn.ToSignal(pawn.GetTree(), SceneTree.SignalName.PhysicsFrame);
             Vector2 localFront = SurfaceTrace.FindLocalFrontSurface(pawn.Hurtbox, facing);
             Vector2 worldFront = SurfaceTrace.FindFrontSurface(pawn.Hurtbox, facing);
             AssertBool(worldFront.IsEqualApprox(pawn.ToGlobal(localFront))).IsTrue();
@@ -215,10 +219,14 @@ public sealed class WeaponProfileSpec
             var unit = new Vector2(dir.X, dir.Y);
             Vector2 center = pawn.Hurtbox.GetLocalCenter(facing);
             Vector2 worldCenter = pawn.ToGlobal(center);
-            using var query = PhysicsRayQueryParameters2D.Create(worldCenter + unit * 256.0f, worldCenter, pawn.CollisionLayer);
+            using var query = PhysicsRayQueryParameters2D.Create(worldCenter + unit * 256.0f, worldCenter, PhysicsLayers.EnemyHurtbox);
+            query.CollideWithAreas = true;
+            query.CollideWithBodies = false;
             query.HitFromInside = true;
             var hit = space.IntersectRay(query);
-            AssertBool(hit.TryGetValue(PhysicsHitKeys.Position, out Variant posVar)).IsTrue();
+            AssertBool(hit.TryGetValue(PhysicsHitKeys.Position, out Variant posVar))
+                .OverrideFailureMessage($"Ray missed the {facing} hurtbox in {scenePath}.")
+                .IsTrue();
             float physicsExtent = (posVar.AsVector2() - worldCenter).Dot(unit);
             float analyticalExtent = (localFront - center).Dot(unit);
             AssertFloat(analyticalExtent).IsGreaterEqual(physicsExtent - 0.5f);
@@ -310,7 +318,7 @@ public sealed class WeaponProfileSpec
         var wall = new StaticBody2D
         {
             Position = (player.BodyCenter + spider.BodyCenter) * 0.5f,
-            CollisionLayer = PhysicsLayers.Player | PhysicsLayers.Enemy,
+            CollisionLayer = PhysicsLayers.Static,
         };
         wall.AddChild(new CollisionShape2D { Shape = new RectangleShape2D { Size = new Vector2(12, 80) } });
         world.AddChild(wall);

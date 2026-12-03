@@ -42,7 +42,7 @@ internal static class ShockwaveCombat
         Vector2 fallbackDir = new(direction.X, direction.Y);
         foreach (var hit in CombatQueries.QueryAttackTargets(source, center, center, shockwave.Radius))
         {
-            if (hit[PhysicsHitKeys.Collider].AsGodotObject() is IDamageable target
+            if (CombatQueries.FindDamageReceiver(hit) is { } target
                 && (alreadyHit is null || alreadyHit.Add(target)))
             {
                 Vector2 targetPos = target switch

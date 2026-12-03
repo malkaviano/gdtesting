@@ -53,14 +53,11 @@ public partial class Projectile : AnimatedSprite2D
         using var ray = PhysicsRayQueryParameters2D.Create(GlobalPosition, end, _targetMask);
         ray.HitFromInside = true;
         Node? source = IsInstanceValid(_source) ? _source : null;
-        if (source is CollisionObject2D sourceBody)
-        {
-            ray.Exclude = [sourceBody.GetRid()];
-        }
+        ray.CollideWithAreas = true;
+        ray.CollideWithBodies = false;
 
         var hit = GetWorld2D().DirectSpaceState.IntersectRay(ray);
-        if (hit.TryGetValue(PhysicsHitKeys.Collider, out Variant collider)
-            && collider.AsGodotObject() is IDamageable target)
+        if (CombatQueries.FindDamageReceiver(hit) is { } target && !ReferenceEquals(target, source))
         {
             System.Numerics.Vector2 dir = _flight.Direction;
             Vector2 knockback = new Vector2(dir.X, dir.Y) * _flight.Spec.Knockback;

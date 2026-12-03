@@ -53,6 +53,23 @@ Overview of the C# (`net10.0`) and Godot `4.7.2` Mono project structure, boundar
 - **Skeleton pawn (`scenes/enemies/skeleton.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Enemy`, `MoveSpeed = 48.0`, `MaxHealth = 2`, `motion_mode = 1`), `AnimatedSprite2D` offset `(0, -14)`, `CapsuleShape2D` (`8×26` at `(0, -16)`), and child `MeleeChaseController`.
 - **Werewolf pawn (`scenes/enemies/werewolf.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Enemy`, `MoveSpeed = 68.0`, `MaxHealth = 4`, `motion_mode = 1`), `AnimatedSprite2D` offset `(0, -18)`, a mirrored horizontal `CollisionPolygon2D` and a vertical `CapsuleShape2D` selected by `OrientedHurtbox`, and child `MeleeChaseController`.
 
+### 2D physics layers and masks
+
+The editor numbers layers from 1. In scene files, `collision_layer` stores the bits an object belongs to, and `collision_mask` selects the layers it checks.
+
+| Editor layer | Name in `project.godot` | Bit value | Role in the scene layout |
+| --- | --- | ---: | --- |
+| 1 | `static` | 1 | Solid world geometry that blocks movement, including the barrel's `StaticBody2D`. |
+| 2 | `destroyable` | 2 | Damage-receiving area of a breakable prop, such as the barrel's `HurtboxArea`. |
+| 3 | `ally_body` | 4 | Physical body of a pawn on the player's side, used for movement collisions. |
+| 4 | `enemy_body` | 8 | Physical body of an enemy pawn, used for movement collisions. |
+| 5 | `ally_hurtbox` | 16 | Area on an allied pawn where an enemy attack can register a hit. |
+| 6 | `enemy_hurtbox` | 32 | Area on an enemy pawn where an allied attack can register a hit. |
+
+The player and enemy scenes set their body mask to `13` (`static` + `ally_body` + `enemy_body`). Their hurtbox areas have mask `0`: an attack query selects the target area through the query's own mask.
+
+Pawn body layers and movement masks are set in the actor scenes. Teleport pads detect bodies on `ally_body`. Melee attacks, shockwaves, and projectiles query the opposing hurtbox layer and `destroyable`. Each matching `Area2D` is a direct child of the pawn or prop that receives the hit through `IDamageable`.
+
 ## Ignore Boundaries
 
 - **Godot ignores (`.gdignore`):** `simulation/`, `tests/`, and `tools/` are hidden from the Godot editor/importer.

@@ -18,7 +18,7 @@ internal static class RangedCombat
         using var query = PhysicsRayQueryParameters2D.Create(
             shooter.BodyCenter,
             target.BodyCenter,
-            collisionMask: ~PhysicsLayers.ForFaction(shooter.Faction),
+            collisionMask: PhysicsLayers.Static | target.CollisionLayer,
             exclude: [shooter.GetRid()]);
         var hit = shooter.GetWorld2D().DirectSpaceState.IntersectRay(query);
         return hit.Count == 0 || hit[PhysicsHitKeys.Collider].AsGodotObject() == target;

@@ -72,12 +72,6 @@ public partial class Pawn : CharacterBody2D, IDamageable
 
         AddToGroup(GroupName);
 
-        uint factionLayer = PhysicsLayers.ForFaction(Faction);
-        if (factionLayer != 0)
-        {
-            CollisionLayer = factionLayer;
-        }
-
         Simulation = new PawnState(
             initialWeapon: null,
             PawnState.DefaultFacing,

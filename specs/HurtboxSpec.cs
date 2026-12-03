@@ -27,6 +27,10 @@ public sealed class HurtboxSpec
         await runner.AwaitIdleFrame();
 
         var pawn = (Pawn)runner.Scene();
+        bool isPlayer = scenePath == SpecScenes.Player;
+        AssertThat(pawn.CollisionLayer).IsEqual(isPlayer ? PhysicsLayers.AllyBody : PhysicsLayers.EnemyBody);
+        var hurtboxArea = pawn.GetNode<Area2D>("HurtboxArea");
+        AssertThat(hurtboxArea.CollisionLayer).IsEqual(isPlayer ? PhysicsLayers.AllyHurtbox : PhysicsLayers.EnemyHurtbox);
         AssertThat(pawn.Facing).IsEqual(FacingDirection.Right);
         AssertThat(pawn.Hurtbox.ActiveFacing).IsEqual(FacingDirection.Right);
         AssertThat(pawn.BodyCenter).IsEqual(pawn.Hurtbox.WorldCenter);

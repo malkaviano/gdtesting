@@ -1,21 +1,30 @@
-"""Draw the 16px oak barrel with iron hoops for the prop scene."""
+"""Draw the intact oak barrel and its scattered staves and hoops."""
 
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
 
+PALETTE = {
+    "#": "#322636",  # Outline
+    "s": "#664034",  # Oak, dark to light
+    "w": "#985938",
+    "a": "#c0854b",
+    "h": "#e3ad6b",
+    "i": "#414650",  # Iron, dark to light
+    "m": "#677178",
+    "+": "#a2afb0",
+}
+
+
+def paint_pixels(draw, rows, x=0, y=0):
+    for dy, row in enumerate(rows):
+        for dx, pixel in enumerate(row):
+            if pixel != ".":
+                draw.point((x + dx, y + dy), fill=PALETTE[pixel])
+
+
 def build_barrel() -> Image.Image:
-    palette = {
-        "#": "#322636",  # Outline
-        "s": "#664034",  # Oak, dark to light
-        "w": "#985938",
-        "a": "#c0854b",
-        "h": "#e3ad6b",
-        "i": "#414650",  # Iron, dark to light
-        "m": "#677178",
-        "+": "#a2afb0",
-    }
     rows = (
         "................",
         ".....######.....",
@@ -37,12 +46,53 @@ def build_barrel() -> Image.Image:
     image = Image.new("RGBA", (16, 16))
     draw = ImageDraw.Draw(image)
     draw.ellipse((1, 12, 15, 15), fill=(23, 20, 30, 80))
-    for y, row in enumerate(rows):
-        for x, pixel in enumerate(row):
-            if pixel != ".":
-                draw.point((x, y), fill=palette[pixel])
+    paint_pixels(draw, rows)
+    return image
+
+
+def build_destroyed_barrel() -> Image.Image:
+    image = Image.new("RGBA", (24, 16))
+    draw = ImageDraw.Draw(image)
+    draw.ellipse((4, 10, 19, 15), fill=(23, 20, 30, 80))
+
+    # Jagged staves above the dark hollow, still held together by the lower hoop.
+    paint_pixels(draw, (
+        "...h.........",
+        "..#a......h..",
+        "..#aw...a#a..",
+        ".h#aw#.#s#w#.",
+        ".#was###s#ws.",
+        ".#awsssssaws.",
+        "#hwahwssawws#",
+        ".m++mmmmiiis.",
+        ".#waaawwsss#.",
+        "...#######...",
+    ), 5, 5)
+
+    # Two fallen pieces of oak and the bent upper hoop lying on its side.
+    paint_pixels(draw, (
+        "ha#.....",
+        "#haw#...",
+        ".#haaw#.",
+        "...#wws#",
+        ".....#s#",
+    ), 0, 8)
+    paint_pixels(draw, (
+        ".....ah#",
+        "...#ahw#",
+        "..#aaws.",
+        ".#aws#..",
+        "#ws#....",
+    ), 16, 5)
+    paint_pixels(draw, (
+        "..+++mi..",
+        ".m.....i.",
+        "..immmii.",
+    ), 15, 12)
     return image
 
 
 if __name__ == "__main__":
-    build_barrel().save(Path(__file__).resolve().parents[1] / "assets/sprites/barrel_16x16.png")
+    sprites = Path(__file__).resolve().parents[1] / "assets/sprites"
+    build_barrel().save(sprites / "barrel_16x16.png")
+    build_destroyed_barrel().save(sprites / "barrel_destroyed_24x16.png")

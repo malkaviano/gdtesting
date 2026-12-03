@@ -44,6 +44,16 @@ internal static class CombatQueries
         return actor.MoveAndCollide(displacement, testOnly: true)?.GetTravel() ?? displacement;
     }
 
+    public static IDamageable? FindDamageReceiver(Godot.Collections.Dictionary hit)
+    {
+        if (hit.TryGetValue(PhysicsHitKeys.Collider, out Variant collider) && collider.AsGodotObject() is Area2D hurtbox)
+        {
+            return hurtbox.GetParent() as IDamageable;
+        }
+
+        return null;
+    }
+
     public static Godot.Collections.Array<Godot.Collections.Dictionary> QueryAttackTargets(
         Pawn actor, Vector2 startCenter, Vector2 endCenter, float radius)
     {
@@ -73,7 +83,8 @@ internal static class CombatQueries
             Shape = shape,
             Transform = transform,
             CollisionMask = PhysicsLayers.AttackMaskFor(actor.Faction),
-            Exclude = [actor.GetRid()],
+            CollideWithAreas = true,
+            CollideWithBodies = false,
         })
         {
             return actor.GetWorld2D().DirectSpaceState.IntersectShape(query);
