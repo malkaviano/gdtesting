@@ -7,7 +7,8 @@
 
 [sub_resource type="Resource" id="Effect_Swipe"]
 script = ExtResource("3_melee")
-Radius = 11.0
+ForwardOffset = 1.0
+Radius = 8.0
 TriggerTimeSeconds = 0.4
 Knockback = 12.0
 
@@ -19,7 +20,7 @@ Effects = [SubResource("Effect_Swipe")]
 [resource]
 script = ExtResource("1_weapon")
 CooldownSeconds = 0.6
-EngagementRange = 10.0
+EngagementRange = 5.0
 PrimaryMoves = [SubResource("Move_Swipe")]
 Kind = 4
 Frames = ExtResource("4_frames")

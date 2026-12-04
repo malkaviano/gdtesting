@@ -39,6 +39,7 @@ collision_mask = 13
 motion_mode = 1
 script = ExtResource("1_pawn")
 Faction = 0
+MaxHealth = 50
 InitialWeapon = ExtResource("6_greatsword")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=499818717]
