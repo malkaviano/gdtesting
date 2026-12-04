@@ -2,10 +2,16 @@
 
 [ext_resource type="Script" uid="uid://c7cu877rxjm4e" path="res://scenes/projectiles/Projectile.cs" id="1_script"]
 [ext_resource type="SpriteFrames" uid="uid://b2gkfq5cd8alk" path="res://assets/sprites/venom_glob_frames.tres" id="2_frames"]
+[ext_resource type="PackedScene" path="res://scenes/effects/venom_trail.tscn" id="3_trail"]
+[ext_resource type="PackedScene" path="res://scenes/effects/venom_splash.tscn" id="4_splash"]
 
-[node name="VenomGlob" type="AnimatedSprite2D" unique_id=1722778687]
+[node name="VenomGlob" type="AnimatedSprite2D" unique_id=1722778687 node_paths=PackedStringArray("Trail")]
 texture_filter = 1
 sprite_frames = ExtResource("2_frames")
 animation = &"venom_down"
 script = ExtResource("1_script")
 AnimationPrefix = "venom"
+Trail = NodePath("VenomTrail")
+ImpactScene = ExtResource("4_splash")
+
+[node name="VenomTrail" parent="." instance=ExtResource("3_trail")]

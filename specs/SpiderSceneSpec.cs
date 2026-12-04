@@ -8,6 +8,7 @@ using GdTesting.Scenes.Player;
 using GdTesting.Scenes.Projectiles;
 using GdTesting.Scenes.Weapons;
 using GdTesting.Simulation;
+using GdTesting.Simulation.Combat;
 using GdTesting.Simulation.Weapons;
 using static GdUnit4.Assertions;
 
@@ -60,6 +61,25 @@ public sealed class SpiderSceneSpec
 
         AssertInt(player.Health).IsEqual(player.MaxHealth - 1);
         AssertInt(world.GetChildren().OfType<Projectile>().Count()).IsEqual(0);
+    }
+
+    [TestCase]
+    public async Task VenomSpritePointsAlongItsWorldSpaceFlight()
+    {
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.SpiderArena, autoFree: true);
+        await runner.AwaitIdleFrame();
+
+        var arena = (Node2D)runner.Scene();
+        arena.Rotation = 0.3f;
+        var spider = arena.GetNode<Pawn>(SceneNodeNames.Spider);
+        var weapon = (RangedWeaponProfile)spider.EquippedProfile!;
+        var aim = new System.Numerics.Vector2(-3, -4);
+        weapon.ProjectileEmitter!.Fire(spider, spider.BodyCenter, FacingDirection.Up, aim, new ProjectileSpec(135, 2), 0);
+
+        var projectile = arena.GetChildren().OfType<Projectile>().Single();
+        AssertString(projectile.Animation.ToString()).IsEqual("venom_up");
+        Vector2 tipDirection = projectile.GlobalTransform.BasisXform(Vector2.Up);
+        AssertBool(tipDirection.Normalized().IsEqualApprox(new Vector2(-0.6f, -0.8f))).IsTrue();
     }
 
     [TestCase]

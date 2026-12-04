@@ -56,8 +56,8 @@ public abstract partial class ProjectileEmitterProfile : Resource
             ResolveLaunch(shooter, bodyCenter, facing, aimDirection);
 
         var projectile = ProjectileScene!.Instantiate<Projectile>();
-        projectile.Launch(direction, facing, spec, targetMask, shooter);
         shooter.AddSibling(projectile);
         projectile.GlobalPosition = spawnPosition;
+        projectile.Launch(direction, facing, spec, targetMask, shooter);
     }
 }

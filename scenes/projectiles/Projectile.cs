@@ -13,6 +13,12 @@ public partial class Projectile : AnimatedSprite2D
     [Export]
     public string AnimationPrefix { get; set; } = AnimationNames.Bolt;
 
+    [Export]
+    public GpuParticles2D? Trail { get; set; }
+
+    [Export]
+    public PackedScene? ImpactScene { get; set; }
+
     private ProjectileFlight? _flight;
     private uint _targetMask;
     private Node? _source;
@@ -32,6 +38,9 @@ public partial class Projectile : AnimatedSprite2D
         _targetMask = targetMask;
         _source = source;
         Play(AnimationNames.ForDirection(AnimationPrefix, spriteFacing));
+        var frameDirection = spriteFacing.ToUnitVector();
+        var spriteForward = new Vector2(frameDirection.X, frameDirection.Y);
+        GlobalRotation = spriteForward.AngleTo(new Vector2(_flight.Direction.X, _flight.Direction.Y));
     }
 
     /// <summary>
@@ -62,14 +71,32 @@ public partial class Projectile : AnimatedSprite2D
             System.Numerics.Vector2 dir = _flight.Direction;
             Vector2 knockback = new Vector2(dir.X, dir.Y) * _flight.Spec.Knockback;
             target.ReceiveHit(new HitInfo(_flight.Spec.Damage, knockback, source));
-            QueueFree();
+            if (ImpactScene is not null)
+            {
+                var impact = ImpactScene.Instantiate<Node2D>();
+                AddSibling(impact);
+                impact.GlobalPosition = hit["position"].AsVector2();
+            }
+            FinishFlight();
             return;
         }
 
         GlobalPosition = end;
         if (_flight.HasExpired)
         {
-            QueueFree();
+            FinishFlight();
         }
+    }
+
+    private void FinishFlight()
+    {
+        if (Trail is { SpeedScale: > 0 } trail)
+        {
+            trail.Emitting = false;
+            trail.Reparent(GetParent());
+            var timer = GetTree().CreateTimer(trail.Lifetime / trail.SpeedScale, processAlways: false);
+            timer.Connect(SceneTreeTimer.SignalName.Timeout, new Callable(trail, Node.MethodName.QueueFree));
+        }
+        QueueFree();
     }
 }
