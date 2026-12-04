@@ -100,11 +100,22 @@ internal static class MeleeCombat
             if (CombatQueries.FindDamageReceiver(hit) is { } target
                 && (alreadyHit is null || alreadyHit.Add(target)))
             {
-                target.ReceiveHit(new HitInfo(melee.Damage, knockback, attacker, holdDurationSeconds));
+                Vector2? impactPosition = target is Pawn pawn
+                    ? FindImpactPosition(pawn.BodyCenter, startCenter, endCenter, melee.Radius)
+                    : null;
+                target.ReceiveHit(new HitInfo(melee.Damage, knockback, attacker, holdDurationSeconds, impactPosition));
                 hitAny = true;
             }
         }
 
         return hitAny;
+    }
+
+    private static Vector2 FindImpactPosition(Vector2 targetCenter, Vector2 start, Vector2 end, float radius)
+    {
+        Vector2 nearestCenter = start.DistanceSquaredTo(end) <= CombatQueries.SweepEpsilon * CombatQueries.SweepEpsilon
+            ? end
+            : Geometry2D.GetClosestPointToSegment(targetCenter, start, end);
+        return nearestCenter + (targetCenter - nearestCenter).LimitLength(radius);
     }
 }

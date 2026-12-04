@@ -23,6 +23,7 @@
 [ext_resource type="Resource" uid="uid://bor28xxr87mjh" path="res://assets/weapons/longsword_1h_kite_shield.tres" id="sword_kite_shield"]
 [ext_resource type="Resource" uid="uid://c2o0bntlw04k3" path="res://assets/weapons/warhammer_2h.tres" id="warhammer_2h"]
 [ext_resource type="Script" uid="uid://byw1tqnm3cqdl" path="res://scenes/weapons/WeaponEffects.cs" id="weapon_effects"]
+[ext_resource type="PackedScene" path="res://scenes/effects/blood_splash.tscn" id="blood_splash"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_cnsyf"]
 size = Vector2(8, 7)
@@ -38,6 +39,7 @@ collision_layer = 4
 collision_mask = 13
 motion_mode = 1
 script = ExtResource("1_pawn")
+MeleeImpactScene = ExtResource("blood_splash")
 Faction = 0
 MaxHealth = 50
 InitialWeapon = ExtResource("6_greatsword")

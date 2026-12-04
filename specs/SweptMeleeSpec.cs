@@ -103,6 +103,12 @@ public sealed class SweptMeleeSpec
         // Repeating the query within the same attack deduplicates already-hit targets.
         AssertBool(MeleeCombat.Strike(player, FacingDirection.Right, sweptStrike, startCenter, endCenter, hitTargets)).IsFalse();
         AssertInt(spider.Health).IsEqual(spider.MaxHealth - 1);
+
+        var splash = world.GetChildren().OfType<GpuParticles2D>().Single();
+        AssertString(splash.SceneFilePath).IsEqual("res://scenes/effects/blood_splash.tscn");
+        AssertBool(splash.GlobalPosition.IsEqualApprox(spider.BodyCenter)).IsTrue();
+        await runner.AwaitMillis(500);
+        AssertBool(GodotObject.IsInstanceValid(splash)).IsFalse();
     }
 
     [TestCase]

@@ -30,6 +30,9 @@ public partial class Pawn : CharacterBody2D, IDamageable
     [Export]
     public WeaponProfile? InitialWeapon { get; set; }
 
+    [Export]
+    public PackedScene? MeleeImpactScene { get; set; }
+
     private AnimatedSprite2D _anim = null!;
     private IHurtbox? _hurtbox;
     private WeaponEffects? _weaponEffects;
@@ -216,6 +219,12 @@ public partial class Pawn : CharacterBody2D, IDamageable
         {
             _flashTime = HitFlashDuration;
             _anim.SelfModulate = new Color(1.0f, 0.5f, 0.5f);
+            if (hit.MeleeImpactPosition is { } position && MeleeImpactScene is not null)
+            {
+                var splash = MeleeImpactScene.Instantiate<Node2D>();
+                AddSibling(splash);
+                splash.GlobalPosition = position;
+            }
         }
 
         if (hit.HoldDurationSeconds > 0.0 && Simulation.IsAlive)

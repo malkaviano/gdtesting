@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/particle_droplet.png" id="1_droplet"]
+
+[sub_resource type="Gradient" id="DropletFade"]
+offsets = PackedFloat32Array(0, 0.55, 1)
+colors = PackedColorArray(1, 1, 1, 1, 0.59, 0.91, 0.58, 1, 0.31, 0.57, 0.375, 0)
+
+[sub_resource type="GradientTexture1D" id="ColorRamp"]
+gradient = SubResource("DropletFade")
+
+[sub_resource type="ParticleProcessMaterial" id="SplashMaterial"]
+particle_flag_disable_z = true
+spread = 180.0
+initial_velocity_min = 26.0
+initial_velocity_max = 55.0
+gravity = Vector3(0, 24, 0)
+damping_min = 26.0
+damping_max = 40.0
+scale_min = 0.45
+scale_max = 1.0
+color_ramp = SubResource("ColorRamp")
+
+[node name="DropletSplash" type="GPUParticles2D"]
+z_index = 1
+texture_filter = 1
+emitting = false
+amount = 12
+lifetime = 0.32
+one_shot = true
+explosiveness = 1.0
+local_coords = true
+fixed_fps = 60
+texture = ExtResource("1_droplet")
+process_material = SubResource("SplashMaterial")
+
+[connection signal="finished" from="." to="." method="queue_free"]
+[connection signal="ready" from="." to="." method="restart"]

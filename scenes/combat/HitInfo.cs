@@ -9,4 +9,5 @@ public readonly record struct HitInfo(
     int Damage,
     Vector2 Knockback,
     Node? Source = null,
-    double HoldDurationSeconds = 0.0);
+    double HoldDurationSeconds = 0.0,
+    Vector2? MeleeImpactPosition = null);

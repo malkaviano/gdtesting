@@ -10,6 +10,7 @@
 [ext_resource type="Script" uid="uid://c8fs1nvkthgvt" path="res://scenes/combat/MirroredHurtboxPolygon.cs" id="mirrored_polygon"]
 [ext_resource type="Script" uid="uid://ggm0yq3l6f0a" path="res://scenes/debug/PawnPreview.cs" id="pawn_preview"]
 [ext_resource type="Script" uid="uid://byw1tqnm3cqdl" path="res://scenes/weapons/WeaponEffects.cs" id="weapon_effects"]
+[ext_resource type="PackedScene" path="res://scenes/effects/blood_splash.tscn" id="blood_splash"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_2medl"]
 size = Vector2(19, 11)
@@ -25,6 +26,7 @@ collision_layer = 8
 collision_mask = 13
 motion_mode = 1
 script = ExtResource("1_pawn")
+MeleeImpactScene = ExtResource("blood_splash")
 Faction = 1
 MoveSpeed = 68.0
 MaxHealth = 4
