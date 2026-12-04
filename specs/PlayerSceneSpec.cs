@@ -301,16 +301,15 @@ public sealed class PlayerSceneSpec
         FacingDirection facing,
         string expectedProjectileAnimation)
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.SkeletonArena, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var world = runner.Scene();
-        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
-        var target = world.GetNode<Pawn>(SceneNodeNames.Skeleton);
+        var world = new Node2D();
+        ISceneRunner runner = ISceneRunner.Load(world, autoFree: true);
+        var player = GD.Load<PackedScene>(SpecScenes.Player).Instantiate<Pawn>();
+        var target = GD.Load<PackedScene>(SpecScenes.Skeleton).Instantiate<Pawn>();
+        world.AddChild(player);
+        world.AddChild(target);
         target.SetPhysicsProcess(false);
-        await runner.SimulateKeyPressed(Key.Key6).AwaitInputProcessed();
-
         target.GlobalPosition += player.BodyCenter - target.BodyCenter + new Vector2(offsetX, offsetY);
+        await runner.SimulateKeyPressed(Key.Key6).AwaitInputProcessed();
         player.Simulation.SetFacing(facing);
         int startHealth = target.Health;
 
