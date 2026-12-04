@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" uid="uid://trgj33twqb8y" path="res://scenes/world/teleport_pad.tscn" id="2_pad"]
 [ext_resource type="PackedScene" uid="uid://dp1w0l0hbmbl3" path="res://scenes/props/barrel.tscn" id="3_25m8j"]
 [ext_resource type="PackedScene" path="res://scenes/props/barrel_24px.tscn" id="barrel_24px"]
+[ext_resource type="PackedScene" path="res://scenes/npcs/mage.tscn" id="mage"]
 
 [node name="DemoWorld" type="Node2D" unique_id=1261749002]
 y_sort_enabled = true
@@ -52,3 +53,12 @@ position = Vector2(206, 147)
 
 [node name="Barrel2" parent="." unique_id=779194561 instance=ExtResource("barrel_24px")]
 position = Vector2(168, 147)
+
+[node name="Mage" parent="." instance=ExtResource("mage")]
+position = Vector2(113, 55)
+
+[node name="MagePracticeTimer" type="Timer" parent="."]
+wait_time = 3.0
+autostart = true
+
+[connection signal="timeout" from="MagePracticeTimer" to="Mage" method="Cast"]
