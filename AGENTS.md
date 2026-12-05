@@ -16,4 +16,6 @@ Mandatory instructions for agents working in this repository.
 - [agents/architecture.md](agents/architecture.md) — C# (`net10.0`) and Godot 4.7 project layout, simulation vs scene boundaries, and build configuration.
 - [agents/testing.md](agents/testing.md) — xUnit simulation tests (`tests/`), GdUnit4 scene specs (`specs/`), and test commands.
 - [agents/sprites.md](agents/sprites.md) — Godot 4 spritesheet conventions, animation specs, and `tools/` Python generators.
+- [docs/docker.md](docs/docker.md) — Build the Ubuntu test image and run a branch in a disposable container.
+- [docs/harness.md](docs/harness.md) — Gameplay design review using Firebolt as an example of what tests, clips, and playtesting can establish.
 - [docs/weapons.md](docs/weapons.md) — Implemented weapon stances, controls, and combat design notes.

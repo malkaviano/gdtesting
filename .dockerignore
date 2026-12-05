@@ -1,0 +1,6 @@
+**
+!GdTesting.sln
+!GdTesting.csproj
+!simulation/GdTesting.Simulation/*.csproj
+!tests/GdTesting.Simulation.Tests/*.csproj
+!docker/run-tests.sh
