@@ -14,7 +14,7 @@ namespace GdTesting.Specs;
 public sealed class TeleportHubSceneSpec
 {
     [TestCase]
-    public async Task HubHasNoEnemiesAndSixValidTwoWayArenaPads()
+    public async Task HubHasNoEnemiesAndSevenValidTwoWayArenaPads()
     {
         ISceneRunner hubRunner = ISceneRunner.Load(SpecScenes.Hub, autoFree: true);
         await hubRunner.AwaitIdleFrame();
@@ -23,7 +23,7 @@ public sealed class TeleportHubSceneSpec
         AssertInt(hub.GetChildren().OfType<Pawn>().Count(pawn => pawn.Faction == Faction.Enemy)).IsEqual(0);
 
         var pads = hub.GetChildren().OfType<TeleportPad>().ToArray();
-        AssertInt(pads.Length).IsEqual(6);
+        AssertInt(pads.Length).IsEqual(7);
 
         foreach (TeleportPad pad in pads)
         {

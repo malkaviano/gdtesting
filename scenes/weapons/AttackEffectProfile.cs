@@ -11,6 +11,7 @@ internal enum AttackEffectCategory
     DirectMelee,
     DerivedArea,
     Projectile,
+    CastRelease,
 }
 
 /// <summary>

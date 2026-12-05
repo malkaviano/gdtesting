@@ -60,8 +60,9 @@ The axe cuts for 1 damage at 0.092 s. Its overhead chop steps forward 5 px and d
 
 ## Hub & Enemy Arenas (`TeleportPad`)
 
-[demo_world.tscn](../scenes/demo_world.tscn) serves as an enemy-free Hub containing six two-way [TeleportPad.cs](../scenes/world/TeleportPad.cs) portals leading to dedicated arenas under `scenes/arenas/`, each with a return `Hub` pad:
+[demo_world.tscn](../scenes/demo_world.tscn) serves as an enemy-free Hub containing seven two-way [TeleportPad.cs](../scenes/world/TeleportPad.cs) portals leading to dedicated arenas under `scenes/arenas/`, each with a return `Hub` pad:
 
+- The [mage arena](../scenes/arenas/mage_arena.tscn) contains a ranged enemy with a [staff](../assets/weapons/mage_staff.tres). The mage casts within a 96 px surface gap and clear line of sight. At 0.311 s the caster emits `CastReleased(origin, direction)` from the staff tip using the aim captured at windup. Connect a spell to this signal on the individual mage. Recovery begins at 0.689 s and lasts 2.3 s.
 - **Brown Bear ([brown_bear_arena.tscn](../scenes/arenas/brown_bear_arena.tscn)):** `MaxHealth = 3`, `MoveSpeed = 30.0f`, `BearClawsWeapon` (`10 px` surface engagement, `1` damage + `12 px` knockback at `0.40 s`, `0.60 s` cooldown).
 - **Wolf ([wolf_arena.tscn](../scenes/arenas/wolf_arena.tscn)):** `MaxHealth = 2`, `MoveSpeed = 52.0f`, `WolfBiteWeapon` (`18 px` surface engagement, `0.24 s` crouch, `16 px` forward pounce, `1` damage + `6 px` knockback across `0.24–0.38 s`, `0.50 s` cooldown).
 - **Spider ([spider_arena.tscn](../scenes/arenas/spider_arena.tscn)):** Top-down `MaxHealth = 2`, `MoveSpeed = 42.0f`, `SpiderVenomWeapon` (`90 px` surface engagement, `0.35 s` charge, aimed [venom_glob.tscn](../scenes/projectiles/venom_glob.tscn) at `135 px/s`, `1` damage, `0.80 s` cooldown).

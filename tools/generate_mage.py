@@ -1,4 +1,4 @@
-"""Draw the mage's idle and staff-casting poses and pack their Godot animations."""
+"""Draw the mage's idle, walking, and staff-casting poses and pack their Godot animations."""
 
 import argparse
 from pathlib import Path
@@ -98,22 +98,27 @@ def draw_arm(draw, shoulder, grip):
     draw.point((gx, gy - 1), fill=COLORS["h"])
 
 
-def draw_pose(view, pose):
+def draw_pose(view, pose, stride=0):
     if view == "left":
-        return draw_pose("right", pose).transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        return draw_pose("right", pose, stride).transpose(Image.Transpose.FLIP_LEFT_RIGHT)
 
     image = Image.new("RGBA", (CELL, CELL))
     draw = ImageDraw.Draw(image)
     draw.ellipse((23, 42, 41, 46), fill=PAL["shd_out"])
     draw.ellipse((26, 43, 39, 45), fill=PAL["shd_in"])
-    draw.rectangle((27, 43, 30, 45), fill=PAL["out_boot"])
-    draw.rectangle((34, 43, 37, 45), fill=PAL["out_boot"])
-    draw.line((27, 44, 29, 44), fill="#876052")
-    draw.line((35, 44, 37, 44), fill="#876052")
+    dx = stride if view == "right" else 0
+    dy = stride if view != "right" else 0
+    draw.rectangle((27 - dx, 43 - dy, 30 - dx, 45 - dy), fill=PAL["out_boot"])
+    draw.rectangle((34 + dx, 43 + dy, 37 + dx, 45 + dy), fill=PAL["out_boot"])
+    draw.line((27 - dx, 44 - dy, 29 - dx, 44 - dy), fill="#876052")
+    draw.line((35 + dx, 44 + dy, 37 + dx, 44 + dy), fill="#876052")
 
     grip, tip = {"right": SIDE, "down": FRONT, "up": BACK}[view][pose]
     lean = (0, -1, -2, 2, 1, 0)[pose] if view == "right" else 0
     bob = (0, 1, -1, 1, 0, 0)[pose]
+    bob -= abs(stride)
+    grip = (grip[0] + stride, grip[1] - abs(stride))
+    tip = (tip[0] + stride, tip[1] - abs(stride))
     shoulder = (33 + lean, 30 + bob)
     if view == "up":
         draw_staff(draw, grip, tip)
@@ -133,6 +138,9 @@ def draw_pose(view, pose):
     return image
 
 
+POSES = [(pose, 0) for pose in range(len(SIDE))] + [(0, -1), (0, 1)]
+
+
 def write_frames(path, atlas_name):
     header = '[gd_resource type="SpriteFrames" format=3]'
     if path.exists():
@@ -140,12 +148,13 @@ def write_frames(path, atlas_name):
     lines = [header, "", f'[ext_resource type="Texture2D" path="res://assets/sprites/{atlas_name}" id="atlas"]', ""]
     animations = []
     for row, view in enumerate(DIRECTIONS):
-        for col in range(len(SIDE)):
+        for col in range(len(POSES)):
             lines.extend([f'[sub_resource type="AtlasTexture" id="{view}_{col}"]',
                           'atlas = ExtResource("atlas")',
                           f'region = Rect2({col * CELL}, {row * CELL}, {CELL}, {CELL})', ""])
         for name, poses, loop, fps in (
             ("idle", [(0, 1.0)], "true", 5),
+            ("walk", [(6, 1.0), (0, 1.0), (7, 1.0), (0, 1.0)], "true", 8),
             ("cast", [(1, 1.0), (2, 1.8), (3, 1.4), (4, 1.0), (5, 1.0)], "false", 9),
         ):
             frames = ", ".join(f'{{"duration": {duration}, "texture": SubResource("{view}_{col}")}}'
@@ -160,10 +169,10 @@ def main():
     parser.add_argument("--out-dir", type=Path, default=SPRITES_DIR)
     parser.add_argument("--replace", action="store_true")
     args = parser.parse_args()
-    atlas = Image.new("RGBA", (CELL * len(SIDE), CELL * len(DIRECTIONS)))
+    atlas = Image.new("RGBA", (CELL * len(POSES), CELL * len(DIRECTIONS)))
     for row, view in enumerate(DIRECTIONS):
-        for col in range(len(SIDE)):
-            atlas.paste(draw_pose(view, col), (CELL * col, CELL * row))
+        for col, (pose, stride) in enumerate(POSES):
+            atlas.paste(draw_pose(view, pose, stride), (CELL * col, CELL * row))
     path = write_png_checked(atlas, args.out_dir / "mage_64x64.png", replace=args.replace)
     write_frames(args.out_dir / "mage_frames.tres", path.name)
 

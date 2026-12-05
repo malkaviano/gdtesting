@@ -15,4 +15,5 @@ public enum WeaponKind
     ZombieBite = 7,
     SkeletonAxe = 8,
     WerewolfClaws = 9,
+    MageStaff = 10,
 }

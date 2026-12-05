@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="StaffWeaponProfile" format=3]
+
+[ext_resource type="Script" path="res://scenes/weapons/StaffWeaponProfile.cs" id="staff"]
+[ext_resource type="Script" path="res://scenes/weapons/AttackMoveProfile.cs" id="move"]
+[ext_resource type="Script" path="res://scenes/weapons/CastReleaseProfile.cs" id="release"]
+[ext_resource type="SpriteFrames" path="res://assets/sprites/mage_frames.tres" id="frames"]
+
+[sub_resource type="Resource" id="Release"]
+script = ExtResource("release")
+TriggerTimeSeconds = 0.3111111111111111
+
+[sub_resource type="Resource" id="Cast"]
+script = ExtResource("move")
+AnimationPrefix = "cast"
+DurationSeconds = 0.6888888888888889
+Effects = [SubResource("Release")]
+
+[resource]
+script = ExtResource("staff")
+Kind = 10
+Frames = ExtResource("frames")
+PrimaryMoves = [SubResource("Cast")]
+EngagementRange = 96.0
+CooldownSeconds = 2.3
+TipOffsets = Dictionary[int, Vector2]({0: Vector2(8, -4), 1: Vector2(-29, -24), 2: Vector2(28, -24), 3: Vector2(-10, -30)})

@@ -68,6 +68,7 @@ internal static class AttackEffectHandlers
         new MeleeEffectHandler(),
         new ShockwaveEffectHandler(),
         new ProjectileEffectHandler(),
+        new CastReleaseHandler(),
     ];
 
     public static bool? Resolve(Pawn wielder, AttackEffectNotification notification, ISet<IDamageable> hitTargets) =>
@@ -162,6 +163,20 @@ internal static class AttackEffectHandlers
                 effect.Radius,
                 EffectGizmoPalette.DerivedEffect,
                 MergesAcrossTicks: false);
+        }
+    }
+
+    private sealed class CastReleaseHandler : AttackEffectHandler<CastReleaseEffect>
+    {
+        protected override bool? Resolve(Pawn wielder, CastReleaseEffect effect, AttackEffectNotification notification, ISet<IDamageable> hitTargets)
+        {
+            if (wielder.EquippedProfile is not StaffWeaponProfile staff
+                || wielder.GetChildren().OfType<SpellCaster>().FirstOrDefault() is not { } caster)
+            {
+                throw new InvalidOperationException($"Cast release on '{wielder.Name}' requires a staff and a SpellCaster.");
+            }
+            caster.Release(wielder, staff, notification);
+            return null;
         }
     }
 

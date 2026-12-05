@@ -7,7 +7,7 @@ using GdTesting.Simulation.Pawns;
 namespace GdTesting.Scenes.Enemies;
 
 /// <summary>
-/// Specialized AI controller firing projectile attacks only when line of sight to the target is unobstructed.
+/// Starts ranged attacks with an unobstructed line of sight to the target.
 /// </summary>
 public partial class RangedChaseController : EnemyController
 {
@@ -19,7 +19,7 @@ public partial class RangedChaseController : EnemyController
         double delta)
     {
         AttackMove? move = pawn.Simulation.PreviewPrimaryAttack();
-        if (move is null || !move.Effects.OfType<ProjectileShotEffect>().Any())
+        if (move is null || !move.Effects.Any(effect => effect is ProjectileShotEffect or CastReleaseEffect))
         {
             return intent with { Attack = null };
         }

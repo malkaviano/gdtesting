@@ -26,6 +26,7 @@ public sealed class WeaponProfileSpec
         [WeaponKind.Greatsword2H] = "res://assets/weapons/greatsword_2h.tres",
         [WeaponKind.BearClaws] = "res://assets/weapons/bear_claws.tres",
         [WeaponKind.WolfBite] = "res://assets/weapons/wolf_bite.tres",
+        [WeaponKind.MageStaff] = "res://assets/weapons/mage_staff.tres",
         [WeaponKind.SpiderVenom] = "res://assets/weapons/spider_venom.tres",
         [WeaponKind.ZombieBite] = "res://assets/weapons/zombie_bite.tres",
         [WeaponKind.SkeletonAxe] = "res://assets/weapons/skeleton_axe.tres",
@@ -105,6 +106,10 @@ public sealed class WeaponProfileSpec
                 var projectile = ranged.ProjectileScene!.Instantiate<Projectile>();
                 runner.Scene().AddChild(projectile);
                 AssertDirectionalAnimations(projectile.SpriteFrames, projectile.AnimationPrefix);
+            }
+            else if (kind == WeaponKind.MageStaff)
+            {
+                AssertObject(armedProfile).IsInstanceOf<StaffWeaponProfile>();
             }
             else
             {
@@ -720,6 +725,12 @@ public sealed class WeaponProfileSpec
             else
             {
                 AssertFloat((float)authoredEffect.TriggerTimeSeconds).IsLess((float)authoredProfile.DurationSeconds);
+                if (authoredEffect is CastReleaseProfile cast)
+                {
+                    var release = (CastReleaseEffect)resolvedMove.Effect!;
+                    AssertFloat((float)release.TriggerTimeSeconds).IsEqual((float)cast.TriggerTimeSeconds);
+                    continue;
+                }
                 if (authoredEffect is ShockwaveProfile shockwaveProfile)
                 {
                     AssertFloat(shockwaveProfile.Radius).IsGreater(0.0f);

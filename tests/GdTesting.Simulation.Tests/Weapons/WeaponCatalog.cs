@@ -1,4 +1,5 @@
 using GdTesting.Simulation.Weapons;
+using GdTesting.Simulation.Combat;
 
 namespace GdTesting.Simulation.Tests.Weapons;
 
@@ -22,6 +23,9 @@ public static class WeaponCatalog
         WeaponKind.ZombieBite => new ZombieBiteWeapon(),
         WeaponKind.SkeletonAxe => new SkeletonAxeWeapon(),
         WeaponKind.WerewolfClaws => new WerewolfClawsWeapon(),
+        WeaponKind.MageStaff => new ConfiguredWeapon(kind, 2.3,
+            [new AttackMove("cast", 6.2 / 9, AttackMotion.None, new CastReleaseEffect(2.8 / 9))],
+            engagementRange: 96),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unsupported weapon kind."),
     };
 }

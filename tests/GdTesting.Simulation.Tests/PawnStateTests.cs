@@ -10,6 +10,23 @@ namespace GdTesting.Simulation.Tests;
 public sealed class PawnStateTests
 {
     [Fact]
+    public void StaffReleasesOnceWithTheAimCapturedAtCastStart()
+    {
+        var pawn = new PawnState(WeaponCatalog.Create(WeaponKind.MageStaff));
+        var aim = new Vector2(3, 4);
+        var windup = pawn.Step(new PawnIntent(Vector2.Zero, AttackInput.Primary, FacingDirection.Down, aim), 0.30);
+        Assert.Equal("cast_down", windup.AnimationName);
+        Assert.Empty(windup.AllTriggeredEffects);
+        var release = pawn.Step(default, 0.02);
+        Assert.IsType<CastReleaseEffect>(Assert.Single(release.AllTriggeredEffects).Effect);
+        Assert.Equal(Vector2.Normalize(aim), release.AimDirection);
+        var recovery = pawn.Step(default, 0.38);
+        Assert.Empty(recovery.AllTriggeredEffects);
+        Assert.Equal("idle_down", recovery.AnimationName);
+        Assert.True(pawn.IsOnCooldown);
+    }
+
+    [Fact]
     public void DefaultsToUnarmedAliveFacingRightIdle()
     {
         var pawn = new PawnState();

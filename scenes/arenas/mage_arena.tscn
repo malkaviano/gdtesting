@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://bnge2xecih4a7" path="res://scenes/player/player.tscn" id="1_player"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/mage.tscn" id="2_enemy"]
+[ext_resource type="PackedScene" path="res://scenes/world/teleport_pad.tscn" id="3_pad"]
+
+[node name="MageArena" type="Node2D" unique_id=1273690972]
+y_sort_enabled = true
+
+[node name="ReturnPad" parent="." unique_id=1006622097 instance=ExtResource("3_pad")]
+position = Vector2(34, 96)
+TargetScenePath = "res://scenes/demo_world.tscn"
+DestinationLabel = "Hub"
+PadTint = Color(1, 0.88, 0.45, 1)
+
+[node name="Player" parent="." unique_id=729325830 instance=ExtResource("1_player")]
+position = Vector2(92, 96)
+
+[node name="Mage" parent="." unique_id=418029810 instance=ExtResource("2_enemy")]
+position = Vector2(235, 96)

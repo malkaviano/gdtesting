@@ -62,7 +62,7 @@ Godot 4 pixel-art spritesheet conventions, `SpriteFrames` animation layout, and 
   - `tools/generate_skeleton.py` → `assets/sprites/skeleton_64x64.png` (`448×256`, `7×4`) + `assets/sprites/skeleton_frames.tres` (`walk_{dir}` @ `8.0` fps, `attack_{dir}` `0.70 s` with subtle 1 px blade-aligned trail on strike frame and clean follow-through last frame)
   - `tools/generate_werewolf.py` → `assets/sprites/werewolf_64x64.png` (`640×256`, `10×4`) + `assets/sprites/werewolf_frames.tres` (`walk_{dir}` @ `11.0` fps)
   - `tools/generate_teleport_pad.py` → `assets/sprites/teleport_pad_32x32.png` (`32×32`)
-  - Run `python3 tools/generate_mage.py` to build `mage_64x64.png` and `mage_frames.tres`. Each directional row has one idle pose and five staff-casting poses. The crystal points toward the target on frame 2 (zero-based) of each `cast_{dir}` clip. The hub timer calls `Mage.Cast()` every three seconds.
+  - Run `python3 tools/generate_mage.py` to build `mage_64x64.png` and `mage_frames.tres`. Each directional row has one idle pose, five staff-casting poses and two walking poses. The crystal points toward the target on frame 2 (zero-based) of each `cast_{dir}` clip. The release time is the sum of the first two frame weights divided by 9 FPS. The staff profile stores the crystal offsets relative to the foot pivot (32, 46).
 - **Clean root rule:** Never write diagnostic zoom previews or temporary test PNGs into the Godot project root.
 
 ### One-handed equipment combinations

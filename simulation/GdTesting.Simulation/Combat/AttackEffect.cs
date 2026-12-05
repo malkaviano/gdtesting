@@ -14,6 +14,9 @@ public enum EffectOrigin
 /// </summary>
 public abstract record AttackEffect(double TriggerTimeSeconds);
 
+/// <summary>The release instant of a cast, independent of the spell equipped.</summary>
+public sealed record CastReleaseEffect(double TriggerTimeSeconds) : AttackEffect(TriggerTimeSeconds);
+
 /// <summary>
 /// Shared geometry and damage parameters for circular/swept melee attacks projected along the attacker's facing.
 /// </summary>
