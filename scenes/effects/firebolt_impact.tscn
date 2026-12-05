@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/effects/droplet_splash.tscn" id="splash"]
+
+[sub_resource type="CanvasItemMaterial" id="FireGlow"]
+blend_mode = 1
+
+[sub_resource type="Gradient" id="FlameColors"]
+offsets = PackedFloat32Array(0, 0.5, 0.8, 1)
+colors = PackedColorArray(1, 0.98, 0.56, 1, 1, 0.8, 0.12, 1, 1, 0.48, 0.04, 0.95, 1, 0.4, 0.03, 0)
+
+[sub_resource type="GradientTexture1D" id="FlameRamp"]
+gradient = SubResource("FlameColors")
+
+[sub_resource type="ParticleProcessMaterial" id="FireSparks"]
+particle_flag_disable_z = true
+spread = 180.0
+initial_velocity_min = 26.0
+initial_velocity_max = 55.0
+gravity = Vector3(0, 24, 0)
+damping_min = 26.0
+damping_max = 40.0
+scale_min = 0.45
+scale_max = 1.0
+color_ramp = SubResource("FlameRamp")
+
+[node name="FireboltImpact" instance=ExtResource("splash")]
+material = SubResource("FireGlow")
+amount = 17
+process_material = SubResource("FireSparks")

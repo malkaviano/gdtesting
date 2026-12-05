@@ -2,6 +2,7 @@ using GdUnit4;
 using Godot;
 using GdTesting.Scenes.Enemies;
 using GdTesting.Scenes.Pawns;
+using GdTesting.Scenes.Projectiles;
 using GdTesting.Scenes.Weapons;
 using GdTesting.Simulation;
 using GdTesting.Simulation.Weapons;
@@ -18,7 +19,7 @@ public sealed class MageSceneSpec
     [TestCase(0, -60, FacingDirection.Up)]
     [TestCase(0, 60, FacingDirection.Down)]
     [TestCase(60, -40, FacingDirection.Right)]
-    public async Task ReleasesOneCastFromStaffTowardPlayer(int x, int y, FacingDirection facing)
+    public async Task FireboltHitsPlayerFromStaffTip(int x, int y, FacingDirection facing)
     {
         var runner = ISceneRunner.Load("res://scenes/arenas/mage_arena.tscn", autoFree: true);
         await runner.AwaitIdleFrame();
@@ -36,6 +37,7 @@ public sealed class MageSceneSpec
         AssertObject(mage.Controller).IsInstanceOf<RangedChaseController>();
         AssertThat(mage.BodyCenter).IsEqual(mage.GlobalPosition + Vector2.Up * 13);
         player.GlobalPosition += mage.BodyCenter + new Vector2(x, y) - player.BodyCenter;
+        Vector2 targetPosition = player.BodyCenter;
 
         List<(Vector2 Origin, Vector2 Aim)> releases = [];
         caster.CastReleased += (origin, direction) => releases.Add((origin, direction));
@@ -45,8 +47,29 @@ public sealed class MageSceneSpec
         await runner.AwaitMillis(650);
         AssertInt(releases.Count).IsEqual(1);
         AssertThat(releases[0].Origin).IsEqual(mage.ToGlobal(staff.TipOffsets[facing]));
-        AssertBool(releases[0].Aim.IsEqualApprox(new Vector2(x, y).Normalized())).IsTrue();
+        AssertBool(releases[0].Aim.IsEqualApprox((targetPosition - releases[0].Origin).Normalized())).IsTrue();
         AssertString(sprite.Animation.ToString()).IsEqual($"idle_{facing.ToAnimationSuffix()}");
+        AssertInt(player.Health).IsEqual(player.MaxHealth - 1);
+        AssertInt(runner.Scene().GetChildren().OfType<Projectile>().Count()).IsEqual(0);
+    }
+
+    [TestCase]
+    public async Task DodgedFireboltKeepsItsAimAndExpires()
+    {
+        var runner = ISceneRunner.Load("res://scenes/arenas/mage_arena.tscn", autoFree: true);
+        await runner.AwaitIdleFrame();
+        var arena = runner.Scene();
+        var mage = arena.GetNode<Pawn>("Mage");
+        var player = arena.GetNode<Pawn>("Player");
+        player.GlobalPosition = mage.GlobalPosition + Vector2.Right * 80;
+        await runner.AwaitMillis(120);
+        AssertBool(mage.IsAttacking).IsTrue();
+        player.GlobalPosition += Vector2.Down * 60;
+        await runner.AwaitMillis(350);
+        var bolt = arena.GetChildren().OfType<Projectile>().Single();
+        AssertString(bolt.SceneFilePath).IsEqual("res://scenes/projectiles/firebolt.tscn");
+        await runner.AwaitMillis(1250);
+        AssertBool(GodotObject.IsInstanceValid(bolt)).IsFalse();
         AssertInt(player.Health).IsEqual(player.MaxHealth);
     }
 

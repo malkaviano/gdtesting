@@ -11,6 +11,8 @@ public partial class StaffWeaponProfile : ArmedWeaponProfile
     [Export]
     public Godot.Collections.Dictionary<FacingDirection, Vector2> TipOffsets { get; set; } = new();
 
+    public Vector2 TipPosition(Node2D wielder, FacingDirection facing) => wielder.ToGlobal(TipOffsets[facing]);
+
     protected override void ValidateProfile(IReadOnlyList<AttackMoveProfile> primaryMoves, IReadOnlyList<AttackMoveProfile> secondaryMoves)
     {
         foreach (FacingDirection facing in Enum.GetValues<FacingDirection>())

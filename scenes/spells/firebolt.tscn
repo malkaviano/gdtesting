@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/spells/ProjectileSpell.cs" id="spell"]
+[ext_resource type="Script" path="res://scenes/weapons/RadialProjectileEmitter.cs" id="emitter"]
+[ext_resource type="PackedScene" path="res://scenes/projectiles/firebolt.tscn" id="bolt"]
+
+[sub_resource type="Resource" id="FireboltEmitter"]
+script = ExtResource("emitter")
+ProjectileScene = ExtResource("bolt")
+SpawnDistance = 0.0
+
+[node name="Firebolt" type="Node"]
+script = ExtResource("spell")
+Emitter = SubResource("FireboltEmitter")
+Speed = 160.0
+LifetimeSeconds = 1.2
+Damage = 1

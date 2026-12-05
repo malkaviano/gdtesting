@@ -14,7 +14,7 @@ public partial class SpellCaster : WeaponEffects
     internal void Release(Pawn wielder, StaffWeaponProfile staff, AttackEffectNotification cast)
     {
         var aim = cast.AimDirection ?? cast.Facing.ToUnitVector();
-        Vector2 origin = wielder.ToGlobal(staff.TipOffsets[cast.Facing]);
+        Vector2 origin = staff.TipPosition(wielder, cast.Facing);
         EmitSignal(SignalName.CastReleased, origin, new Vector2(aim.X, aim.Y));
     }
 }

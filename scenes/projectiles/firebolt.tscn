@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/projectiles/Projectile.cs" id="script"]
+[ext_resource type="SpriteFrames" path="res://assets/sprites/firebolt_frames.tres" id="frames"]
+[ext_resource type="PackedScene" path="res://scenes/effects/firebolt_embers.tscn" id="trail"]
+[ext_resource type="PackedScene" path="res://scenes/effects/firebolt_impact.tscn" id="impact"]
+
+[node name="Firebolt" type="AnimatedSprite2D" node_paths=PackedStringArray("Trail")]
+texture_filter = 1
+sprite_frames = ExtResource("frames")
+animation = &"firebolt_right"
+script = ExtResource("script")
+AnimationPrefix = "firebolt"
+Trail = NodePath("Embers")
+ImpactScene = ExtResource("impact")
+
+[node name="Embers" parent="." instance=ExtResource("trail")]
