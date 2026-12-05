@@ -46,12 +46,12 @@ Overview of the C# (`net10.0`) and Godot `4.7.2` Mono project structure, boundar
 - **Main scene (Hub):** `res://scenes/demo_world.tscn` (enemy-free hub with seven two-way `TeleportPad`s leading to individual arenas in `scenes/arenas/`).
 - **Viewport:** `320×180` px with `default_texture_filter=0` (nearest-neighbor crisp pixel rendering)
 - **Renderer & features:** `4.7`, `C#`, `Forward Plus`
-- **Player pawn (`scenes/player/player.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Player`, `y_sort_enabled = true`, `texture_filter = 1`, `motion_mode = 1`), `AnimatedSprite2D` offset `(0, -14)`, `CapsuleShape2D` (radius 8 px, height 26 px, centered at `(0, -12)`), and child `PlayerController`.
+- **Player pawn (`scenes/player/player.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Player`, `y_sort_enabled = true`, `texture_filter = 1`, `motion_mode = 1`), `AnimatedSprite2D` offset `(0, -14)`, an 8×7 px rectangular movement footprint, a capsule hurtbox (radius 8 px, height 26 px, centered at `(0, -12)`), and child `PlayerController`.
 - **Brown bear pawn (`scenes/enemies/brown_bear.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Enemy`, `motion_mode = 1`), `AnimatedSprite2D` offset `(0, -17)`, an `OrientedHurtbox` with a side polygon that mirrors the muzzle about local X = 0 and a 34×37 px front/back capsule at `(0, -17.5)`, a shared `HurtboxCenter` at the same point, and child `MeleeChaseController`.
 - **Wolf pawn (`scenes/enemies/wolf.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Enemy`, `MoveSpeed = 52.0`, `MaxHealth = 2`, `motion_mode = 1`), `AnimatedSprite2D` offset `(0, -13)`, a horizontal `CollisionPolygon2D` and a vertical `CapsuleShape2D` selected by `OrientedHurtbox`, and child `MeleeChaseController`.
-- **Spider pawn (`scenes/enemies/spider.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Enemy`, `MoveSpeed = 42.0`, `MaxHealth = 2`, `motion_mode = 1`), top-down `AnimatedSprite2D` offset `(0, -10)`, `CircleShape2D` (`radius = 10.0` at `(0, -10)`), and child `RangedChaseController`.
-- **Zombie pawn (`scenes/enemies/zombie.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Enemy`, `MoveSpeed = 24.0`, `MaxHealth = 3`, `motion_mode = 1`), `AnimatedSprite2D` offset `(0, -13)`, `CapsuleShape2D` (`6×28` at `(-1, -14)`), and child `MeleeChaseController`.
-- **Skeleton pawn (`scenes/enemies/skeleton.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Enemy`, `MoveSpeed = 48.0`, `MaxHealth = 2`, `motion_mode = 1`), `AnimatedSprite2D` offset `(0, -14)`, `CapsuleShape2D` (`8×26` at `(0, -16)`), and child `MeleeChaseController`.
+- **Spider pawn (`scenes/enemies/spider.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Enemy`, `MoveSpeed = 42.0`, `MaxHealth = 2`, `motion_mode = 1`), top-down `AnimatedSprite2D` offset `(0, -10)`, a capsule footprint, a circular hurtbox (`radius = 10.0` at `(0, -10)`), and child `RangedChaseController`.
+- **Zombie pawn (`scenes/enemies/zombie.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Enemy`, `MoveSpeed = 24.0`, `MaxHealth = 3`, `motion_mode = 1`), `AnimatedSprite2D` offset `(0, -13)`, a rectangular footprint and a capsule hurtbox (radius 7 px, height 28 px, centered at `(0, -14)`), and child `MeleeChaseController`.
+- **Skeleton pawn (`scenes/enemies/skeleton.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Enemy`, `MoveSpeed = 48.0`, `MaxHealth = 2`, `motion_mode = 1`), `AnimatedSprite2D` offset `(0, -14)`, a rectangular footprint and a capsule hurtbox (radius 6 px, centered at `(0, -15)`), and child `MeleeChaseController`.
 - **Werewolf pawn (`scenes/enemies/werewolf.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Enemy`, `MoveSpeed = 68.0`, `MaxHealth = 4`, `motion_mode = 1`), `AnimatedSprite2D` offset `(0, -18)`, a mirrored horizontal `CollisionPolygon2D` and a vertical `CapsuleShape2D` selected by `OrientedHurtbox`, and child `MeleeChaseController`.
 
 ### 2D physics layers and masks
@@ -67,9 +67,11 @@ The editor numbers layers from 1. In scene files, `collision_layer` stores the b
 | 5 | `ally_hurtbox` | 16 | Area on an allied pawn where an enemy attack can register a hit. |
 | 6 | `enemy_hurtbox` | 32 | Area on an enemy pawn where an allied attack can register a hit. |
 
-The player and enemy scenes set their body mask to `13` (`static` + `ally_body` + `enemy_body`). Their hurtbox areas have mask `0`: an attack query selects the target area through the query's own mask.
+Each pawn defines its movement footprint and damage-receiving shapes independently. Its direct child `GeometryCollider` is the footprint used by the `CharacterBody2D` for movement. The body mask is `13` (`static | ally_body | enemy_body`). Its direct child `HurtboxArea` is an `Area2D` with its own damage-receiving shape or directional shapes. The area's mask is `0` because the attack initiates the query. The sibling `Hurtbox` component references the shapes inside that area. Combat centers and surface distances come from this component.
 
-Pawn body layers and movement masks are set in the actor scenes. Teleport pads detect bodies on `ally_body`. Melee attacks, shockwaves, and projectiles query the opposing hurtbox layer and `destroyable`. Each matching `Area2D` is a direct child of the pawn or prop that receives the hit through `IDamageable`.
+For example, the mage has a 12×8 px rectangular footprint at its feet and a 26 px tall capsule covering its body. To adjust where the mage can walk, edit `GeometryCollider`. To adjust where a Firebolt or sword can hit it, edit the capsule under `HurtboxArea`. [Mage scene](../scenes/enemies/mage.tscn)
+
+Teleport pads detect bodies on `ally_body`. Ranged line of sight checks bodies on `static` and the target’s body layer. For damage, melee attacks, shockwaves, and projectiles query areas using `PhysicsLayers.AttackMaskFor`. Player attacks select `enemy_hurtbox | destroyable` (34), and enemy attacks select `ally_hurtbox | destroyable` (18). The matching area’s direct parent receives the hit through `IDamageable`. [Layer constants](../scenes/combat/PhysicsLayers.cs) · [Line-of-sight query](../scenes/combat/RangedCombat.cs)
 
 ## Ignore Boundaries
 

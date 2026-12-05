@@ -24,9 +24,11 @@ Follow this workflow to add a new enemy without creating duplicate `CharacterBod
 
 3. **Create Godot Resources & Scene (`assets/weapons/`, `scenes/`)**
    - Create `assets/weapons/<weapon>.tres` using `MeleeWeaponProfile` or `RangedWeaponProfile` with explicit `AttackMoveProfile` entries and typed effects:
-     - Melee: `MeleeStrikeProfile` (instant), `SweptMeleeProfile` (continuous `ActiveDurationSeconds > 0`), or `GrabMeleeProfile` (`HoldDurationSeconds > 0` + explicit `AbortOnMiss`), using `MeleeOrigin.FrontSurface` so `SurfaceTrace.FindFrontSurface` anchors hits past the real front collider surface.
+     - Melee: `MeleeStrikeProfile` (instant), `SweptMeleeProfile` (continuous `ActiveDurationSeconds > 0`), or `GrabMeleeProfile` (`HoldDurationSeconds > 0` + explicit `AbortOnMiss`), using `MeleeOrigin.FrontSurface` so `SurfaceTrace.FindFrontSurface` anchors hits past the front surface of the active hurtbox.
      - Ranged: `ProjectileShotProfile` paired with `CardinalMuzzleEmitter` (directional offsets) or `RadialProjectileEmitter` (scalar `SpawnDistance`) targeting a projectile scene under `scenes/projectiles/<projectile>.tscn` reusing `res://scenes/projectiles/Projectile.cs`.
-   - Create `scenes/enemies/<name>.tscn` with root `Pawn` (`Faction = 1`, `collision_layer = 2`, `collision_mask = 1`, `InitialWeapon`), child `AnimatedSprite2D`, `SimpleHurtbox` or `OrientedHurtbox` (`CollisionShape2D` / `MirroredHurtboxPolygon` + optional `HurtboxCenter`), `WeaponEffects`, optional `CombatGizmos` / `PawnPreview`, and child `MeleeChaseController` or `RangedChaseController`.
+   - Create `scenes/enemies/<name>.tscn` with a root `Pawn` (`Faction = 1`, `InitialWeapon`), an `AnimatedSprite2D`, `WeaponEffects`, and a melee or ranged chase controller. Add `CombatGizmos` or `PawnPreview` as needed.
+   - Put the root on `enemy_body` and set its movement mask to `static | ally_body | enemy_body`. Add a direct child named `GeometryCollider` for the footprint that blocks movement.
+   - Add a separate direct child `HurtboxArea` (`Area2D`) on `enemy_hurtbox` with mask `0`. Put the damage-receiving shape or polygon under this area. On the pawn's `Hurtbox` component, point `SimpleHurtbox.Collider` at that shape, or assign both directional shapes on `OrientedHurtbox`. An optional `HurtboxCenter` marker goes directly under the pawn. See the [layer table](../../../agents/architecture.md#2d-physics-layers-and-masks), [mage](../../../scenes/enemies/mage.tscn), and [brown bear](../../../scenes/enemies/brown_bear.tscn).
 
 4. **Demo World & Arena Isolation**
    - Create a dedicated arena `scenes/arenas/<name>_arena.tscn` linked from `scenes/demo_world.tscn` via `TeleportPad` without spawning enemies into the Hub directly.
