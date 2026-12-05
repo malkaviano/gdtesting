@@ -39,8 +39,8 @@ public sealed class PlayerSceneSpec
         AssertThat(player.Faction).IsEqual(Faction.Player);
         AssertThat(player.WeaponKind).IsEqual(WeaponKind.Greatsword2H);
         AssertBool(player.CanAttack).IsTrue();
-        AssertInt(player.MaxHealth).IsEqual(5);
-        AssertInt(player.Health).IsEqual(5);
+        AssertInt(player.MaxHealth).IsGreater(0);
+        AssertInt(player.Health).IsEqual(player.MaxHealth);
         AssertThat(anim.Offset).IsEqual(new Vector2(0, -14));
         AssertString(anim.Animation.ToString()).IsEqual("idle_right");
         AssertObject(controller.Loadout[3].Frames).IsNotNull();

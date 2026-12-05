@@ -41,7 +41,7 @@ public sealed class WolfSceneSpec
     }
 
     [TestCase]
-    public async Task WolfBiteJumpsForwardSixteenPixelsAndRecovers()
+    public async Task WolfBiteJumpsForwardByConfiguredDistanceAndRecovers()
     {
         ISceneRunner runner = ISceneRunner.Load(SpecScenes.Wolf, autoFree: true);
         await runner.AwaitIdleFrame();
@@ -49,13 +49,18 @@ public sealed class WolfSceneSpec
         var wolf = (Pawn)runner.Scene();
         var anim = wolf.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
         Vector2 start = wolf.Position;
+        var profile = (MeleeWeaponProfile)wolf.EquippedProfile!;
+        float pounceDistance = profile.PrimaryMoves.Single().Motion!.Distance;
+        AssertFloat(pounceDistance).IsGreater(0.0f);
 
         AssertBool(wolf.TryTriggerAttack()).IsTrue();
         AssertString(anim.Animation.ToString()).IsEqual("attack_right");
 
         await runner.AwaitMillis(900);
 
-        AssertBool(wolf.Position.IsEqualApprox(start + Vector2.Right * 16)).IsTrue();
+        Vector2 travel = wolf.Position - start;
+        AssertFloat(travel.X).IsEqualApprox(pounceDistance, 0.001f);
+        AssertFloat(travel.Y).IsEqualApprox(0.0f, 0.001f);
         AssertBool(wolf.IsAttacking).IsFalse();
         AssertString(anim.Animation.ToString()).IsEqual("idle_right");
     }

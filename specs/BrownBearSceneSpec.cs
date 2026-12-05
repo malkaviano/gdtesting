@@ -93,6 +93,7 @@ public sealed class BrownBearSceneSpec
         var player = world.GetNode<Pawn>(SceneNodeNames.Player);
         var bear = world.GetNode<Pawn>(SceneNodeNames.BrownBear);
         bear.Position = player.Position + Vector2.Right * 28;
+        int initialHealth = player.Health;
         Vector2 start = player.Position;
 
         player.Simulation.SetFacing(FacingDirection.Right);
@@ -101,7 +102,7 @@ public sealed class BrownBearSceneSpec
         await runner.AwaitMillis(750);
 
         AssertInt(bear.Health).IsEqual(2);
-        AssertInt(player.Health).IsEqual(4);
+        AssertInt(player.Health).IsEqual(initialHealth - 1);
         AssertBool(player.Position.X < start.X - 10).IsTrue();
     }
 
