@@ -74,6 +74,7 @@ public sealed class PawnState
     public bool IsHeld => _holdRemaining > 0.0;
     public double HoldRemainingSeconds => _holdRemaining;
     public bool CanAttack => EquippedWeapon.CanAttack;
+    public bool CanChangeWeapon => IsAlive && !IsAttacking && !IsOnCooldown;
     public string CurrentIdleAnimation => AnimationNames.ForDirection(AnimationNames.Idle, Facing);
     public string CurrentAttackAnimation => _activeAttack?.GetAnimationName(Facing) ?? CurrentIdleAnimation;
 
@@ -97,15 +98,19 @@ public sealed class PawnState
     }
 
     /// <summary>
-    /// Equips <paramref name="weapon"/> and cancels any ongoing attack or cooldown.
+    /// Equips <paramref name="weapon"/> when alive and idle (neither attacking nor on cooldown), without resetting cooldown.
     /// </summary>
-    public void EquipWeapon(Weapon weapon)
+    public bool EquipWeapon(Weapon weapon)
     {
         ArgumentNullException.ThrowIfNull(weapon);
+        if (!CanChangeWeapon)
+        {
+            return false;
+        }
+
         EquippedWeapon = weapon;
         _nextPrimaryAttack = null;
-        ClearActiveAttack();
-        _attackCooldownRemaining = 0.0;
+        return true;
     }
 
     /// <summary>

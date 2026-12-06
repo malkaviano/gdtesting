@@ -206,18 +206,73 @@ public sealed class PawnStateTests
     }
 
     [Fact]
-    public void GreatswordWhirlwindLocksFacingUntilDurationOrWeaponSwap()
+    public void GreatswordWhirlwindLocksFacingAndWeaponSwapUntilRecoveryEnds()
     {
         var pawn = new PawnState(new GreatswordWeapon(), FacingDirection.Left);
         Assert.True(pawn.TryStartAttack(AttackInput.Secondary));
 
         PawnStep during = pawn.Step(new PawnIntent(Vector2.UnitY), 0.05);
         Assert.Equal(new PawnStep(Vector2.Zero, FacingDirection.Left, "whirlwind_left"), during);
+        Assert.False(pawn.CanChangeWeapon);
+        Assert.False(pawn.EquipWeapon(new LongswordWeapon()));
+        Assert.IsType<GreatswordWeapon>(pawn.EquippedWeapon);
+        Assert.True(pawn.IsAttacking);
 
-        pawn.EquipWeapon(new LongswordWeapon());
+        // Whirlwind finishes after 11/24 s (~0.458 s) and enters 0.20 s recovery cooldown.
+        pawn.Step(default, 0.42);
         Assert.False(pawn.IsAttacking);
+        Assert.True(pawn.IsOnCooldown);
+        Assert.False(pawn.CanChangeWeapon);
+        Assert.False(pawn.EquipWeapon(new LongswordWeapon()));
+        Assert.Equal(0.20, pawn.AttackCooldownRemainingSeconds, precision: 3);
+
+        // Weapon swap unlocks once recovery completes.
+        pawn.Step(default, 0.21);
+        Assert.False(pawn.IsOnCooldown);
+        Assert.True(pawn.CanChangeWeapon);
+        Assert.True(pawn.EquipWeapon(new LongswordWeapon()));
         Assert.True(pawn.TryStartAttack());
         Assert.Equal("attack_left", pawn.CurrentAttackAnimation);
+    }
+
+    [Fact]
+    public void LongCooldownBlocksUnequipAndWeaponSwapWithoutResettingCooldown()
+    {
+        var slowWeapon = new ConfiguredWeapon(
+            WeaponKind.Greatsword2H,
+            cooldownSeconds: 2.0,
+            primaryMoves:
+            [
+                new AttackMove(
+                    AnimationNames.Attack,
+                    DurationSeconds: 0.20,
+                    AttackMotion.None,
+                    new MeleeStrikeEffect(0.05, 4.0f, 8.0f)),
+            ]);
+        var pawn = new PawnState(slowWeapon, FacingDirection.Right);
+        Assert.True(pawn.TryStartAttack());
+
+        pawn.Step(default, 0.25);
+        Assert.False(pawn.IsAttacking);
+        Assert.True(pawn.IsOnCooldown);
+        Assert.Equal(2.0, pawn.AttackCooldownRemainingSeconds, precision: 3);
+
+        Assert.False(pawn.CanChangeWeapon);
+        Assert.False(pawn.EquipWeapon(new UnarmedWeapon()));
+        Assert.Same(slowWeapon, pawn.EquippedWeapon);
+        Assert.Equal(2.0, pawn.AttackCooldownRemainingSeconds, precision: 3);
+
+        pawn.Step(default, 1.0);
+        Assert.Equal(1.0, pawn.AttackCooldownRemainingSeconds, precision: 3);
+        Assert.False(pawn.EquipWeapon(new LongswordWeapon()));
+        Assert.Same(slowWeapon, pawn.EquippedWeapon);
+        Assert.Equal(1.0, pawn.AttackCooldownRemainingSeconds, precision: 3);
+
+        pawn.Step(default, 1.0);
+        Assert.False(pawn.IsOnCooldown);
+        Assert.True(pawn.CanChangeWeapon);
+        Assert.True(pawn.EquipWeapon(new LongswordWeapon()));
+        Assert.True(pawn.TryStartAttack());
     }
 
     [Fact]

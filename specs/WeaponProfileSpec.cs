@@ -276,9 +276,17 @@ public sealed class WeaponProfileSpec
         AssertInt(player.Health).IsEqual(player.MaxHealth - 1);
         AssertFloat(skeleton.Position.X).IsEqualApprox(startPos.X, 1.0f);
 
-        skeleton.EquipWeapon(ResourceLoader.Load<WeaponProfile>(AuthoredProfiles[WeaponKind.Unarmed]));
+        Vector2 engagedPlayerPos = player.Position;
+        player.Position += Vector2.Left * 200;
+        for (int i = 0; i < 60 && !skeleton.CanChangeWeapon; i++)
+        {
+            await runner.AwaitMillis(25);
+        }
+
+        AssertBool(skeleton.EquipWeapon(ResourceLoader.Load<WeaponProfile>(AuthoredProfiles[WeaponKind.Unarmed]))).IsTrue();
         AssertBool(skeleton.TryTriggerAttack()).IsFalse();
-        skeleton.EquipWeapon(ResourceLoader.Load<WeaponProfile>(AuthoredProfiles[WeaponKind.Crossbow]));
+        AssertBool(skeleton.EquipWeapon(ResourceLoader.Load<WeaponProfile>(AuthoredProfiles[WeaponKind.Crossbow]))).IsTrue();
+        player.Position = engagedPlayerPos;
         await runner.AwaitMillis(250);
         AssertBool(skeleton.IsAttacking).IsFalse();
     }
@@ -303,7 +311,15 @@ public sealed class WeaponProfileSpec
         AssertInt(player.Health).IsEqual(player.MaxHealth - 1);
         AssertFloat(spider.Position.X).IsEqualApprox(startPos.X, 1.0f);
 
-        spider.EquipWeapon(ResourceLoader.Load<WeaponProfile>(AuthoredProfiles[WeaponKind.SkeletonAxe]));
+        Vector2 engagedPlayerPos = player.Position;
+        player.Position += Vector2.Left * 300;
+        for (int i = 0; i < 60 && !spider.CanChangeWeapon; i++)
+        {
+            await runner.AwaitMillis(25);
+        }
+
+        AssertBool(spider.EquipWeapon(ResourceLoader.Load<WeaponProfile>(AuthoredProfiles[WeaponKind.SkeletonAxe]))).IsTrue();
+        player.Position = engagedPlayerPos;
         await runner.AwaitMillis(250);
         AssertBool(spider.IsAttacking).IsFalse();
     }

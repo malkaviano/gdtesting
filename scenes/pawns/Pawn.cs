@@ -52,6 +52,7 @@ public partial class Pawn : CharacterBody2D, IDamageable
     public double AttackCooldownRemainingSeconds => Simulation.AttackCooldownRemainingSeconds;
     public bool IsHeld => Simulation.IsHeld;
     public bool CanAttack => Simulation.CanAttack;
+    public bool CanChangeWeapon => Simulation.CanChangeWeapon;
     public PawnController? Controller { get; private set; }
     public IHurtbox Hurtbox => TryResolveHurtbox()
         ?? throw new InvalidOperationException($"Pawn '{Name}' requires a child node implementing {nameof(IHurtbox)}.");
@@ -175,20 +176,30 @@ public partial class Pawn : CharacterBody2D, IDamageable
     }
 
     /// <summary>
-    /// Equips <paramref name="profile"/>, swapping simulation weapon state and SpriteFrames.
+    /// Equips <paramref name="profile"/> when idle (<see cref="CanChangeWeapon"/>), swapping simulation weapon state and SpriteFrames.
     /// </summary>
-    public void EquipWeapon(WeaponProfile profile)
+    public bool EquipWeapon(WeaponProfile profile)
     {
         ArgumentNullException.ThrowIfNull(profile);
-        EquippedProfile = profile;
-        Simulation.EquipWeapon(profile.CreateWeapon());
+        if (!Simulation.CanChangeWeapon)
+        {
+            return false;
+        }
 
+        Weapon created = profile.CreateWeapon();
+        if (!Simulation.EquipWeapon(created))
+        {
+            return false;
+        }
+
+        EquippedProfile = profile;
         if (profile.Frames is not null)
         {
             _anim.SpriteFrames = profile.Frames;
         }
 
         _anim.Play(Simulation.CurrentIdleAnimation);
+        return true;
     }
 
     /// <summary>

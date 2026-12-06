@@ -101,13 +101,12 @@ public partial class PlayerController : PawnController
         }
 
         WeaponProfile? profile = Loadout[slotIndex];
-        if (profile is null)
+        if (profile is null || !ControlledPawn.EquipWeapon(profile))
         {
             return false;
         }
 
         ActiveSlot = slotIndex;
-        ControlledPawn.EquipWeapon(profile);
         return true;
     }
 

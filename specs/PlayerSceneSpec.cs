@@ -409,34 +409,88 @@ public sealed class PlayerSceneSpec
         var player = world.GetNode<Pawn>(SceneNodeNames.Player);
         var controller = (PlayerController)player.Controller!;
 
-        controller.SelectSlot(2);
-        player.TryTriggerAttack();
-        controller.SelectSlot(0);
+        AssertBool(controller.SelectSlot(2)).IsTrue();
+        AssertBool(player.TryTriggerAttack()).IsTrue();
+        AssertBool(controller.SelectSlot(0)).IsFalse();
+        AssertInt(controller.ActiveSlot).IsEqual(2);
+        AssertInt(world.GetChildren().OfType<Projectile>().Count()).IsEqual(0);
         await runner.AwaitMillis(150);
-        AssertInt(world.GetChildren().OfType<Projectile>().Count()).IsEqual(0);
-
-        controller.SelectSlot(2);
-        player.TryTriggerAttack();
-        AssertInt(world.GetChildren().OfType<Projectile>().Count()).IsEqual(0);
-        await runner.AwaitMillis(200);
 
         var bolt = world.GetChildren().OfType<Projectile>().Single();
         AssertString(bolt.Animation.ToString()).IsEqual("bolt_right");
         Vector2 released = bolt.GlobalPosition;
 
-        controller.SelectSlot(1);
+        AssertBool(controller.SelectSlot(1)).IsFalse();
+        await runner.AwaitMillis(260);
+        AssertBool(player.IsOnCooldown).IsTrue();
+        AssertBool(controller.SelectSlot(1)).IsFalse();
+
+        await runner.AwaitMillis(400);
+        AssertBool(player.IsOnCooldown).IsFalse();
+        AssertBool(controller.SelectSlot(1)).IsTrue();
         player.Position += new Vector2(0, 24);
 
-        await runner.AwaitMillis(1000);
+        await runner.AwaitMillis(600);
         AssertFloat(bolt.GlobalPosition.Y).IsEqual(released.Y);
         AssertBool(bolt.GlobalPosition.X > released.X).IsTrue();
         Vector2 beforeShooterRemoval = bolt.GlobalPosition;
         player.QueueFree();
-        await runner.AwaitMillis(100);
+        await runner.AwaitMillis(150);
         AssertBool(GodotObject.IsInstanceValid(player)).IsFalse();
         AssertFloat(bolt.GlobalPosition.X).IsGreater(beforeShooterRemoval.X);
-        await runner.AwaitMillis(2200);
+        await runner.AwaitMillis(1900);
         AssertInt(world.GetChildren().OfType<Projectile>().Count()).IsEqual(0);
+    }
+
+    [TestCase]
+    public async Task WeaponAndVariantSwitchingIsBlockedDuringAttackAndCooldown()
+    {
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.Player, autoFree: true);
+        await runner.AwaitIdleFrame();
+
+        var player = (Pawn)runner.Scene();
+        var controller = (PlayerController)player.Controller!;
+
+        await runner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
+        AssertInt(controller.ActiveSlot).IsEqual(1);
+        AssertString(player.EquippedProfile!.ResourcePath).IsEqual("res://assets/weapons/longsword_1h.tres");
+
+        await runner.SimulateMouseButtonPressed(MouseButton.Left).AwaitInputProcessed();
+
+        // Active swing (~0.367 s): unequip, weapon swap, and variant cycle are all rejected.
+        await runner.AwaitMillis(100);
+        AssertBool(player.IsAttacking).IsTrue();
+        await runner.SimulateKeyPressed(Key.Key1).AwaitInputProcessed();
+        await runner.SimulateKeyPressed(Key.Key3).AwaitInputProcessed();
+        await runner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
+        AssertInt(controller.ActiveSlot).IsEqual(1);
+        AssertString(player.EquippedProfile!.ResourcePath).IsEqual("res://assets/weapons/longsword_1h.tres");
+
+        // Recovery cooldown (0.367..0.517 s): swapping stays blocked and cooldown keeps ticking.
+        for (int i = 0; i < 30 && player.IsAttacking; i++)
+        {
+            await runner.AwaitMillis(16);
+        }
+
+        AssertBool(player.IsAttacking).IsFalse();
+        AssertBool(player.IsOnCooldown).IsTrue();
+        double cooldownBefore = player.AttackCooldownRemainingSeconds;
+        AssertBool(controller.SelectSlot(0)).IsFalse();
+        AssertBool(controller.SelectSlot(2)).IsFalse();
+        await runner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
+        AssertInt(controller.ActiveSlot).IsEqual(1);
+        AssertString(player.EquippedProfile!.ResourcePath).IsEqual("res://assets/weapons/longsword_1h.tres");
+        AssertBool(player.IsOnCooldown).IsTrue();
+        AssertBool(player.AttackCooldownRemainingSeconds <= cooldownBefore).IsTrue();
+
+        // After recovery completes, variant cycling and unequip work again.
+        await runner.AwaitMillis(200);
+        AssertBool(player.IsOnCooldown).IsFalse();
+        await runner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
+        AssertString(player.EquippedProfile!.ResourcePath).IsEqual("res://assets/weapons/longsword_1h_oak_shield.tres");
+        await runner.SimulateKeyPressed(Key.Key1).AwaitInputProcessed();
+        AssertInt(controller.ActiveSlot).IsEqual(0);
+        AssertThat(player.WeaponKind).IsEqual(WeaponKind.Unarmed);
     }
 
     [TestCase]
