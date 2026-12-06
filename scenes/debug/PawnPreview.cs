@@ -4,6 +4,7 @@ using GdTesting.Scenes.Combat;
 using GdTesting.Scenes.Equipment;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Simulation;
+using GdTesting.Simulation.Equipment;
 using GdTesting.Simulation.Pawns;
 using GdTesting.Simulation.Weapons;
 
@@ -22,6 +23,7 @@ public partial class PawnPreview : Node
     private FacingDirection _facing = PawnState.DefaultFacing;
     private WeaponId _lastInitialMainId = WeaponId.None;
     private WeaponId _lastInitialOffId = WeaponId.None;
+    private ArmorId _lastInitialHelmetId = ArmorId.None;
     private SpriteFrames? _lastUnarmedFrames;
     private bool _hasSyncedInitialWeapon;
 
@@ -58,6 +60,7 @@ public partial class PawnPreview : Node
         WeaponLoadout initial = ResolveInitialLoadout();
         _lastInitialMainId = initial.MainId;
         _lastInitialOffId = initial.OffId;
+        _lastInitialHelmetId = ResolveInitialArmor().Helmet;
         _lastUnarmedFrames = _pawn?.UnarmedFrames;
         _hasSyncedInitialWeapon = true;
 
@@ -104,10 +107,12 @@ public partial class PawnPreview : Node
         }
 
         WeaponLoadout initial = ResolveInitialLoadout();
+        ArmorLoadout initialArmor = ResolveInitialArmor();
         SpriteFrames? unarmedFrames = _pawn.UnarmedFrames;
         if (_hasSyncedInitialWeapon
             && initial.MainId == _lastInitialMainId
             && initial.OffId == _lastInitialOffId
+            && initialArmor.Helmet == _lastInitialHelmetId
             && unarmedFrames == _lastUnarmedFrames)
         {
             return false;
@@ -116,6 +121,7 @@ public partial class PawnPreview : Node
         _hasSyncedInitialWeapon = true;
         _lastInitialMainId = initial.MainId;
         _lastInitialOffId = initial.OffId;
+        _lastInitialHelmetId = initialArmor.Helmet;
         _lastUnarmedFrames = unarmedFrames;
         ApplyIdlePose(_facing);
         return true;
@@ -144,12 +150,22 @@ public partial class PawnPreview : Node
         anim.Animation = animation;
         anim.Frame = 0;
         anim.FrameProgress = 0.0f;
+        if (anim.GetNodeOrNull<HelmetOverlay>(nameof(HelmetOverlay)) is { } helmetOverlay)
+        {
+            ArmorLoadout initialArmor = ResolveInitialArmor();
+            helmetOverlay.SetHelmet(initialArmor.Helmet);
+            helmetOverlay.SyncPose(facing, ResolveInitialLoadout().Weapon.Kind);
+        }
         return true;
     }
 
     private WeaponLoadout ResolveInitialLoadout() =>
         _pawn?.GetChildren().OfType<EquipmentManager>().FirstOrDefault()?.TryResolveInitialLoadout()
         ?? WeaponLoadout.Empty;
+
+    private ArmorLoadout ResolveInitialArmor() =>
+        _pawn?.GetChildren().OfType<EquipmentManager>().FirstOrDefault()?.TryResolveInitialArmor()
+        ?? ArmorLoadout.Empty;
 
     private SpriteFrames? ResolveEditorWeaponFrames() =>
         ResolveInitialLoadout().SpriteFramesPath is { } path

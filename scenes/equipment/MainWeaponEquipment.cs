@@ -69,9 +69,9 @@ public partial class MainWeaponEquipment : EquipmentManager
     public override Weapon RestoreSnapshot(EquipmentSnapshot? snapshot)
     {
         snapshot?.Validate();
-        if (snapshot is { OffHandWeapon: not WeaponId.None })
+        if (snapshot is { OffHandWeapon: not WeaponId.None } || snapshot is { Helmet: not ArmorId.None })
         {
-            throw new InvalidOperationException("Off-hand equipment cannot be restored into MainWeaponEquipment.");
+            throw new InvalidOperationException("Humanoid off-hand or armor equipment cannot be restored into MainWeaponEquipment.");
         }
 
         WeaponId mainId = snapshot?.MainWeapon ?? WeaponId.None;

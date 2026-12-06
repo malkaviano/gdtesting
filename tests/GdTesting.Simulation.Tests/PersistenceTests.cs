@@ -1,4 +1,5 @@
 using GdTesting.Simulation.Combat;
+using GdTesting.Simulation.Equipment;
 using GdTesting.Simulation.Pawns;
 using GdTesting.Simulation.Persistence;
 using GdTesting.Simulation.Weapons;
@@ -224,5 +225,38 @@ public sealed class PersistenceTests
             0.0,
             Controller: new PlayerControllerSnapshot(ActiveSlot: -2));
         Assert.Throws<InvalidOperationException>(() => PawnSnapshotSerializer.Serialize(invalidController));
+
+        var invalidHelmet = new PawnSnapshot(
+            PawnSnapshot.CurrentSchemaVersion,
+            validId,
+            new HealthSnapshot(Current: 5, Max: 10),
+            FacingDirection.Right,
+            0.0,
+            new EquipmentSnapshot(WeaponId.Longsword, WeaponId.None, (ArmorId)999));
+        Assert.Throws<InvalidOperationException>(() => PawnSnapshotSerializer.Serialize(invalidHelmet));
+    }
+
+    [Fact]
+    public void EquipmentSnapshotRoundTripsHelmetAndDefaultsOmittedHelmetToNone()
+    {
+        Guid expectedId = ValueGenerator.NewUuid(seed: 515);
+        var original = new PawnSnapshot(
+            PawnSnapshot.CurrentSchemaVersion,
+            expectedId,
+            new HealthSnapshot(50, 50),
+            FacingDirection.Down,
+            0.0,
+            new EquipmentSnapshot(WeaponId.Longsword, WeaponId.OakShield, ArmorId.FullHelm),
+            new PlayerControllerSnapshot(ActiveSlot: 1));
+
+        string json = PawnSnapshotSerializer.Serialize(original);
+        Assert.Contains("\"Helmet\": \"FullHelm\"", json);
+        PawnSnapshot restored = PawnSnapshotSerializer.Deserialize(json);
+        Assert.Equal(ArmorId.FullHelm, restored.Equipment?.Helmet);
+
+        // Legacy snapshot payload without Helmet field defaults cleanly to ArmorId.None.
+        string legacyJson = json.Replace(",\n    \"Helmet\": \"FullHelm\"", "");
+        PawnSnapshot legacy = PawnSnapshotSerializer.Deserialize(legacyJson);
+        Assert.Equal(ArmorId.None, legacy.Equipment?.Helmet);
     }
 }

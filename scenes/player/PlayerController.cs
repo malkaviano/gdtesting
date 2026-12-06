@@ -29,6 +29,9 @@ public partial class PlayerController : PawnController
     public Godot.Collections.Array<WeaponId> ShieldCycle { get; set; } = [];
 
     [Export]
+    public Godot.Collections.Array<ArmorId> HelmetCycle { get; set; } = [];
+
+    [Export]
     public int InitialSlot { get; set; } = 0;
 
     public int ActiveSlot { get; private set; } = -1;
@@ -81,6 +84,9 @@ public partial class PlayerController : PawnController
                     {
                         SelectSlot(slot);
                     }
+                    break;
+                case Key.H:
+                    CycleHelmet();
                     break;
                 case Key.Space:
                 case Key.J:
@@ -151,6 +157,26 @@ public partial class PlayerController : PawnController
         else
         {
             _equipment.Equip(nextOff);
+        }
+    }
+
+    private void CycleHelmet()
+    {
+        if (ControlledPawn is null || _equipment is null || HelmetCycle.Count == 0)
+        {
+            return;
+        }
+
+        int currentIndex = HelmetCycle.IndexOf(_equipment.HelmetId);
+        int nextIndex = currentIndex < 0 ? 0 : (currentIndex + 1) % HelmetCycle.Count;
+        ArmorId nextHelmet = HelmetCycle[nextIndex];
+        if (nextHelmet == ArmorId.None)
+        {
+            _equipment.UnequipArmor(ArmorPosition.HELMET);
+        }
+        else
+        {
+            _equipment.EquipArmor(nextHelmet);
         }
     }
 

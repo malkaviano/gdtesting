@@ -32,6 +32,8 @@ public partial class HumanEquipment : EquipmentManager
     public WeaponId OffHandWeaponId => ActiveLoadout.OffId;
     public EquippedWeapon? MainItem => Main?.Item;
     public EquippedWeapon? OffHandItem => Off?.Item;
+    public ArmorId HelmetId => ActiveArmor.Helmet;
+    public EquippedArmor? HelmetItem => Helmet?.Item;
 
     public override IReadOnlyList<EquipmentSlot> Slots
     {
@@ -88,10 +90,77 @@ public partial class HumanEquipment : EquipmentManager
         return WeaponCatalog.ResolveLoadout(mainDef, offDef);
     }
 
+    public override ArmorLoadout ResolveInitialArmor()
+    {
+        ArmorSlot helmetSlot = RequireArmorSlot(Helmet, nameof(Helmet), ArmorPosition.HELMET);
+        RequireArmorSlot(Cuirass, nameof(Cuirass), ArmorPosition.CUIRASS);
+        RequireArmorSlot(Greaves, nameof(Greaves), ArmorPosition.GREAVES);
+        RequireArmorSlot(Boots, nameof(Boots), ArmorPosition.BOOTS);
+
+        ArmorId helmetId = ResolveSlotInitialArmor(helmetSlot, ArmorPosition.HELMET);
+        ArmorId cuirassId = ResolveSlotInitialArmor(Cuirass!, ArmorPosition.CUIRASS);
+        ArmorId greavesId = ResolveSlotInitialArmor(Greaves!, ArmorPosition.GREAVES);
+        ArmorId bootsId = ResolveSlotInitialArmor(Boots!, ArmorPosition.BOOTS);
+        return new ArmorLoadout(helmetId, cuirassId, greavesId, bootsId);
+    }
+
     public override bool EquipInitialWeapon()
     {
         WeaponLoadout initial = ResolveInitialLoadout();
         return !initial.IsEmpty && TryChangeLoadout(initial.Main, initial.Off);
+    }
+
+    public override bool EquipInitialArmor()
+    {
+        ArmorLoadout initial = ResolveInitialArmor();
+        if (initial == ArmorLoadout.Empty)
+        {
+            return false;
+        }
+
+        ArmorDefinition? helmet = initial.Helmet == ArmorId.None ? null : ArmorCatalog.Get(initial.Helmet);
+        return ApplyHelmetChange(helmet, forceRespawn: false, notify: true);
+    }
+
+    public bool EquipArmor(ArmorId armorId)
+    {
+        if (armorId == ArmorId.None)
+        {
+            return UnequipArmor(ArmorPosition.HELMET);
+        }
+
+        return EquipArmor(ArmorCatalog.Get(armorId));
+    }
+
+    public bool EquipArmor(ArmorDefinition definition)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        if (definition.Position != ArmorPosition.HELMET)
+        {
+            throw new NotSupportedException($"Armor position '{definition.Position}' is not yet supported.");
+        }
+
+        if (!AllowEquipmentChange)
+        {
+            return false;
+        }
+
+        return ApplyHelmetChange(definition, forceRespawn: false, notify: true);
+    }
+
+    public bool UnequipArmor(ArmorPosition position)
+    {
+        if (position != ArmorPosition.HELMET)
+        {
+            throw new NotSupportedException($"Armor position '{position}' is not yet supported.");
+        }
+
+        if (!AllowEquipmentChange)
+        {
+            return false;
+        }
+
+        return ApplyHelmetChange(null, forceRespawn: false, notify: true);
     }
 
     public override bool Equip(WeaponDefinition definition)
@@ -136,17 +205,20 @@ public partial class HumanEquipment : EquipmentManager
         return true;
     }
 
-    public override EquipmentSnapshot CaptureSnapshot() => new(MainWeaponId, OffHandWeaponId);
+    public override EquipmentSnapshot CaptureSnapshot() => new(MainWeaponId, OffHandWeaponId, HelmetId);
 
     public override Weapon RestoreSnapshot(EquipmentSnapshot? snapshot)
     {
         snapshot?.Validate();
         WeaponId mainId = snapshot?.MainWeapon ?? WeaponId.None;
         WeaponId offId = snapshot?.OffHandWeapon ?? WeaponId.None;
+        ArmorId helmetId = snapshot?.Helmet ?? ArmorId.None;
         WeaponDefinition? main = mainId == WeaponId.None ? null : WeaponCatalog.Get(mainId);
         WeaponDefinition? off = offId == WeaponId.None ? null : WeaponCatalog.Get(offId);
+        ArmorDefinition? helmet = helmetId == ArmorId.None ? null : ArmorCatalog.Get(helmetId);
 
         ApplyLoadout(main, off, forceRespawn: true, notify: false);
+        ApplyHelmetChange(helmet, forceRespawn: true, notify: false);
         return ActiveWeapon;
     }
 
@@ -268,6 +340,69 @@ public partial class HumanEquipment : EquipmentManager
                 spawnedOff.Free();
             }
         }
+    }
+
+    private bool ApplyHelmetChange(ArmorDefinition? definition, bool forceRespawn, bool notify)
+    {
+        ArmorSlot helmetSlot = RequireArmorSlot(Helmet, nameof(Helmet), ArmorPosition.HELMET);
+        EquippedArmor? finalItem = null;
+        EquippedArmor? spawned = null;
+
+        try
+        {
+            if (definition is not null)
+            {
+                if (!forceRespawn
+                    && helmetSlot.Item is { } existing
+                    && ReferenceEquals(existing.Definition, definition))
+                {
+                    finalItem = existing;
+                }
+                else
+                {
+                    spawned = EquippedArmor.Create(definition);
+                    finalItem = spawned;
+                }
+            }
+
+            EquippedArmor? retired = helmetSlot.Item is { } current && !ReferenceEquals(current, finalItem)
+                ? current
+                : null;
+            helmetSlot.Clear();
+
+            if (finalItem is not null)
+            {
+                helmetSlot.Mount(finalItem);
+            }
+
+            SetActiveArmor(ActiveArmor.With(ArmorPosition.HELMET, definition?.Id ?? ArmorId.None), notify);
+            retired?.QueueFree();
+            return true;
+        }
+        finally
+        {
+            if (spawned is not null && spawned.GetParent() is null)
+            {
+                spawned.Free();
+            }
+        }
+    }
+
+    private static ArmorId ResolveSlotInitialArmor(ArmorSlot slot, ArmorPosition expectedPosition)
+    {
+        if (slot.InitialArmor == ArmorId.None)
+        {
+            return ArmorId.None;
+        }
+
+        ArmorDefinition def = ArmorCatalog.Get(slot.InitialArmor);
+        if (def.Position != expectedPosition)
+        {
+            throw new InvalidOperationException(
+                $"Initial armor '{def.Name}' ({def.Position}) is not compatible with slot '{slot.SlotName}' ({expectedPosition}).");
+        }
+
+        return def.Id;
     }
 
     private static ArmorSlot RequireArmorSlot(ArmorSlot? slot, string slotPropertyName, ArmorPosition expectedPosition)

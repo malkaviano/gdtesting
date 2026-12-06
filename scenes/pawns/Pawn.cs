@@ -6,6 +6,7 @@ using GdTesting.Scenes.Weapons;
 using GdTesting.Scenes.World;
 using GdTesting.Simulation;
 using GdTesting.Simulation.Combat;
+using GdTesting.Simulation.Equipment;
 using GdTesting.Simulation.Pawns;
 using GdTesting.Simulation.Persistence;
 using GdTesting.Simulation.Weapons;
@@ -143,6 +144,9 @@ public partial class Pawn : CharacterBody2D, IDamageable, IKnockbackable, IHolda
             RefreshWeaponAnimation(WeaponLoadout.Empty);
         }
 
+        Equipment.EquipInitialArmor();
+        RefreshArmorVisuals(Equipment.ActiveArmor);
+
         Controller?.Attach(this);
     }
 
@@ -203,6 +207,8 @@ public partial class Pawn : CharacterBody2D, IDamageable, IKnockbackable, IHolda
         equipment.CanChangeWeapon = () => Simulation.CanChangeWeapon;
         equipment.EquipmentChanged -= OnEquipmentChanged;
         equipment.EquipmentChanged += OnEquipmentChanged;
+        equipment.ArmorChanged -= OnArmorChanged;
+        equipment.ArmorChanged += OnArmorChanged;
         return equipment;
     }
 
@@ -215,6 +221,7 @@ public partial class Pawn : CharacterBody2D, IDamageable, IKnockbackable, IHolda
 
         equipment.CanChangeWeapon = null;
         equipment.EquipmentChanged -= OnEquipmentChanged;
+        equipment.ArmorChanged -= OnArmorChanged;
     }
 
     private void OnEquipmentChanged(WeaponLoadout loadout)
@@ -222,6 +229,8 @@ public partial class Pawn : CharacterBody2D, IDamageable, IKnockbackable, IHolda
         Simulation.EquipWeapon(loadout.Weapon);
         RefreshWeaponAnimation(loadout);
     }
+
+    private void OnArmorChanged(ArmorLoadout armor) => RefreshArmorVisuals(armor);
 
     public override void _ExitTree()
     {
@@ -313,6 +322,18 @@ public partial class Pawn : CharacterBody2D, IDamageable, IKnockbackable, IHolda
         }
 
         _anim.Play(ResolvePlayableAnimation(Simulation.CurrentIdleAnimation));
+        RefreshArmorVisuals(Equipment.ActiveArmor);
+    }
+
+    private void RefreshArmorVisuals(ArmorLoadout armor)
+    {
+        if (_anim?.GetNodeOrNull<HelmetOverlay>(nameof(HelmetOverlay)) is not { } helmetOverlay)
+        {
+            return;
+        }
+
+        helmetOverlay.SetHelmet(armor.Helmet);
+        helmetOverlay.SyncPose(Simulation.Facing, WeaponKind);
     }
 
     private string ResolvePlayableAnimation(string animation)
@@ -367,6 +388,7 @@ public partial class Pawn : CharacterBody2D, IDamageable, IKnockbackable, IHolda
         _anim.SelfModulate = Colors.White;
 
         RefreshWeaponAnimation(equipment.ActiveLoadout);
+        RefreshArmorVisuals(equipment.ActiveArmor);
         ApplyHurtboxFacing(Simulation.Facing);
     }
 

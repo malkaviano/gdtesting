@@ -39,10 +39,11 @@ public sealed record PlayerControllerSnapshot(int ActiveSlot) : ControllerSnapsh
     }
 }
 
-/// <summary>Equipped main-hand and off-hand catalog IDs. <see cref="WeaponId.None"/> denotes an empty slot.</summary>
+/// <summary>Equipped main-hand, off-hand, and armor catalog IDs. <c>None</c> denotes an empty slot.</summary>
 public sealed record EquipmentSnapshot(
     WeaponId MainWeapon = WeaponId.None,
-    WeaponId OffHandWeapon = WeaponId.None)
+    WeaponId OffHandWeapon = WeaponId.None,
+    ArmorId Helmet = ArmorId.None)
 {
     /// <summary>
     /// Validates equipment snapshot invariants before serialization or hydration.
@@ -59,6 +60,12 @@ public sealed record EquipmentSnapshot(
         {
             throw new InvalidOperationException(
                 $"Invalid {nameof(OffHandWeapon)} value {OffHandWeapon} in {nameof(EquipmentSnapshot)}.");
+        }
+
+        if (!Enum.IsDefined(Helmet))
+        {
+            throw new InvalidOperationException(
+                $"Invalid {nameof(Helmet)} value {Helmet} in {nameof(EquipmentSnapshot)}.");
         }
 
         if (MainWeapon != WeaponId.None)
@@ -81,6 +88,12 @@ public sealed record EquipmentSnapshot(
         {
             throw new InvalidOperationException(
                 $"Item '{OffHandWeapon}' cannot occupy {nameof(OffHandWeapon)} in {nameof(EquipmentSnapshot)}.");
+        }
+
+        if (Helmet != ArmorId.None && ArmorCatalog.Get(Helmet).Position != ArmorPosition.HELMET)
+        {
+            throw new InvalidOperationException(
+                $"Item '{Helmet}' cannot occupy {nameof(Helmet)} in {nameof(EquipmentSnapshot)}.");
         }
     }
 }

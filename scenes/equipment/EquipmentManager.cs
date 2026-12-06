@@ -10,10 +10,12 @@ namespace GdTesting.Scenes.Equipment;
 public abstract partial class EquipmentManager : Node
 {
     public WeaponLoadout ActiveLoadout { get; private set; } = WeaponLoadout.Empty;
+    public ArmorLoadout ActiveArmor { get; private set; } = ArmorLoadout.Empty;
     public Weapon ActiveWeapon => ActiveLoadout.Weapon;
     public abstract IReadOnlyList<EquipmentSlot> Slots { get; }
     public Func<bool>? CanChangeWeapon { get; set; }
     public event Action<WeaponLoadout>? EquipmentChanged;
+    public event Action<ArmorLoadout>? ArmorChanged;
 
     protected bool AllowEquipmentChange => CanChangeWeapon is null || CanChangeWeapon();
 
@@ -23,6 +25,7 @@ public abstract partial class EquipmentManager : Node
         {
             ValidateSlots();
             ResolveInitialLoadout();
+            ResolveInitialArmor();
             return [];
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentOutOfRangeException)
@@ -32,6 +35,8 @@ public abstract partial class EquipmentManager : Node
     }
 
     public abstract WeaponLoadout ResolveInitialLoadout();
+
+    public virtual ArmorLoadout ResolveInitialArmor() => ArmorLoadout.Empty;
 
     public WeaponLoadout TryResolveInitialLoadout()
     {
@@ -46,7 +51,22 @@ public abstract partial class EquipmentManager : Node
         }
     }
 
+    public ArmorLoadout TryResolveInitialArmor()
+    {
+        try
+        {
+            ValidateSlots();
+            return ResolveInitialArmor();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentOutOfRangeException)
+        {
+            return ArmorLoadout.Empty;
+        }
+    }
+
     public abstract bool EquipInitialWeapon();
+
+    public virtual bool EquipInitialArmor() => false;
 
     public bool Equip(WeaponId weaponId) => Equip(WeaponCatalog.Get(weaponId));
 
@@ -64,6 +84,15 @@ public abstract partial class EquipmentManager : Node
         if (notify)
         {
             EquipmentChanged?.Invoke(loadout);
+        }
+    }
+
+    protected void SetActiveArmor(ArmorLoadout armor, bool notify)
+    {
+        ActiveArmor = armor;
+        if (notify)
+        {
+            ArmorChanged?.Invoke(armor);
         }
     }
 

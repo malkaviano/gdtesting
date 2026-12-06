@@ -15,6 +15,7 @@ Godot 4 pixel-art spritesheet conventions, `SpriteFrames` animation layout, and 
 - **Venom glob strip (`venom_glob_16x16.png`):** `64×16` RGBA (`4×1` strip of `16×16` px cells: `down`, `left`, `right`, `up`).
 - **Teleport pad (`teleport_pad_32x32.png`):** `32×32` RGBA arcane stone portal ring used by `scenes/world/teleport_pad.tscn`.
 - **Unarmed character sheet (`character_unarmed_32x32.png`):** `128×128` RGBA (`4×4` grid of `32×32` px cells).
+- **Helmet overlay strips (`helmet_hood_32x32.png`, `helmet_cap_32x32.png`, `helmet_full_32x32.png`):** `128×32` RGBA (`4×1` horizontal strips of `32×32` px cells: `down`, `left`, `right`, `up`) aligned to the character's local `32×32` head space (`AnimatedSprite2D/HelmetOverlay`, synchronized via `PlayerHeadAnchors`).
 - **Crossbow bolt strip (`bolt_xbow_16x16.png`):** `64×16` RGBA (`4×1` horizontal strip of `16×16` px cells: `down`, `left`, `right`, `up`, with the tip leading each cell).
 
 ## Row Order & Visual Style
@@ -52,6 +53,7 @@ Godot 4 pixel-art spritesheet conventions, `SpriteFrames` animation layout, and 
 - `tools/` is ignored by Godot (`tools/.gdignore`) and uses Python 3 + Pillow (`PIL`). All generators output into `assets/sprites/`.
 - **Shared modules:** `tools/palette.py`, `tools/canvas.py`, `tools/character_parts.py`, `tools/weapons.py`, `tools/shields.py`, `tools/moveset_rig.py`, `tools/overhead_slam.py`, `tools/ground_slam_2h.py`, `tools/paired_cut.py`, `tools/swipe_throw.py`.
 - **Entry generators:**
+  - `tools/generate_helmets.py` → `assets/sprites/helmet_hood_32x32.png`, `assets/sprites/helmet_cap_32x32.png`, `assets/sprites/helmet_full_32x32.png` (`128×32` 4-direction overlay strips)
   - `generate_atlas.py` (root) → `assets/sprites/character_unarmed_32x32.png` (`128×128`) + `assets/sprites/character_sprite_frames.tres`
   - `tools/moveset_1h_sword.py` → weapon-injected 1H loadout generator supporting both legacy fixed sheets (`base` `832×256`, `paired_cut` `320×256`, `swipe_throw` `448×256`) and on-demand packed clip atlases via `--moves <clip[:anim_name]> ...` (plus thrown dagger strip `dagger_16x16.png`, `64×16`, and matching `SpriteFrames` `.tres` files; see below)
   - `tools/moveset_2h_sword.py` → weapon-injected 2H loadout generator (`greatsword`, `warhammer`) supporting both the legacy 2H greatsword sheet (`1216×256`, `19×4`) and on-demand packed 2H clip atlases via `--moves <clip[:anim_name]> ...` (`heavy_slash_2h`, `whirlwind_2h`, `ground_slam_2h`), plus matching `SpriteFrames` `.tres` files (see below)
