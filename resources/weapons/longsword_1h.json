@@ -1,7 +1,0 @@
-{
-  "Name": "Longsword 1H",
-  "Type": "Longsword",
-  "Position": "MAIN",
-  "CombatProfile": "res://assets/weapons/longsword_1h.tres",
-  "Scene": "res://scenes/equipment/equipped_weapon.tscn"
-}

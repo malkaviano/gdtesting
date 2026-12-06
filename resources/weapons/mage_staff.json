@@ -1,7 +1,0 @@
-{
-  "Name": "Mage Staff",
-  "Type": "Staff",
-  "Position": "MAIN",
-  "CombatProfile": "res://assets/weapons/mage_staff.tres",
-  "Scene": "res://scenes/equipment/equipped_weapon.tscn"
-}

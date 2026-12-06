@@ -1,7 +1,0 @@
-{
-  "Name": "Mace 1H",
-  "Type": "Mace",
-  "Position": "MAIN",
-  "CombatProfile": "res://assets/weapons/mace_1h.tres",
-  "Scene": "res://scenes/equipment/equipped_weapon.tscn"
-}

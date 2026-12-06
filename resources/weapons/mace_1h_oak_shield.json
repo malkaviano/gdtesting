@@ -1,7 +1,0 @@
-{
-  "Name": "Mace 1H Oak Shield",
-  "Type": "Mace",
-  "Position": "BOTH",
-  "CombatProfile": "res://assets/weapons/mace_1h_oak_shield.tres",
-  "Scene": "res://scenes/equipment/equipped_weapon.tscn"
-}

@@ -1,7 +1,6 @@
 using System.Linq;
 using GdTesting.Scenes.Combat;
 using GdTesting.Scenes.Pawns;
-using GdTesting.Scenes.Weapons;
 using GdTesting.Simulation.Combat;
 using GdTesting.Simulation.Pawns;
 
@@ -27,9 +26,11 @@ public partial class RangedChaseController : EnemyController
 
         if (RangedCombat.HasClearLineOfSight(pawn, target))
         {
-            if (pawn.EquippedProfile is StaffWeaponProfile staff)
+            if (pawn.EquippedDefinition?.CastTipOffsets is { } tipOffsets)
             {
-                var fromTip = target.BodyCenter - staff.TipPosition(pawn, intent.DesiredFacing ?? pawn.Facing);
+                System.Numerics.Vector2 localTip = tipOffsets.For(intent.DesiredFacing ?? pawn.Facing);
+                Godot.Vector2 worldTip = pawn.ToGlobal(new Godot.Vector2(localTip.X, localTip.Y));
+                Godot.Vector2 fromTip = target.BodyCenter - worldTip;
                 return intent with { AimDirection = new System.Numerics.Vector2(fromTip.X, fromTip.Y) };
             }
             return intent;

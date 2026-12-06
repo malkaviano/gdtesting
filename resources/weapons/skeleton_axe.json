@@ -1,7 +1,0 @@
-{
-  "Name": "Skeleton Axe",
-  "Type": "Axe",
-  "Position": "MAIN",
-  "CombatProfile": "res://assets/weapons/skeleton_axe.tres",
-  "Scene": "res://scenes/equipment/equipped_weapon.tscn"
-}

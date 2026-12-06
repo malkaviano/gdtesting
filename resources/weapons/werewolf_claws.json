@@ -1,7 +1,0 @@
-{
-  "Name": "Werewolf Claws",
-  "Type": "Claws",
-  "Position": "MAIN",
-  "CombatProfile": "res://assets/weapons/werewolf_claws.tres",
-  "Scene": "res://scenes/equipment/equipped_weapon.tscn"
-}

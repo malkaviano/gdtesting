@@ -1,5 +1,4 @@
 using Godot;
-using GdTesting.Scenes.Weapons;
 using GdTesting.Simulation.Weapons;
 
 namespace GdTesting.Scenes.Equipment;
@@ -8,26 +7,23 @@ namespace GdTesting.Scenes.Equipment;
 public partial class EquippedWeapon : Node
 {
     public WeaponDefinition Definition { get; private set; } = null!;
-    public WeaponProfile Profile { get; private set; } = null!;
     public Weapon Weapon { get; private set; } = null!;
 
-    public static EquippedWeapon Spawn(WeaponDefinition definition, WeaponProfile profile)
+    public static EquippedWeapon Spawn(WeaponDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
-        ArgumentNullException.ThrowIfNull(profile);
 
-        Weapon weapon = profile.CreateWeapon();
-        var scene = GD.Load<PackedScene>(definition.Scene)
-            ?? throw new InvalidOperationException($"Missing weapon scene '{definition.Scene}'.");
+        Weapon weapon = definition.CreateWeapon();
+        var scene = GD.Load<PackedScene>(definition.ScenePath)
+            ?? throw new InvalidOperationException($"Missing weapon scene '{definition.ScenePath}'.");
         var root = scene.Instantiate();
         if (root is not EquippedWeapon item)
         {
             root.Free();
-            throw new InvalidOperationException($"Weapon scene '{definition.Scene}' requires an EquippedWeapon root.");
+            throw new InvalidOperationException($"Weapon scene '{definition.ScenePath}' requires an EquippedWeapon root.");
         }
 
         item.Definition = definition;
-        item.Profile = profile;
         item.Weapon = weapon;
         return item;
     }

@@ -1,4 +1,5 @@
 using Godot;
+using GdTesting.Simulation.Equipment;
 
 namespace GdTesting.Scenes.Equipment;
 

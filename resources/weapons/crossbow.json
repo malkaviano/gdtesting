@@ -1,7 +1,0 @@
-{
-  "Name": "Crossbow",
-  "Type": "Crossbow",
-  "Position": "BOTH",
-  "CombatProfile": "res://assets/weapons/crossbow.tres",
-  "Scene": "res://scenes/equipment/equipped_weapon.tscn"
-}

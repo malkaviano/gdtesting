@@ -1,7 +1,0 @@
-{
-  "Name": "Warhammer 2H",
-  "Type": "Warhammer",
-  "Position": "BOTH",
-  "CombatProfile": "res://assets/weapons/warhammer_2h.tres",
-  "Scene": "res://scenes/equipment/equipped_weapon.tscn"
-}

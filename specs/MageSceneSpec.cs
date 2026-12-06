@@ -27,7 +27,7 @@ public sealed class MageSceneSpec
         var player = runner.Scene().GetNode<Pawn>("Player");
         var sprite = mage.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
         var caster = mage.GetNode<SpellCaster>(nameof(SpellCaster));
-        var staff = (StaffWeaponProfile)mage.EquippedProfile!;
+        WeaponDefinition staff = mage.EquippedDefinition!;
         string clip = $"cast_{facing.ToAnimationSuffix()}";
         var frames = sprite.SpriteFrames;
         double windup = (frames.GetFrameDuration(clip, 0) + frames.GetFrameDuration(clip, 1)) / frames.GetAnimationSpeed(clip);
@@ -46,7 +46,8 @@ public sealed class MageSceneSpec
         AssertInt(releases.Count).IsEqual(0);
         await runner.AwaitMillis(650);
         AssertInt(releases.Count).IsEqual(1);
-        AssertThat(releases[0].Origin).IsEqual(mage.ToGlobal(staff.TipOffsets[facing]));
+        System.Numerics.Vector2 expectedTip = staff.CastTipOffsets!.Value.For(facing);
+        AssertThat(releases[0].Origin).IsEqual(mage.ToGlobal(new Vector2(expectedTip.X, expectedTip.Y)));
         AssertBool(releases[0].Aim.IsEqualApprox((targetPosition - releases[0].Origin).Normalized())).IsTrue();
         AssertString(sprite.Animation.ToString()).IsEqual($"idle_{facing.ToAnimationSuffix()}");
         AssertInt(player.Health).IsEqual(player.MaxHealth - 1);
@@ -101,7 +102,7 @@ public sealed class MageSceneSpec
         var player = arena.GetNode<Pawn>("Player");
         Vector2 start = mage.GlobalPosition;
         player.GlobalPosition = start + Vector2.Left * 22;
-        player.EquipWeapon(GD.Load<WeaponProfile>("res://assets/weapons/mace_1h.tres"));
+        player.EquipWeapon(WeaponId.Mace);
         AssertBool(player.TryTriggerAttack()).IsTrue();
         await runner.AwaitMillis(230);
         AssertInt(mage.Health).IsEqual(mage.MaxHealth - 1);

@@ -1,7 +1,0 @@
-{
-  "Name": "Longsword 1H Kite Shield",
-  "Type": "Longsword",
-  "Position": "BOTH",
-  "CombatProfile": "res://assets/weapons/longsword_1h_kite_shield.tres",
-  "Scene": "res://scenes/equipment/equipped_weapon.tscn"
-}

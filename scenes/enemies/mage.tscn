@@ -7,7 +7,6 @@
 [ext_resource type="PackedScene" path="res://scenes/spells/firebolt.tscn" id="firebolt"]
 [ext_resource type="SpriteFrames" uid="uid://bcbwvb7eygj7i" path="res://assets/sprites/mage_frames.tres" id="frames"]
 [ext_resource type="Script" uid="uid://c15ipui1nvhwb" path="res://scenes/combat/SimpleHurtbox.cs" id="hurtbox"]
-[ext_resource type="JSON" path="res://resources/weapons/mage_staff.json" id="mage_staff_json"]
 [ext_resource type="Script" uid="uid://722um2qibq5w" path="res://scenes/pawns/Pawn.cs" id="pawn"]
 
 [sub_resource type="RectangleShape2D" id="Feet"]
@@ -59,7 +58,7 @@ script = ExtResource("caster")
 [node name="EquipmentManager" parent="." unique_id=1845662208 instance=ExtResource("equipment")]
 
 [node name="MainWeapon" parent="EquipmentManager" index="0"]
-InitialWeapon = ExtResource("mage_staff_json")
+InitialWeapon = 21
 
 [connection signal="CastReleased" from="SpellCaster" to="Firebolt" method="Cast"]
 

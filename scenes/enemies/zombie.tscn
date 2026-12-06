@@ -9,7 +9,6 @@
 [ext_resource type="Script" uid="uid://c15ipui1nvhwb" path="res://scenes/combat/SimpleHurtbox.cs" id="hurtbox"]
 [ext_resource type="Script" uid="uid://ggm0yq3l6f0a" path="res://scenes/debug/PawnPreview.cs" id="pawn_preview"]
 [ext_resource type="Script" uid="uid://byw1tqnm3cqdl" path="res://scenes/weapons/WeaponEffects.cs" id="weapon_effects"]
-[ext_resource type="JSON" path="res://resources/weapons/zombie_bite.json" id="zombie_bite_json"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_2medl"]
 size = Vector2(10, 10)
@@ -68,6 +67,6 @@ shape = SubResource("ZombieBody")
 [node name="EquipmentManager" parent="." unique_id=180615364 instance=ExtResource("equipment")]
 
 [node name="MainWeapon" parent="EquipmentManager" index="0"]
-InitialWeapon = ExtResource("zombie_bite_json")
+InitialWeapon = 18
 
 [editable path="EquipmentManager"]

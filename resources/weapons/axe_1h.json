@@ -1,7 +1,0 @@
-{
-  "Name": "Axe 1H",
-  "Type": "Axe",
-  "Position": "MAIN",
-  "CombatProfile": "res://assets/weapons/axe_1h.tres",
-  "Scene": "res://scenes/equipment/equipped_weapon.tscn"
-}

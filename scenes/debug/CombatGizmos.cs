@@ -45,7 +45,7 @@ public partial class CombatGizmos : Node2D
         float EngagementRange,
         IReadOnlyList<AttackMove> PrimaryMoves,
         IReadOnlyList<AttackMove> SecondaryMoves,
-        ProjectileEmitterProfile? ProjectileEmitter);
+        ProjectileEmitterSpec? ProjectileEmitter);
 
     public override void _EnterTree()
     {
@@ -189,23 +189,24 @@ public partial class CombatGizmos : Node2D
     {
         if (Engine.IsEditorHint())
         {
-            if (_pawn.InitialWeaponProfile is not ArmedWeaponProfile armed)
+            if (_pawn.InitialWeaponDefinition is not { } initial)
             {
                 return null;
             }
 
-            (IReadOnlyList<AttackMove> primary, IReadOnlyList<AttackMove> secondary) = armed.BuildPreviewMoves();
-            ProjectileEmitterProfile? editorEmitter = (armed as IProjectileWeaponProfile)?.ProjectileEmitter;
-            return new GizmoWeaponView(armed.EngagementRange, primary, secondary, editorEmitter);
+            return new GizmoWeaponView(
+                initial.EngagementRange,
+                initial.PrimaryMoves,
+                initial.SecondaryMoves,
+                initial.ProjectileEmitter);
         }
 
         Weapon equipped = _pawn.EquippedWeapon;
-        ProjectileEmitterProfile? runtimeEmitter = (_pawn.EquippedProfile as IProjectileWeaponProfile)?.ProjectileEmitter;
         return new GizmoWeaponView(
             equipped.EngagementRange,
             equipped.GetPrimaryMoves(),
             equipped.GetSecondaryMoves(),
-            runtimeEmitter);
+            _pawn.EquippedDefinition?.ProjectileEmitter);
     }
 
     private void DrawDirectionGizmos(
@@ -248,7 +249,7 @@ public partial class CombatGizmos : Node2D
 
         if (view.ProjectileEmitter is { } emitter)
         {
-            Vector2 muzzle = emitter.GetPreviewOffset(localCenter, facing);
+            Vector2 muzzle = ProjectileLauncher.GetPreviewOffset(emitter, localCenter, facing);
             Color muzzleColor = new(0.35f, 0.95f, 0.45f, 0.95f * emphasis);
             DrawCircle(muzzle, 2.0f, muzzleColor);
             DrawLine(muzzle + Vector2.Left * 4.0f, muzzle + Vector2.Right * 4.0f, muzzleColor, 1.0f);

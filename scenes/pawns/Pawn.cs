@@ -59,8 +59,9 @@ public partial class Pawn : CharacterBody2D, IDamageable, IIdentifiable
     public EquipmentManager Equipment => Engine.IsEditorHint()
         ? (TryResolveEquipment() ?? throw new InvalidOperationException($"Pawn '{Name}' requires a child node of type {nameof(EquipmentManager)}."))
         : BindEquipment();
-    public WeaponProfile? InitialWeaponProfile => TryResolveEquipment()?.TryResolveInitialWeaponProfile();
-    public WeaponProfile? EquippedProfile => TryResolveEquipment()?.EquippedProfile;
+    public WeaponDefinition? InitialWeaponDefinition => TryResolveEquipment()?.TryResolveInitialWeapon();
+    public WeaponDefinition? EquippedDefinition => TryResolveEquipment()?.EquippedDefinition;
+    public WeaponId EquippedWeaponId => EquippedDefinition?.Id ?? WeaponId.None;
     public Weapon EquippedWeapon => Simulation.EquippedWeapon;
     public WeaponKind WeaponKind => Simulation.EquippedWeapon.Kind;
     public FacingDirection Facing => Simulation.Facing;
@@ -216,10 +217,10 @@ public partial class Pawn : CharacterBody2D, IDamageable, IIdentifiable
         equipment.WeaponChanged -= OnEquipmentWeaponChanged;
     }
 
-    private void OnEquipmentWeaponChanged(WeaponProfile? profile, Weapon weapon)
+    private void OnEquipmentWeaponChanged(WeaponDefinition? definition, Weapon weapon)
     {
         Simulation.EquipWeapon(weapon);
-        RefreshWeaponAnimation(profile);
+        RefreshWeaponAnimation(definition);
     }
 
     public override void _ExitTree()
@@ -303,20 +304,29 @@ public partial class Pawn : CharacterBody2D, IDamageable, IIdentifiable
     }
 
     /// <summary>
-    /// Equips <paramref name="profile"/> when idle (<see cref="CanChangeWeapon"/>), swapping simulation weapon state and SpriteFrames.
+    /// Equips <paramref name="weaponId"/> when idle (<see cref="CanChangeWeapon"/>), swapping simulation weapon state and SpriteFrames.
     /// </summary>
-    public bool EquipWeapon(WeaponProfile profile) => Equipment.Equip(profile);
+    public bool EquipWeapon(WeaponId weaponId) => Equipment.Equip(weaponId);
+
+    /// <summary>
+    /// Equips <paramref name="definition"/> when idle (<see cref="CanChangeWeapon"/>), swapping simulation weapon state and SpriteFrames.
+    /// </summary>
+    public bool EquipWeapon(WeaponDefinition definition) => Equipment.Equip(definition);
 
     public bool UnequipWeapon() => Equipment.Unequip();
 
-    private void RefreshWeaponAnimation(WeaponProfile? profile)
+    private void RefreshWeaponAnimation(WeaponDefinition? definition)
     {
         if (_anim is null)
         {
             return;
         }
 
-        if ((profile?.Frames ?? UnarmedFrames) is { } frames)
+        SpriteFrames? frames = definition is not null
+            ? GD.Load<SpriteFrames>(definition.SpriteFramesPath)
+                ?? throw new InvalidOperationException($"Missing SpriteFrames '{definition.SpriteFramesPath}' for weapon '{definition.Id}'.")
+            : UnarmedFrames;
+        if (frames is not null)
         {
             _anim.SpriteFrames = frames;
         }
@@ -363,7 +373,7 @@ public partial class Pawn : CharacterBody2D, IDamageable, IIdentifiable
         _flashTime = 0.0;
         _anim.SelfModulate = Colors.White;
 
-        RefreshWeaponAnimation(equipment.EquippedProfile);
+        RefreshWeaponAnimation(equipment.EquippedDefinition);
         ApplyHurtboxFacing(Simulation.Facing);
     }
 

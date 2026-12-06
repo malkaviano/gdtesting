@@ -3,7 +3,6 @@ using GdTesting.Simulation;
 using GdTesting.Simulation.AI;
 using GdTesting.Simulation.Combat;
 using GdTesting.Simulation.Pawns;
-using GdTesting.Simulation.Tests.Weapons;
 using GdTesting.Simulation.Weapons;
 using Xunit;
 
@@ -28,7 +27,7 @@ public sealed class ChaseAndStrikeBrainTests
     [Fact]
     public void ChasesOutsideRangeThenFacesAndStrikesInsideRange()
     {
-        var bear = new PawnState(new BearClawsWeapon(), FacingDirection.Left, moveSpeed: 30.0f, maxHealth: 3);
+        var bear = new PawnState(WeaponCatalog.CreateWeapon(WeaponId.BearClaws), FacingDirection.Left, moveSpeed: 30.0f, maxHealth: 3);
 
         PawnIntent chase = ChaseAndStrikeBrain.Decide(new Vector2(100.0f, 0.0f), surfaceDistance: 25.0f, engagementRange: 10.0f);
         Assert.Null(chase.Attack);

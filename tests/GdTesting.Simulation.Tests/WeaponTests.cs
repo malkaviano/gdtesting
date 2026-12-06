@@ -1,5 +1,6 @@
+using System.Numerics;
 using GdTesting.Simulation.Combat;
-using GdTesting.Simulation.Tests.Weapons;
+using GdTesting.Simulation.Equipment;
 using GdTesting.Simulation.Weapons;
 using Xunit;
 
@@ -10,20 +11,51 @@ public sealed class WeaponTests
     [Fact]
     public void UnarmedCannotAttack()
     {
-        Weapon weapon = WeaponCatalog.Create(WeaponKind.Unarmed);
+        Weapon weapon = WeaponCatalog.CreateWeapon(WeaponId.None);
 
         Assert.IsType<UnarmedWeapon>(weapon);
         Assert.False(weapon.CanAttack);
         Assert.Null(weapon.ResolveAttack(AttackInput.Primary));
         Assert.Null(weapon.ResolveAttack(AttackInput.Secondary));
+        Assert.False(WeaponCatalog.TryGet(WeaponId.None, out _));
+        Assert.Throws<ArgumentOutOfRangeException>(() => WeaponCatalog.Get(WeaponId.None));
     }
 
     [Fact]
-    public void LongswordDefinesSlashAndThrustMoves()
+    public void EveryWeaponIdIsRegisteredAndValidatesCleanly()
     {
-        Weapon weapon = WeaponCatalog.Create(WeaponKind.Longsword1H);
+        foreach (WeaponId id in Enum.GetValues<WeaponId>())
+        {
+            if (id == WeaponId.None)
+            {
+                Assert.Equal(0.0, WeaponCatalog.CreateWeapon(id).CooldownSeconds);
+                continue;
+            }
 
-        Assert.IsType<LongswordWeapon>(weapon);
+            WeaponDefinition definition = WeaponCatalog.Get(id);
+            Assert.Equal(id, definition.Id);
+            Assert.False(string.IsNullOrWhiteSpace(definition.Name));
+            Assert.False(string.IsNullOrWhiteSpace(definition.Type));
+            Assert.False(string.IsNullOrWhiteSpace(definition.SpriteFramesPath));
+            Assert.False(string.IsNullOrWhiteSpace(definition.ScenePath));
+            Assert.True(definition.CooldownSeconds > 0.0, $"{id} must declare a positive cooldown.");
+            Assert.True(definition.EngagementRange > 0.0f, $"{id} must declare a positive engagement range.");
+
+            Weapon weapon = definition.CreateWeapon();
+            Assert.IsType<ConfiguredWeapon>(weapon);
+            Assert.True(weapon.CanAttack);
+            Assert.Equal(definition.Kind, weapon.Kind);
+            Assert.Equal(definition.CooldownSeconds, weapon.CooldownSeconds);
+            Assert.Equal(definition.EngagementRange, weapon.EngagementRange);
+        }
+    }
+
+    [Fact]
+    public void LongswordAndShieldVariantsShareMovesAndStats()
+    {
+        Weapon weapon = WeaponCatalog.CreateWeapon(WeaponId.Longsword);
+
+        Assert.Equal(WeaponKind.Longsword, weapon.Kind);
         Assert.True(weapon.CanAttack);
         var slash = Assert.IsType<MeleeStrikeEffect>(weapon.PrimaryAttack!.Effect);
         Assert.Equal(EffectOrigin.FrontSurface, slash.Origin);
@@ -33,14 +65,74 @@ public sealed class WeaponTests
         Assert.Equal(0.05, thrust.TriggerTimeSeconds);
         Assert.Equal(0.10, thrust.ActiveDurationSeconds);
         Assert.Equal(EffectOrigin.FrontSurface, thrust.Origin);
+
+        (WeaponId BaseId, WeaponId OakId, WeaponId KiteId)[] sets =
+        [
+            (WeaponId.Longsword, WeaponId.LongswordOakShield, WeaponId.LongswordKiteShield),
+            (WeaponId.Axe, WeaponId.AxeOakShield, WeaponId.AxeKiteShield),
+            (WeaponId.Mace, WeaponId.MaceOakShield, WeaponId.MaceKiteShield),
+        ];
+
+        foreach ((WeaponId baseId, WeaponId oakId, WeaponId kiteId) in sets)
+        {
+            WeaponDefinition baseDef = WeaponCatalog.Get(baseId);
+            Assert.Equal(WeaponPosition.MAIN, baseDef.Position);
+
+            foreach (WeaponId shieldId in new[] { oakId, kiteId })
+            {
+                WeaponDefinition shieldDef = WeaponCatalog.Get(shieldId);
+                Assert.Equal(WeaponPosition.BOTH, shieldDef.Position);
+                Assert.Equal(baseDef.CooldownSeconds, shieldDef.CooldownSeconds);
+                Assert.Equal(baseDef.EngagementRange, shieldDef.EngagementRange);
+                Assert.Equal(baseDef.PrimaryMoves, shieldDef.PrimaryMoves);
+                Assert.Equal(baseDef.SecondaryMoves, shieldDef.SecondaryMoves);
+            }
+        }
+    }
+
+    [Fact]
+    public void DualWieldAndHeavyPlayerWeaponsDeclareExpectedMovesAndEffects()
+    {
+        WeaponDefinition dualSwords = WeaponCatalog.Get(WeaponId.LongswordShortsword);
+        var pairedCut = Assert.IsType<MeleeStrikeEffect>(dualSwords.SecondaryMoves.Single().Effects.Single());
+        Assert.Equal(7.0f, pairedCut.ForwardOffset);
+        Assert.Equal(11.0f, pairedCut.Radius);
+        Assert.Equal(2, pairedCut.Damage);
+
+        WeaponDefinition swordDagger = WeaponCatalog.Get(WeaponId.LongswordDagger);
+        Assert.IsType<CardinalMuzzleEmitterSpec>(swordDagger.ProjectileEmitter);
+        AttackMove swipeThrow = swordDagger.SecondaryMoves.Single();
+        Assert.Equal(2, swipeThrow.Effects.Count);
+        Assert.IsType<MeleeStrikeEffect>(swipeThrow.Effects[0]);
+        Assert.IsType<ProjectileShotEffect>(swipeThrow.Effects[1]);
+
+        WeaponDefinition mace = WeaponCatalog.Get(WeaponId.Mace);
+        var macePrimary = Assert.IsType<MeleeStrikeEffect>(mace.PrimaryMoves.Single().Effects.Single());
+        Assert.Equal(6.0f, macePrimary.Knockback);
+        var maceSlam = Assert.IsType<MeleeStrikeEffect>(mace.SecondaryMoves.Single().Effects.Single());
+        Assert.Equal(2, maceSlam.Damage);
+        Assert.Equal(12.0f, maceSlam.Knockback);
+
+        WeaponDefinition warhammer = WeaponCatalog.Get(WeaponId.Warhammer);
+        var hammerPrimary = Assert.IsType<MeleeStrikeEffect>(warhammer.PrimaryMoves.Single().Effects.Single());
+        Assert.Equal(8.0f, hammerPrimary.Knockback);
+        AttackMove groundSlam = warhammer.SecondaryMoves.Single();
+        Assert.Equal(2, groundSlam.Effects.Count);
+        var slamDirect = Assert.IsType<MeleeStrikeEffect>(groundSlam.Effects[0]);
+        var slamWave = Assert.IsType<ShockwaveEffect>(groundSlam.Effects[1]);
+        Assert.Equal(2, slamDirect.Damage);
+        Assert.Equal(12.0f, slamDirect.Knockback);
+        Assert.Equal(24.0f, slamWave.Radius);
+        Assert.Equal(1, slamWave.Damage);
+        Assert.Equal(10.0f, slamWave.Knockback);
     }
 
     [Fact]
     public void GreatswordDefinesSweepAndWhirlwindMoves()
     {
-        Weapon weapon = WeaponCatalog.Create(WeaponKind.Greatsword2H);
+        Weapon weapon = WeaponCatalog.CreateWeapon(WeaponId.Greatsword);
 
-        Assert.IsType<GreatswordWeapon>(weapon);
+        Assert.Equal(WeaponKind.Greatsword, weapon.Kind);
         var sweep = Assert.IsType<MeleeStrikeEffect>(weapon.PrimaryAttack!.Effect);
         Assert.Equal(EffectOrigin.FrontSurface, sweep.Origin);
         Assert.Equal("whirlwind", weapon.SecondaryAttack!.AnimationPrefix);
@@ -53,9 +145,11 @@ public sealed class WeaponTests
     [Fact]
     public void CrossbowDefinesBoltShotAndBackstepShot()
     {
-        Weapon weapon = WeaponCatalog.Create(WeaponKind.Crossbow);
+        WeaponDefinition definition = WeaponCatalog.Get(WeaponId.Crossbow);
+        Assert.IsType<CardinalMuzzleEmitterSpec>(definition.ProjectileEmitter);
 
-        Assert.IsType<CrossbowWeapon>(weapon);
+        Weapon weapon = definition.CreateWeapon();
+        Assert.Equal(WeaponKind.Crossbow, weapon.Kind);
         var shot = Assert.IsType<ProjectileShotEffect>(weapon.PrimaryAttack!.Effect);
         Assert.Equal(180.0f, shot.Projectile.Speed);
         Assert.Equal("backstep_shot", weapon.SecondaryAttack!.AnimationPrefix);
@@ -66,9 +160,9 @@ public sealed class WeaponTests
     [Fact]
     public void BearClawsDefinesSwipeWithDamageAndKnockback()
     {
-        Weapon weapon = WeaponCatalog.Create(WeaponKind.BearClaws);
+        Weapon weapon = WeaponCatalog.CreateWeapon(WeaponId.BearClaws);
 
-        Assert.IsType<BearClawsWeapon>(weapon);
+        Assert.Equal(WeaponKind.BearClaws, weapon.Kind);
         var swipe = Assert.IsType<MeleeStrikeEffect>(weapon.PrimaryAttack!.Effect);
         Assert.Equal(EffectOrigin.FrontSurface, swipe.Origin);
         Assert.Equal(1, swipe.Damage);
@@ -79,13 +173,13 @@ public sealed class WeaponTests
     [Fact]
     public void WolfBiteDefinesForwardJumpMeleeAttack()
     {
-        Weapon weapon = WeaponCatalog.Create(WeaponKind.WolfBite);
+        Weapon weapon = WeaponCatalog.CreateWeapon(WeaponId.WolfBite);
 
-        Assert.IsType<WolfBiteWeapon>(weapon);
+        Assert.Equal(WeaponKind.WolfBite, weapon.Kind);
         Assert.Equal(0.80, weapon.PrimaryAttack!.DurationSeconds);
         Assert.Equal(0.24, weapon.PrimaryAttack.Motion.WindupSeconds);
         Assert.Equal(0.14, weapon.PrimaryAttack.Motion.DriveSeconds);
-        Assert.Equal(16.0f, weapon.PrimaryAttack.Motion.Distance);
+        Assert.Equal(10.0f, weapon.PrimaryAttack.Motion.Distance);
         var bite = Assert.IsType<SweptMeleeEffect>(weapon.PrimaryAttack.Effect);
         Assert.Equal(0.24, bite.TriggerTimeSeconds);
         Assert.Equal(0.14, bite.ActiveDurationSeconds);
@@ -98,9 +192,12 @@ public sealed class WeaponTests
     [Fact]
     public void SpiderVenomDefinesRangedVenomSpit()
     {
-        Weapon weapon = WeaponCatalog.Create(WeaponKind.SpiderVenom);
+        WeaponDefinition definition = WeaponCatalog.Get(WeaponId.SpiderVenom);
+        var radial = Assert.IsType<RadialProjectileEmitterSpec>(definition.ProjectileEmitter);
+        Assert.Equal(11.0f, radial.SpawnDistance);
 
-        Assert.IsType<SpiderVenomWeapon>(weapon);
+        Weapon weapon = definition.CreateWeapon();
+        Assert.Equal(WeaponKind.SpiderVenom, weapon.Kind);
         Assert.Equal(1.20, weapon.PrimaryAttack!.DurationSeconds);
         var shot = Assert.IsType<ProjectileShotEffect>(weapon.PrimaryAttack.Effect);
         Assert.Equal(0.35, shot.TriggerTimeSeconds);
@@ -113,15 +210,15 @@ public sealed class WeaponTests
     [Fact]
     public void ZombieBiteDefinesTwoSecondHoldAttack()
     {
-        Weapon weapon = WeaponCatalog.Create(WeaponKind.ZombieBite);
+        Weapon weapon = WeaponCatalog.CreateWeapon(WeaponId.ZombieBite);
 
-        Assert.IsType<ZombieBiteWeapon>(weapon);
+        Assert.Equal(WeaponKind.ZombieBite, weapon.Kind);
         Assert.Equal(2.00, weapon.PrimaryAttack!.DurationSeconds);
         Assert.Equal(1.50, weapon.CooldownSeconds);
         var bite = Assert.IsType<GrabMeleeEffect>(weapon.PrimaryAttack.Effect);
         Assert.Equal(0.0, bite.TriggerTimeSeconds);
-        Assert.Equal(2.0f, bite.ForwardOffset);
-        Assert.Equal(5.0f, bite.Radius);
+        Assert.Equal(0.0f, bite.ForwardOffset);
+        Assert.Equal(4.0f, bite.Radius);
         Assert.Equal(2.0, bite.HoldDurationSeconds);
         Assert.True(bite.AbortOnMiss);
         Assert.Equal(1, bite.Damage);
@@ -175,47 +272,42 @@ public sealed class WeaponTests
     }
 
     [Fact]
-    public void EveryWeaponDeclaresExpectedCooldown()
+    public void EveryWeaponDeclaresExpectedCooldownAndEngagementRange()
     {
-        foreach (WeaponKind kind in Enum.GetValues<WeaponKind>())
-        {
-            Weapon weapon = WeaponCatalog.Create(kind);
-            if (kind == WeaponKind.Unarmed)
-            {
-                Assert.Equal(0.0, weapon.CooldownSeconds);
-            }
-            else
-            {
-                Assert.True(weapon.CooldownSeconds > 0.0, $"{kind} must declare a positive cooldown.");
-            }
-        }
-
-        Assert.Equal(0.15, WeaponCatalog.Create(WeaponKind.Longsword1H).CooldownSeconds);
-        Assert.Equal(14.0f, WeaponCatalog.Create(WeaponKind.Longsword1H).EngagementRange);
-        Assert.Equal(0.20, WeaponCatalog.Create(WeaponKind.Greatsword2H).CooldownSeconds);
-        Assert.Equal(20.0f, WeaponCatalog.Create(WeaponKind.Greatsword2H).EngagementRange);
-        Assert.Equal(0.35, WeaponCatalog.Create(WeaponKind.Crossbow).CooldownSeconds);
-        Assert.Equal(110.0f, WeaponCatalog.Create(WeaponKind.Crossbow).EngagementRange);
-        Assert.Equal(0.60, WeaponCatalog.Create(WeaponKind.BearClaws).CooldownSeconds);
-        Assert.Equal(10.0f, WeaponCatalog.Create(WeaponKind.BearClaws).EngagementRange);
-        Assert.Equal(0.50, WeaponCatalog.Create(WeaponKind.WolfBite).CooldownSeconds);
-        Assert.Equal(18.0f, WeaponCatalog.Create(WeaponKind.WolfBite).EngagementRange);
-        Assert.Equal(0.80, WeaponCatalog.Create(WeaponKind.SpiderVenom).CooldownSeconds);
-        Assert.Equal(90.0f, WeaponCatalog.Create(WeaponKind.SpiderVenom).EngagementRange);
-        Assert.Equal(1.50, WeaponCatalog.Create(WeaponKind.ZombieBite).CooldownSeconds);
-        Assert.Equal(3.0f, WeaponCatalog.Create(WeaponKind.ZombieBite).EngagementRange);
-        Assert.Equal(0.45, WeaponCatalog.Create(WeaponKind.SkeletonAxe).CooldownSeconds);
-        Assert.Equal(12.0f, WeaponCatalog.Create(WeaponKind.SkeletonAxe).EngagementRange);
-        Assert.Equal(0.40, WeaponCatalog.Create(WeaponKind.WerewolfClaws).CooldownSeconds);
-        Assert.Equal(18.0f, WeaponCatalog.Create(WeaponKind.WerewolfClaws).EngagementRange);
+        Assert.Equal(0.15, WeaponCatalog.Get(WeaponId.Longsword).CooldownSeconds);
+        Assert.Equal(14.0f, WeaponCatalog.Get(WeaponId.Longsword).EngagementRange);
+        Assert.Equal(0.18, WeaponCatalog.Get(WeaponId.Axe).CooldownSeconds);
+        Assert.Equal(14.0f, WeaponCatalog.Get(WeaponId.Axe).EngagementRange);
+        Assert.Equal(0.15, WeaponCatalog.Get(WeaponId.Mace).CooldownSeconds);
+        Assert.Equal(14.0f, WeaponCatalog.Get(WeaponId.Mace).EngagementRange);
+        Assert.Equal(0.20, WeaponCatalog.Get(WeaponId.Greatsword).CooldownSeconds);
+        Assert.Equal(20.0f, WeaponCatalog.Get(WeaponId.Greatsword).EngagementRange);
+        Assert.Equal(0.25, WeaponCatalog.Get(WeaponId.Warhammer).CooldownSeconds);
+        Assert.Equal(18.0f, WeaponCatalog.Get(WeaponId.Warhammer).EngagementRange);
+        Assert.Equal(0.35, WeaponCatalog.Get(WeaponId.Crossbow).CooldownSeconds);
+        Assert.Equal(110.0f, WeaponCatalog.Get(WeaponId.Crossbow).EngagementRange);
+        Assert.Equal(0.60, WeaponCatalog.Get(WeaponId.BearClaws).CooldownSeconds);
+        Assert.Equal(5.0f, WeaponCatalog.Get(WeaponId.BearClaws).EngagementRange);
+        Assert.Equal(0.50, WeaponCatalog.Get(WeaponId.WolfBite).CooldownSeconds);
+        Assert.Equal(10.0f, WeaponCatalog.Get(WeaponId.WolfBite).EngagementRange);
+        Assert.Equal(0.80, WeaponCatalog.Get(WeaponId.SpiderVenom).CooldownSeconds);
+        Assert.Equal(90.0f, WeaponCatalog.Get(WeaponId.SpiderVenom).EngagementRange);
+        Assert.Equal(1.50, WeaponCatalog.Get(WeaponId.ZombieBite).CooldownSeconds);
+        Assert.Equal(1.0f, WeaponCatalog.Get(WeaponId.ZombieBite).EngagementRange);
+        Assert.Equal(0.45, WeaponCatalog.Get(WeaponId.SkeletonAxe).CooldownSeconds);
+        Assert.Equal(4.0f, WeaponCatalog.Get(WeaponId.SkeletonAxe).EngagementRange);
+        Assert.Equal(0.40, WeaponCatalog.Get(WeaponId.WerewolfClaws).CooldownSeconds);
+        Assert.Equal(12.0f, WeaponCatalog.Get(WeaponId.WerewolfClaws).EngagementRange);
+        Assert.Equal(2.30, WeaponCatalog.Get(WeaponId.MageStaff).CooldownSeconds);
+        Assert.Equal(96.0f, WeaponCatalog.Get(WeaponId.MageStaff).EngagementRange);
     }
 
     [Fact]
     public void SkeletonAxeDefinesHandAxeChop()
     {
-        Weapon weapon = WeaponCatalog.Create(WeaponKind.SkeletonAxe);
+        Weapon weapon = WeaponCatalog.CreateWeapon(WeaponId.SkeletonAxe);
 
-        Assert.IsType<SkeletonAxeWeapon>(weapon);
+        Assert.Equal(WeaponKind.SkeletonAxe, weapon.Kind);
         Assert.Equal(0.70, weapon.PrimaryAttack!.DurationSeconds);
         var chop = Assert.IsType<MeleeStrikeEffect>(weapon.PrimaryAttack.Effect);
         Assert.Equal(0.25, chop.TriggerTimeSeconds);
@@ -227,14 +319,15 @@ public sealed class WeaponTests
     [Fact]
     public void WerewolfClawsRandomizesAcrossThreeClawMoves()
     {
-        Weapon weapon = WeaponCatalog.Create(WeaponKind.WerewolfClaws);
+        Weapon weapon = WeaponCatalog.CreateWeapon(WeaponId.WerewolfClaws);
 
-        Assert.IsType<WerewolfClawsWeapon>(weapon);
-        Assert.Equal(3, WerewolfClawsWeapon.PrimaryMoves.Count);
+        Assert.Equal(WeaponKind.WerewolfClaws, weapon.Kind);
+        IReadOnlyList<AttackMove> moves = weapon.GetPrimaryMoves();
+        Assert.Equal(3, moves.Count);
         Assert.Equal("attack", weapon.ResolveAttack(AttackInput.Primary, _ => 0)!.AnimationPrefix);
         Assert.Equal("rend", weapon.ResolveAttack(AttackInput.Primary, _ => 1)!.AnimationPrefix);
         Assert.Equal("pounce", weapon.ResolveAttack(AttackInput.Primary, _ => 2)!.AnimationPrefix);
-        foreach (AttackMove move in WerewolfClawsWeapon.PrimaryMoves)
+        foreach (AttackMove move in moves)
         {
             var strike = Assert.IsType<SweptMeleeEffect>(move.Effect);
             Assert.Equal(move.Motion.WindupSeconds, strike.TriggerTimeSeconds);
@@ -258,5 +351,46 @@ public sealed class WeaponTests
         var backstep = new AttackMotion(WindupSeconds: 0.075, DriveSeconds: 0.10, Distance: -24.0f);
         Assert.Equal(-12.0f, backstep.SampleDisplacement(0.125), precision: 3);
         Assert.Equal(-24.0f, backstep.SampleDisplacement(0.25), precision: 3);
+    }
+
+    [Fact]
+    public void WeaponDefinitionValidatesInvariantsFailFast()
+    {
+        AttackMove validMelee = new(AnimationNames.Attack, 0.4, AttackMotion.None, new MeleeStrikeEffect(0.1, 4.0f, 12.0f));
+        AttackMove validShot = new(AnimationNames.Attack, 0.4, AttackMotion.None, new ProjectileShotEffect(0.1, new ProjectileSpec(150.0f, 2.0)));
+        AttackMove validCast = new(AnimationNames.Cast, 0.4, AttackMotion.None, new CastReleaseEffect(0.1));
+
+        Assert.Throws<ArgumentException>(() => new WeaponDefinition(
+            WeaponId.None, "Invalid", "Sword", WeaponKind.Longsword, WeaponPosition.MAIN, 0.1, 10.0f, [validMelee], null, "frames"));
+        Assert.Throws<ArgumentException>(() => new WeaponDefinition(
+            WeaponId.Longsword, "Invalid", "Sword", WeaponKind.Unarmed, WeaponPosition.MAIN, 0.1, 10.0f, [validMelee], null, "frames"));
+        Assert.Throws<InvalidOperationException>(() => new WeaponDefinition(
+            WeaponId.Longsword, "Empty", "Sword", WeaponKind.Longsword, WeaponPosition.MAIN, 0.1, 10.0f, [], [], "frames"));
+        Assert.Throws<InvalidOperationException>(() => new WeaponDefinition(
+            WeaponId.Crossbow, "NoEmitter", "Crossbow", WeaponKind.Crossbow, WeaponPosition.BOTH, 0.1, 10.0f, [validShot], null, "frames"));
+        Assert.Throws<InvalidOperationException>(() => new WeaponDefinition(
+            WeaponId.MageStaff, "NoTips", "Staff", WeaponKind.MageStaff, WeaponPosition.MAIN, 0.1, 10.0f, [validCast], null, "frames"));
+
+        AttackMove lateTrigger = new(AnimationNames.Attack, 0.4, AttackMotion.None, new MeleeStrikeEffect(0.4, 4.0f, 12.0f));
+        Assert.Throws<InvalidOperationException>(() => new WeaponDefinition(
+            WeaponId.Longsword, "LateTrigger", "Sword", WeaponKind.Longsword, WeaponPosition.MAIN, 0.1, 10.0f, [lateTrigger], null, "frames"));
+
+        AttackMove overflowingSweep = new(AnimationNames.Attack, 0.4, AttackMotion.None, new SweptMeleeEffect(0.3, 4.0f, 12.0f, ActiveDurationSeconds: 0.2));
+        Assert.Throws<InvalidOperationException>(() => new WeaponDefinition(
+            WeaponId.Longsword, "OverflowSweep", "Sword", WeaponKind.Longsword, WeaponPosition.MAIN, 0.1, 10.0f, [overflowingSweep], null, "frames"));
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => new RadialProjectileEmitterSpec("res://proj.tscn", -1.0f));
+    }
+
+    [Fact]
+    public void RadialEmitterResolvesNormalizedLaunchOffsetAndDirection()
+    {
+        var emitter = new RadialProjectileEmitterSpec("res://proj.tscn", spawnDistance: 12.0f);
+        (Vector2 offset, Vector2 direction) = emitter.ResolveLaunch(FacingDirection.Right, new Vector2(3.0f, 4.0f));
+
+        Assert.Equal(0.6f, direction.X, precision: 4);
+        Assert.Equal(0.8f, direction.Y, precision: 4);
+        Assert.Equal(7.2f, offset.X, precision: 4);
+        Assert.Equal(9.6f, offset.Y, precision: 4);
     }
 }

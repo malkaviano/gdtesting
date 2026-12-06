@@ -6,9 +6,9 @@ namespace GdTesting.Simulation.Weapons;
 public enum WeaponKind
 {
     Unarmed = 0,
-    Longsword1H = 1,
+    Longsword = 1,
     Crossbow = 2,
-    Greatsword2H = 3,
+    Greatsword = 3,
     BearClaws = 4,
     WolfBite = 5,
     SpiderVenom = 6,

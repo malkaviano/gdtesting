@@ -6,7 +6,6 @@ using GdTesting.Scenes.Enemies;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Scenes.Player;
 using GdTesting.Scenes.Projectiles;
-using GdTesting.Scenes.Weapons;
 using GdTesting.Simulation;
 using GdTesting.Simulation.Weapons;
 using static GdUnit4.Assertions;
@@ -32,9 +31,9 @@ public sealed class WolfSceneSpec
         AssertInt(wolf.MaxHealth).IsEqual(2);
         AssertInt(wolf.Health).IsEqual(2);
         AssertFloat(wolf.MoveSpeed).IsEqual(52.0f);
-        AssertObject(wolf.EquippedProfile).IsInstanceOf<MeleeWeaponProfile>();
-        var wolfProfile = (MeleeWeaponProfile)wolf.EquippedProfile!;
-        AssertFloat(wolf.EquippedWeapon.EngagementRange).IsEqual(wolfProfile.EngagementRange);
+        AssertThat(wolf.EquippedWeaponId).IsEqual(WeaponId.WolfBite);
+        WeaponDefinition wolfDef = wolf.EquippedDefinition!;
+        AssertFloat(wolf.EquippedWeapon.EngagementRange).IsEqual(wolfDef.EngagementRange);
         AssertFloat(wolf.EquippedWeapon.EngagementRange).IsGreater(0.0f);
         AssertThat(anim.Offset).IsEqual(new Vector2(0, -13));
         AssertString(anim.Animation.ToString()).IsEqual("idle_right");
@@ -49,8 +48,8 @@ public sealed class WolfSceneSpec
         var wolf = (Pawn)runner.Scene();
         var anim = wolf.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
         Vector2 start = wolf.Position;
-        var profile = (MeleeWeaponProfile)wolf.EquippedProfile!;
-        float pounceDistance = profile.PrimaryMoves.Single().Motion!.Distance;
+        WeaponDefinition definition = wolf.EquippedDefinition!;
+        float pounceDistance = definition.PrimaryMoves.Single().Motion.Distance;
         AssertFloat(pounceDistance).IsGreater(0.0f);
 
         AssertBool(wolf.TryTriggerAttack()).IsTrue();

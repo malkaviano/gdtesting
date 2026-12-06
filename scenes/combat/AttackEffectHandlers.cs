@@ -4,6 +4,7 @@ using GdTesting.Scenes.Pawns;
 using GdTesting.Scenes.Weapons;
 using GdTesting.Simulation;
 using GdTesting.Simulation.Combat;
+using GdTesting.Simulation.Weapons;
 
 namespace GdTesting.Scenes.Combat;
 
@@ -170,12 +171,12 @@ internal static class AttackEffectHandlers
     {
         protected override bool? Resolve(Pawn wielder, CastReleaseEffect effect, AttackEffectNotification notification, ISet<IDamageable> hitTargets)
         {
-            if (wielder.EquippedProfile is not StaffWeaponProfile staff
+            if (wielder.EquippedDefinition?.CastTipOffsets is not { } tipOffsets
                 || wielder.GetChildren().OfType<SpellCaster>().FirstOrDefault() is not { } caster)
             {
-                throw new InvalidOperationException($"Cast release on '{wielder.Name}' requires a staff and a SpellCaster.");
+                throw new InvalidOperationException($"Cast release on '{wielder.Name}' requires a staff weapon with tip offsets and a SpellCaster.");
             }
-            caster.Release(wielder, staff, notification);
+            caster.Release(wielder, tipOffsets, notification);
             return null;
         }
     }
@@ -185,14 +186,14 @@ internal static class AttackEffectHandlers
         protected override bool? Resolve(
             Pawn wielder, ProjectileShotEffect effect, AttackEffectNotification notification, ISet<IDamageable> hitTargets)
         {
-            if (wielder.EquippedProfile is not IProjectileWeaponProfile { ProjectileEmitter: { } emitter })
+            if (wielder.EquippedDefinition?.ProjectileEmitter is not { } emitter)
             {
                 throw new InvalidOperationException(
-                    $"Pawn '{wielder.Name}' fired a projectile without a configured {nameof(IProjectileWeaponProfile)} emitter.");
+                    $"Pawn '{wielder.Name}' fired a projectile without a configured {nameof(ProjectileEmitterSpec)} emitter.");
             }
 
-            emitter.Fire(
-                wielder, wielder.BodyCenter, notification.Facing, notification.AimDirection,
+            ProjectileLauncher.Fire(
+                emitter, wielder, wielder.BodyCenter, notification.Facing, notification.AimDirection,
                 effect.Projectile, PhysicsLayers.AttackMaskFor(wielder.Faction));
             return null;
         }

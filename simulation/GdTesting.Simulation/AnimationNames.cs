@@ -20,6 +20,7 @@ public static class AnimationNames
     public const string Pounce = "pounce";
     public const string Bolt = "bolt";
     public const string Dagger = "dagger";
+    public const string Cast = "cast";
 
     public static string ForDirection(string prefix, FacingDirection facing) =>
         $"{prefix}_{facing.ToAnimationSuffix()}";

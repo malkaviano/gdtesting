@@ -1,7 +1,0 @@
-{
-  "Name": "Wolf Bite",
-  "Type": "Bite",
-  "Position": "MAIN",
-  "CombatProfile": "res://assets/weapons/wolf_bite.tres",
-  "Scene": "res://scenes/equipment/equipped_weapon.tscn"
-}

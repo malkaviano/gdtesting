@@ -7,11 +7,11 @@ Testing architecture, commands, and conventions for C# gameplay code and Godot 4
 1. **Pure Simulation (`simulation/GdTesting.Simulation/` → `tests/GdTesting.Simulation.Tests/`, xUnit)**
    - Targets pure `.NET` (`net10.0`) with **zero** `GodotSharp` or Godot engine dependencies (use `System.Numerics.Vector2`, pure C# types).
    - Both `simulation/` and `tests/` contain `.gdignore` so Godot skips them during resource scanning.
-   - Put all deterministic gameplay rules here: movement math, facing resolution, weapon movesets (`Weapon` / `ConfiguredWeapon`), attack clocks in seconds (`PawnState`), projectiles (`ProjectileFlight`), health (`HealthState`), and AI policies (`ChaseAndStrikeBrain`). `tests/GdTesting.Simulation.Tests/Weapons/` holds `WeaponCatalog` and preset weapon fixtures for unit testing without cluttering the runtime library.
+   - Put all deterministic gameplay rules here: movement math, facing resolution, explicit `WeaponCatalog` / `WeaponDefinition` / `WeaponId` definitions, weapon movesets (`Weapon` / `ConfiguredWeapon`), attack clocks in seconds (`PawnState`), projectiles (`ProjectileFlight`), health (`HealthState`), and AI policies (`ChaseAndStrikeBrain`).
 
 2. **Scene Integration Specs (`specs/`, GdUnit4 in `GdTesting.csproj`)**
    - Runs inside a real headless Godot runtime via `gdUnit4.api`, `gdUnit4.test.adapter`, and `ISceneRunner.Load(...)`.
-   - Use for Godot wiring only: `Pawn` + specialized `PawnController` composition (`PlayerController`, `MeleeChaseController`, `RangedChaseController`), fail-fast `WeaponProfile` (`MeleeWeaponProfile`, `RangedWeaponProfile`, `HybridWeaponProfile`) and `ProjectileEmitterProfile` validation, multi-effect moves (`swipe_throw` melee swipe + thrown dagger projectile), ranged line-of-sight blocking (`RangedCombat`), physics layers (`PhysicsLayers`), `IDamageable` / `Projectile` collision wiring, `CombatGizmos` ownership, and `AnimatedSprite2D` playback.
+   - Use for Godot wiring only: `Pawn` + specialized `PawnController` composition (`PlayerController`, `MeleeChaseController`, `RangedChaseController`), `EquipmentManager` slot occupancy and snapshot hydration, `WeaponCatalog` `SpriteFrames` / projectile scene asset verification, multi-effect moves (`swipe_throw` melee swipe + thrown dagger projectile), ranged line-of-sight blocking (`RangedCombat`), physics layers (`PhysicsLayers`), `IDamageable` / `Projectile` collision wiring, `CombatGizmos` ownership, and `AnimatedSprite2D` playback.
 
 ## Solution & Folder Layout
 

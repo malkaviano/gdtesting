@@ -1,7 +1,0 @@
-{
-  "Name": "Longsword 1H Oak Shield",
-  "Type": "Longsword",
-  "Position": "BOTH",
-  "CombatProfile": "res://assets/weapons/longsword_1h_oak_shield.tres",
-  "Scene": "res://scenes/equipment/equipped_weapon.tscn"
-}

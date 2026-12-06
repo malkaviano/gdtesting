@@ -1,7 +1,6 @@
 using System.Numerics;
 using GdTesting.Simulation.Combat;
 using GdTesting.Simulation.Pawns;
-using GdTesting.Simulation.Tests.Weapons;
 using GdTesting.Simulation.Weapons;
 using Xunit;
 
@@ -12,7 +11,7 @@ public sealed class PawnStateTests
     [Fact]
     public void StaffReleasesOnceWithTheAimCapturedAtCastStart()
     {
-        var pawn = new PawnState(WeaponCatalog.Create(WeaponKind.MageStaff));
+        var pawn = new PawnState(WeaponCatalog.CreateWeapon(WeaponId.MageStaff));
         var aim = new Vector2(3, 4);
         var windup = pawn.Step(new PawnIntent(Vector2.Zero, AttackInput.Primary, FacingDirection.Down, aim), 0.30);
         Assert.Equal("cast_down", windup.AnimationName);
@@ -70,7 +69,7 @@ public sealed class PawnStateTests
     [Fact]
     public void MeleeAttackLocksMovementTriggersEffectOnceAndCompletesOnClock()
     {
-        var pawn = new PawnState(new LongswordWeapon(), FacingDirection.Right);
+        var pawn = new PawnState(WeaponCatalog.CreateWeapon(WeaponId.Longsword), FacingDirection.Right);
         Assert.True(pawn.TryStartAttack());
         Assert.False(pawn.TryStartAttack());
 
@@ -112,7 +111,7 @@ public sealed class PawnStateTests
     [InlineData(FacingDirection.Down, 0, 8, 45)]
     public void LongswordThrustMovesEightPixelsAndTriggersOnce(FacingDirection facing, int x, int y, int fps)
     {
-        var pawn = new PawnState(new LongswordWeapon(), facing);
+        var pawn = new PawnState(WeaponCatalog.CreateWeapon(WeaponId.Longsword), facing);
         Assert.True(pawn.TryStartAttack(AttackInput.Secondary));
         Assert.False(pawn.TryStartAttack());
 
@@ -169,7 +168,7 @@ public sealed class PawnStateTests
     [InlineData(FacingDirection.Right, -24, 0, 120)]
     public void CrossbowBackstepMovesOppositeAimAndFiresAfterLanding(FacingDirection facing, int x, int y, int fps)
     {
-        var pawn = new PawnState(new CrossbowWeapon(), facing);
+        var pawn = new PawnState(WeaponCatalog.CreateWeapon(WeaponId.Crossbow), facing);
         Assert.True(pawn.TryStartAttack(AttackInput.Secondary));
 
         PawnStep crouch = pawn.Step(new PawnIntent(Vector2.One), 0.075);
@@ -208,14 +207,14 @@ public sealed class PawnStateTests
     [Fact]
     public void GreatswordWhirlwindLocksFacingAndWeaponSwapUntilRecoveryEnds()
     {
-        var pawn = new PawnState(new GreatswordWeapon(), FacingDirection.Left);
+        var pawn = new PawnState(WeaponCatalog.CreateWeapon(WeaponId.Greatsword), FacingDirection.Left);
         Assert.True(pawn.TryStartAttack(AttackInput.Secondary));
 
         PawnStep during = pawn.Step(new PawnIntent(Vector2.UnitY), 0.05);
         Assert.Equal(new PawnStep(Vector2.Zero, FacingDirection.Left, "whirlwind_left"), during);
         Assert.False(pawn.CanChangeWeapon);
-        Assert.False(pawn.EquipWeapon(new LongswordWeapon()));
-        Assert.IsType<GreatswordWeapon>(pawn.EquippedWeapon);
+        Assert.False(pawn.EquipWeapon(WeaponCatalog.CreateWeapon(WeaponId.Longsword)));
+        Assert.Equal(WeaponKind.Greatsword, pawn.EquippedWeapon.Kind);
         Assert.True(pawn.IsAttacking);
 
         // Whirlwind finishes after 11/24 s (~0.458 s) and enters 0.20 s recovery cooldown.
@@ -223,14 +222,14 @@ public sealed class PawnStateTests
         Assert.False(pawn.IsAttacking);
         Assert.True(pawn.IsOnCooldown);
         Assert.False(pawn.CanChangeWeapon);
-        Assert.False(pawn.EquipWeapon(new LongswordWeapon()));
+        Assert.False(pawn.EquipWeapon(WeaponCatalog.CreateWeapon(WeaponId.Longsword)));
         Assert.Equal(0.20, pawn.AttackCooldownRemainingSeconds, precision: 3);
 
         // Weapon swap unlocks once recovery completes.
         pawn.Step(default, 0.21);
         Assert.False(pawn.IsOnCooldown);
         Assert.True(pawn.CanChangeWeapon);
-        Assert.True(pawn.EquipWeapon(new LongswordWeapon()));
+        Assert.True(pawn.EquipWeapon(WeaponCatalog.CreateWeapon(WeaponId.Longsword)));
         Assert.True(pawn.TryStartAttack());
         Assert.Equal("attack_left", pawn.CurrentAttackAnimation);
     }
@@ -239,7 +238,7 @@ public sealed class PawnStateTests
     public void LongCooldownBlocksUnequipAndWeaponSwapWithoutResettingCooldown()
     {
         var slowWeapon = new ConfiguredWeapon(
-            WeaponKind.Greatsword2H,
+            WeaponKind.Greatsword,
             cooldownSeconds: 2.0,
             primaryMoves:
             [
@@ -264,21 +263,21 @@ public sealed class PawnStateTests
 
         pawn.Step(default, 1.0);
         Assert.Equal(1.0, pawn.AttackCooldownRemainingSeconds, precision: 3);
-        Assert.False(pawn.EquipWeapon(new LongswordWeapon()));
+        Assert.False(pawn.EquipWeapon(WeaponCatalog.CreateWeapon(WeaponId.Longsword)));
         Assert.Same(slowWeapon, pawn.EquippedWeapon);
         Assert.Equal(1.0, pawn.AttackCooldownRemainingSeconds, precision: 3);
 
         pawn.Step(default, 1.0);
         Assert.False(pawn.IsOnCooldown);
         Assert.True(pawn.CanChangeWeapon);
-        Assert.True(pawn.EquipWeapon(new LongswordWeapon()));
+        Assert.True(pawn.EquipWeapon(WeaponCatalog.CreateWeapon(WeaponId.Longsword)));
         Assert.True(pawn.TryStartAttack());
     }
 
     [Fact]
     public void BearClawsStrikeEmitsDamageAndKnockbackAtContactTime()
     {
-        var pawn = new PawnState(new BearClawsWeapon(), FacingDirection.Left, moveSpeed: 30.0f, maxHealth: 3);
+        var pawn = new PawnState(WeaponCatalog.CreateWeapon(WeaponId.BearClaws), FacingDirection.Left, moveSpeed: 30.0f, maxHealth: 3);
         Assert.True(pawn.TryStartAttack());
 
         Assert.Null(pawn.Step(default, 0.30).TriggeredEffect);
@@ -297,7 +296,7 @@ public sealed class PawnStateTests
     [Fact]
     public void FatalDamageStopsMovementAndCancelsActiveAttack()
     {
-        var pawn = new PawnState(new GreatswordWeapon(), maxHealth: 2);
+        var pawn = new PawnState(WeaponCatalog.CreateWeapon(WeaponId.Greatsword), maxHealth: 2);
         Assert.True(pawn.TryStartAttack());
         Assert.True(pawn.TakeDamage(2));
 
@@ -307,17 +306,17 @@ public sealed class PawnStateTests
     }
 
     [Theory]
-    [InlineData(FacingDirection.Left, -16, 0, 30)]
-    [InlineData(FacingDirection.Right, 16, 0, 60)]
-    [InlineData(FacingDirection.Up, 0, -16, 120)]
-    [InlineData(FacingDirection.Down, 0, 16, 60)]
-    public void WolfBitePouncesSixteenPixelsForwardAndTriggersAtPeak(
+    [InlineData(FacingDirection.Left, -10, 0, 30)]
+    [InlineData(FacingDirection.Right, 10, 0, 60)]
+    [InlineData(FacingDirection.Up, 0, -10, 120)]
+    [InlineData(FacingDirection.Down, 0, 10, 60)]
+    public void WolfBitePouncesTenPixelsForwardAndTriggersAtPeak(
         FacingDirection facing,
         int expectedX,
         int expectedY,
         int fps)
     {
-        var wolf = new PawnState(new WolfBiteWeapon(), facing, moveSpeed: 52.0f, maxHealth: 2);
+        var wolf = new PawnState(WeaponCatalog.CreateWeapon(WeaponId.WolfBite), facing, moveSpeed: 52.0f, maxHealth: 2);
         Assert.True(wolf.TryStartAttack());
 
         // Crouching windup holds position before the forward pounce.
@@ -363,7 +362,7 @@ public sealed class PawnStateTests
     [Fact]
     public void SpiderVenomLocksAimDirectionAndFiresOnceAtTriggerTime()
     {
-        var spider = new PawnState(new SpiderVenomWeapon(), FacingDirection.Down, moveSpeed: 42.0f, maxHealth: 2);
+        var spider = new PawnState(WeaponCatalog.CreateWeapon(WeaponId.SpiderVenom), FacingDirection.Down, moveSpeed: 42.0f, maxHealth: 2);
         var aim = Vector2.Normalize(new Vector2(60.0f, -50.0f));
 
         PawnStep start = spider.Step(new PawnIntent(Vector2.Zero, AttackInput.Primary, FacingDirection.Right, aim), 0.10);
@@ -389,7 +388,7 @@ public sealed class PawnStateTests
     [Fact]
     public void ApplyHoldRootsMovementForTwoSecondsWhileAllowingAttacks()
     {
-        var player = new PawnState(new LongswordWeapon(), FacingDirection.Right);
+        var player = new PawnState(WeaponCatalog.CreateWeapon(WeaponId.Longsword), FacingDirection.Right);
         player.ApplyHold(2.0);
         Assert.True(player.IsHeld);
 
@@ -413,7 +412,7 @@ public sealed class PawnStateTests
     [Fact]
     public void ClearHoldReleasesImmediately()
     {
-        var player = new PawnState(new LongswordWeapon());
+        var player = new PawnState(WeaponCatalog.CreateWeapon(WeaponId.Longsword));
         player.ApplyHold(2.0);
         Assert.True(player.IsHeld);
 
@@ -427,7 +426,7 @@ public sealed class PawnStateTests
     {
         int nextIndex = 0;
         var werewolf = new PawnState(
-            new WerewolfClawsWeapon(),
+            WeaponCatalog.CreateWeapon(WeaponId.WerewolfClaws),
             FacingDirection.Right,
             moveSpeed: 68.0f,
             maxHealth: 4,
@@ -462,7 +461,7 @@ public sealed class PawnStateTests
     [Fact]
     public void WeaponCooldownBlocksImmediateReattackWhileAllowingMovement()
     {
-        var pawn = new PawnState(new LongswordWeapon(), FacingDirection.Right, moveSpeed: 90.0f);
+        var pawn = new PawnState(WeaponCatalog.CreateWeapon(WeaponId.Longsword), FacingDirection.Right, moveSpeed: 90.0f);
         Assert.True(pawn.TryStartAttack());
 
         pawn.Step(default, 0.40);
@@ -486,8 +485,8 @@ public sealed class PawnStateTests
     [Fact]
     public void ZombieBiteReleasesPlayerAfterTwoSecondsAndEntersCooldown()
     {
-        var zombie = new PawnState(new ZombieBiteWeapon(), FacingDirection.Right, moveSpeed: 24.0f, maxHealth: 3);
-        var player = new PawnState(new LongswordWeapon(), FacingDirection.Left, moveSpeed: 90.0f, maxHealth: 5);
+        var zombie = new PawnState(WeaponCatalog.CreateWeapon(WeaponId.ZombieBite), FacingDirection.Right, moveSpeed: 24.0f, maxHealth: 3);
+        var player = new PawnState(WeaponCatalog.CreateWeapon(WeaponId.Longsword), FacingDirection.Left, moveSpeed: 90.0f, maxHealth: 5);
 
         const double dt = 0.05;
         for (int tick = 0; tick < 40; tick++)
@@ -539,7 +538,7 @@ public sealed class PawnStateTests
     [Fact]
     public void MissedGrabEndsAttackAndAppliesCooldown()
     {
-        var zombie = new PawnState(new ZombieBiteWeapon(), FacingDirection.Right);
+        var zombie = new PawnState(WeaponCatalog.CreateWeapon(WeaponId.ZombieBite), FacingDirection.Right);
         Assert.True(zombie.TryStartAttack());
         Assert.True(zombie.IsAttacking);
 
@@ -672,7 +671,7 @@ public sealed class PawnStateTests
             DurationSeconds: 0.50,
             new AttackMotion(0.075, 0.075, 4.0f),
             [swipe, throwDagger]);
-        var weapon = new ConfiguredWeapon(WeaponKind.Longsword1H, 0.15, secondaryMoves: [move]);
+        var weapon = new ConfiguredWeapon(WeaponKind.Longsword, 0.15, secondaryMoves: [move]);
         var pawn = new PawnState(weapon, FacingDirection.Right);
 
         Assert.True(pawn.TryStartAttack(AttackInput.Secondary));
@@ -723,7 +722,7 @@ public sealed class PawnStateTests
             DurationSeconds: 0.60,
             new AttackMotion(0.125, 0.075, 5.0f),
             [direct, shockwave]);
-        var weapon = new ConfiguredWeapon(WeaponKind.Greatsword2H, 0.25, secondaryMoves: [move]);
+        var weapon = new ConfiguredWeapon(WeaponKind.Greatsword, 0.25, secondaryMoves: [move]);
         var pawn = new PawnState(weapon, FacingDirection.Right);
 
         Assert.True(pawn.TryStartAttack(AttackInput.Secondary));

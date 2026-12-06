@@ -1,7 +1,6 @@
 using GdTesting.Simulation.Combat;
 using GdTesting.Simulation.Pawns;
 using GdTesting.Simulation.Persistence;
-using GdTesting.Simulation.Tests.Weapons;
 using GdTesting.Simulation.Weapons;
 using Xunit;
 
@@ -19,11 +18,12 @@ public sealed class PersistenceTests
             new HealthSnapshot(Current: 17, Max: 50),
             FacingDirection.Left,
             AttackCooldownRemainingSeconds: 1.25,
-            Equipment: new EquipmentSnapshot("res://resources/weapons/longsword_1h_oak_shield.json"),
+            Equipment: new EquipmentSnapshot(WeaponId.LongswordOakShield),
             Controller: new PlayerControllerSnapshot(ActiveSlot: 1));
 
         string json = PawnSnapshotSerializer.Serialize(original);
         Assert.Contains("\"kind\": \"player\"", json);
+        Assert.Contains("\"WeaponId\": \"LongswordOakShield\"", json);
         Assert.Contains(expectedId.ToString(), json);
 
         PawnSnapshot restored = PawnSnapshotSerializer.Deserialize(json);
@@ -32,11 +32,11 @@ public sealed class PersistenceTests
         var playerController = Assert.IsType<PlayerControllerSnapshot>(restored.Controller);
         Assert.Equal(1, playerController.ActiveSlot);
 
-        PawnState hydrated = PawnState.FromSnapshot(restored, new LongswordWeapon());
+        PawnState hydrated = PawnState.FromSnapshot(restored, WeaponCatalog.CreateWeapon(restored.Equipment!.WeaponId));
         Assert.Equal(17, hydrated.Health.Current);
         Assert.Equal(50, hydrated.Health.MaxHealth);
         Assert.Equal(FacingDirection.Left, hydrated.Facing);
-        Assert.IsType<LongswordWeapon>(hydrated.EquippedWeapon);
+        Assert.Equal(WeaponKind.Longsword, hydrated.EquippedWeapon.Kind);
         Assert.False(hydrated.IsAttacking);
         Assert.False(hydrated.IsHeld);
         Assert.True(hydrated.IsOnCooldown);
@@ -63,9 +63,9 @@ public sealed class PersistenceTests
         PawnSnapshot restored = PawnSnapshotSerializer.Deserialize(json);
         Assert.Equal(original, restored);
         Assert.Null(restored.Controller);
-        Assert.Null(restored.Equipment?.ProfilePath);
+        Assert.Equal(WeaponId.None, restored.Equipment?.WeaponId);
 
-        PawnState hydrated = PawnState.FromSnapshot(restored, new WolfBiteWeapon(), moveSpeed: 52.0f);
+        PawnState hydrated = PawnState.FromSnapshot(restored, WeaponCatalog.CreateWeapon(WeaponId.WolfBite), moveSpeed: 52.0f);
         Assert.Equal(2, hydrated.Health.Current);
         Assert.Equal(4, hydrated.Health.MaxHealth);
         Assert.Equal(FacingDirection.Up, hydrated.Facing);
@@ -77,7 +77,7 @@ public sealed class PersistenceTests
     public void CapturingDuringActiveAttackPreservesWeaponRecoveryCooldownAndDropsTransientState()
     {
         var slowWeapon = new ConfiguredWeapon(
-            WeaponKind.Greatsword2H,
+            WeaponKind.Greatsword,
             cooldownSeconds: 2.0,
             primaryMoves:
             [
@@ -98,7 +98,7 @@ public sealed class PersistenceTests
         Guid expectedId = ValueGenerator.NewUuid(seed: 404);
         PawnSnapshot snapshot = departing.ToSnapshot(
             expectedId,
-            new EquipmentSnapshot("res://resources/weapons/greatsword_2h.json"),
+            new EquipmentSnapshot(WeaponId.Greatsword),
             new PlayerControllerSnapshot(ActiveSlot: 3));
         Assert.Equal(expectedId, snapshot.Id);
         Assert.Throws<ArgumentException>(() => departing.ToSnapshot(Guid.Empty));
@@ -106,7 +106,7 @@ public sealed class PersistenceTests
         Assert.Equal(20, snapshot.Health.Max);
         Assert.Equal(FacingDirection.Up, snapshot.Facing);
         Assert.Equal(2.0, snapshot.AttackCooldownRemainingSeconds, precision: 3);
-        Assert.Equal("res://resources/weapons/greatsword_2h.json", snapshot.Equipment?.ProfilePath);
+        Assert.Equal(WeaponId.Greatsword, snapshot.Equipment?.WeaponId);
 
         // Capturing stays read-only on the departing simulation instance.
         Assert.True(departing.IsAttacking);
@@ -166,24 +166,24 @@ public sealed class PersistenceTests
             -0.5);
         Assert.Throws<InvalidOperationException>(() => PawnSnapshotSerializer.Serialize(negativeCooldown));
 
-        var whitespaceEquipment = new PawnSnapshot(
+        var undefinedWeapon = new PawnSnapshot(
             PawnSnapshot.CurrentSchemaVersion,
             validId,
             new HealthSnapshot(Current: 5, Max: 10),
             FacingDirection.Right,
             0.0,
-            new EquipmentSnapshot("   "));
-        Assert.Throws<InvalidOperationException>(() => PawnSnapshotSerializer.Serialize(whitespaceEquipment));
+            new EquipmentSnapshot((WeaponId)999));
+        Assert.Throws<InvalidOperationException>(() => PawnSnapshotSerializer.Serialize(undefinedWeapon));
 
-        string whitespaceEquipmentJson = PawnSnapshotSerializer.Serialize(new PawnSnapshot(
+        string undefinedWeaponJson = PawnSnapshotSerializer.Serialize(new PawnSnapshot(
             PawnSnapshot.CurrentSchemaVersion,
             validId,
             new HealthSnapshot(5, 10),
             FacingDirection.Right,
             0.0,
-            new EquipmentSnapshot("res://resources/weapons/longsword_1h.json")))
-            .Replace("res://resources/weapons/longsword_1h.json", "   ");
-        Assert.Throws<InvalidOperationException>(() => PawnSnapshotSerializer.Deserialize(whitespaceEquipmentJson));
+            new EquipmentSnapshot(WeaponId.Longsword)))
+            .Replace("Longsword", "UnknownWeapon");
+        Assert.Throws<System.Text.Json.JsonException>(() => PawnSnapshotSerializer.Deserialize(undefinedWeaponJson));
 
         var invalidController = new PawnSnapshot(
             PawnSnapshot.CurrentSchemaVersion,

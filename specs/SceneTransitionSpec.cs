@@ -10,6 +10,7 @@ using GdTesting.Scenes.Projectiles;
 using GdTesting.Scenes.World;
 using GdTesting.Simulation;
 using GdTesting.Simulation.Persistence;
+using GdTesting.Simulation.Weapons;
 using static GdUnit4.Assertions;
 
 namespace GdTesting.Specs;
@@ -18,10 +19,6 @@ namespace GdTesting.Specs;
 [RequireGodotRuntime]
 public sealed class SceneTransitionSpec
 {
-    private const string OakShieldPath = "res://assets/weapons/longsword_1h_oak_shield.tres";
-    private const string KiteShieldPath = "res://assets/weapons/longsword_1h_kite_shield.tres";
-    private const string CrossbowPath = "res://assets/weapons/crossbow.tres";
-
     [AfterTest]
     public void ClearTransitionStore()
     {
@@ -41,7 +38,7 @@ public sealed class SceneTransitionSpec
 
         await sourceRunner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
         await sourceRunner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
-        AssertString(sourcePlayer.EquippedProfile!.ResourcePath).IsEqual(OakShieldPath);
+        AssertThat(sourcePlayer.EquippedWeaponId).IsEqual(WeaponId.LongswordOakShield);
 
         sourceRunner.SimulateKeyPress(Key.Left);
         await sourceRunner.AwaitMillis(50);
@@ -78,16 +75,16 @@ public sealed class SceneTransitionSpec
         AssertInt(destPlayer.MaxHealth).IsEqual(sourcePlayer.MaxHealth);
         AssertThat(destPlayer.Facing).IsEqual(FacingDirection.Left);
         AssertInt(destController.ActiveSlot).IsEqual(1);
-        AssertString(destPlayer.EquippedProfile!.ResourcePath).IsEqual(OakShieldPath);
+        AssertThat(destPlayer.EquippedWeaponId).IsEqual(WeaponId.LongswordOakShield);
         AssertString(destSprite.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_longsword_oak_shield_frames.tres");
         AssertBool(destPlayer.IsOnCooldown).IsTrue();
         AssertBool(destPlayer.CanChangeWeapon).IsFalse();
 
-        // Once cooldown expires, NextVariant lookup still resolves from the shared resource reference.
+        // Once cooldown expires, NextVariant lookup still resolves cleanly by WeaponId.
         await destRunner.AwaitMillis(200);
         AssertBool(destPlayer.CanChangeWeapon).IsTrue();
         await destRunner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
-        AssertString(destPlayer.EquippedProfile!.ResourcePath).IsEqual(KiteShieldPath);
+        AssertThat(destPlayer.EquippedWeaponId).IsEqual(WeaponId.LongswordKiteShield);
     }
 
     [TestCase]
@@ -118,7 +115,7 @@ public sealed class SceneTransitionSpec
         AssertInt(destWolf.Health).IsEqual(sourceWolf.Health);
         AssertThat(destWolf.Facing).IsEqual(FacingDirection.Up);
         AssertThat(destWolf.Hurtbox.ActiveFacing).IsEqual(FacingDirection.Up);
-        AssertString(destWolf.EquippedProfile!.ResourcePath).IsEqual("res://assets/weapons/wolf_bite.tres");
+        AssertThat(destWolf.EquippedWeaponId).IsEqual(WeaponId.WolfBite);
         AssertObject(destWolf.Controller).IsInstanceOf<MeleeChaseController>();
     }
 
@@ -141,7 +138,7 @@ public sealed class SceneTransitionSpec
 
         await hubRunner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
         await hubRunner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
-        AssertString(hubPlayer.EquippedProfile!.ResourcePath).IsEqual(OakShieldPath);
+        AssertThat(hubPlayer.EquippedWeaponId).IsEqual(WeaponId.LongswordOakShield);
 
         string? requestedArena = null;
         wolfPad.SceneChanger = path =>
@@ -177,7 +174,7 @@ public sealed class SceneTransitionSpec
 
         var arenaController = (PlayerController)arenaPlayer.Controller!;
         AssertInt(arenaController.ActiveSlot).IsEqual(1);
-        AssertString(arenaPlayer.EquippedProfile!.ResourcePath).IsEqual(OakShieldPath);
+        AssertThat(arenaPlayer.EquippedWeaponId).IsEqual(WeaponId.LongswordOakShield);
 
         // Take damage, equip crossbow, leave an active bolt in flight + active cooldown, and step onto ReturnPad.
         arena.GetNode<Pawn>(SceneNodeNames.Wolf).SetPhysicsProcess(false);
@@ -223,7 +220,7 @@ public sealed class SceneTransitionSpec
 
         AssertInt(returnedPlayer.Health).IsEqual(departedHealth);
         AssertInt(returnedController.ActiveSlot).IsEqual(2);
-        AssertString(returnedPlayer.EquippedProfile!.ResourcePath).IsEqual(CrossbowPath);
+        AssertThat(returnedPlayer.EquippedWeaponId).IsEqual(WeaponId.Crossbow);
         AssertString(returnedSprite.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_xbow_frames.tres");
         AssertBool(returnedPlayer.IsOnCooldown).IsTrue();
         AssertBool(returnedPlayer.CanChangeWeapon).IsFalse();

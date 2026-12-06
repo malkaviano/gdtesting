@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using GdTesting.Simulation.Weapons;
 
 namespace GdTesting.Simulation.Persistence;
 
@@ -37,17 +38,18 @@ public sealed record PlayerControllerSnapshot(int ActiveSlot) : ControllerSnapsh
     }
 }
 
-/// <summary>The equipped stance determines hand occupancy. A null path represents empty equipment.</summary>
-public sealed record EquipmentSnapshot(string? ProfilePath = null)
+/// <summary>The equipped catalog weapon determines hand occupancy. <see cref="WeaponId.None"/> represents empty equipment.</summary>
+public sealed record EquipmentSnapshot(WeaponId WeaponId = WeaponId.None)
 {
     /// <summary>
     /// Validates equipment snapshot invariants before serialization or hydration.
     /// </summary>
     public void Validate()
     {
-        if (ProfilePath is not null && string.IsNullOrWhiteSpace(ProfilePath))
+        if (!Enum.IsDefined(WeaponId))
         {
-            throw new InvalidOperationException("An occupied equipment snapshot requires a weapon profile path.");
+            throw new InvalidOperationException(
+                $"Invalid {nameof(WeaponId)} value {WeaponId} in {nameof(EquipmentSnapshot)}.");
         }
     }
 }

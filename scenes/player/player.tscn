@@ -2,28 +2,12 @@
 
 [ext_resource type="Script" uid="uid://722um2qibq5w" path="res://scenes/pawns/Pawn.cs" id="1_pawn"]
 [ext_resource type="Script" uid="uid://bjtfr66uqpfvx" path="res://scenes/player/PlayerController.cs" id="2_controller"]
-[ext_resource type="Resource" path="res://assets/weapons/unarmed.tres" id="3_unarmed"]
-[ext_resource type="Resource" uid="uid://cef6ygjgloifv" path="res://assets/weapons/longsword_1h.tres" id="4_longsword"]
-[ext_resource type="Resource" uid="uid://cmrwqbolmhbfp" path="res://assets/weapons/crossbow.tres" id="5_crossbow"]
-[ext_resource type="Resource" uid="uid://cqmjdktsxvoeh" path="res://assets/weapons/greatsword_2h.tres" id="6_greatsword"]
-[ext_resource type="Script" uid="uid://cs7m4liskqssk" path="res://scenes/weapons/WeaponProfile.cs" id="14_ioxgp"]
-[ext_resource type="Resource" path="res://assets/weapons/axe_1h.tres" id="axe"]
-[ext_resource type="Resource" path="res://assets/weapons/axe_1h_kite_shield.tres" id="axe_kite_shield"]
-[ext_resource type="Resource" path="res://assets/weapons/axe_1h_oak_shield.tres" id="axe_oak_shield"]
 [ext_resource type="PackedScene" path="res://scenes/effects/blood_splash.tscn" id="blood_splash"]
-[ext_resource type="Resource" uid="uid://dyof8u1tri25n" path="res://assets/weapons/longsword_1h_shortsword.tres" id="dual_swords"]
-[ext_resource type="Resource" uid="uid://637d21gbfwhc" path="res://assets/weapons/longsword_1h_dagger.tres" id="dual_wield"]
 [ext_resource type="PackedScene" path="res://scenes/equipment/player_equipment.tscn" id="equipment"]
 [ext_resource type="Script" uid="uid://br6f2c7gg3uj4" path="res://scenes/debug/CombatGizmos.cs" id="gizmos"]
 [ext_resource type="Script" uid="uid://c15ipui1nvhwb" path="res://scenes/combat/SimpleHurtbox.cs" id="hurtbox"]
-[ext_resource type="Resource" uid="uid://cpg4slhvwnmax" path="res://assets/weapons/mace_1h.tres" id="mace"]
-[ext_resource type="Resource" uid="uid://cex1s3rngbyoj" path="res://assets/weapons/mace_1h_kite_shield.tres" id="mace_kite_shield"]
-[ext_resource type="Resource" uid="uid://u4nlmspw8b2r" path="res://assets/weapons/mace_1h_oak_shield.tres" id="mace_oak_shield"]
-[ext_resource type="Resource" uid="uid://cpen23g03k0g1" path="res://assets/weapons/longsword_1h_oak_shield.tres" id="oak_shield"]
 [ext_resource type="Script" uid="uid://ggm0yq3l6f0a" path="res://scenes/debug/PawnPreview.cs" id="pawn_preview"]
-[ext_resource type="Resource" uid="uid://bor28xxr87mjh" path="res://assets/weapons/longsword_1h_kite_shield.tres" id="sword_kite_shield"]
 [ext_resource type="SpriteFrames" uid="uid://cq1hir7umtabf" path="res://assets/sprites/character_sprite_frames.tres" id="unarmed_frames"]
-[ext_resource type="Resource" uid="uid://c2o0bntlw04k3" path="res://assets/weapons/warhammer_2h.tres" id="warhammer_2h"]
 [ext_resource type="Script" uid="uid://byw1tqnm3cqdl" path="res://scenes/weapons/WeaponEffects.cs" id="weapon_effects"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_cnsyf"]
@@ -61,17 +45,17 @@ Collider = NodePath("../HurtboxArea/HurtboxCollider")
 
 [node name="Controller" type="Node" parent="." unique_id=2058723628]
 script = ExtResource("2_controller")
-Loadout = [ExtResource("3_unarmed"), ExtResource("4_longsword"), ExtResource("5_crossbow"), ExtResource("6_greatsword"), ExtResource("axe"), ExtResource("dual_wield"), ExtResource("dual_swords"), ExtResource("mace"), ExtResource("warhammer_2h")]
-NextVariant = Dictionary[ExtResource("14_ioxgp"), ExtResource("14_ioxgp")]({
-ExtResource("4_longsword"): ExtResource("oak_shield"),
-ExtResource("oak_shield"): ExtResource("sword_kite_shield"),
-ExtResource("sword_kite_shield"): ExtResource("4_longsword"),
-ExtResource("axe"): ExtResource("axe_oak_shield"),
-ExtResource("axe_oak_shield"): ExtResource("axe_kite_shield"),
-ExtResource("axe_kite_shield"): ExtResource("axe"),
-ExtResource("mace"): ExtResource("mace_oak_shield"),
-ExtResource("mace_oak_shield"): ExtResource("mace_kite_shield"),
-ExtResource("mace_kite_shield"): ExtResource("mace")
+Loadout = Array[int]([0, 1, 12, 13, 6, 4, 5, 9, 14])
+NextVariant = Dictionary[int, int]({
+1: 2,
+2: 3,
+3: 1,
+6: 7,
+7: 8,
+8: 6,
+9: 10,
+10: 11,
+11: 9
 })
 
 [node name="CombatGizmos" type="Node2D" parent="." unique_id=1192791896]

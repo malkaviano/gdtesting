@@ -1,7 +1,5 @@
 using System.Numerics;
-using GdTesting.Simulation;
 using GdTesting.Simulation.Combat;
-using GdTesting.Simulation.Tests.Weapons;
 using GdTesting.Simulation.Weapons;
 using Xunit;
 
@@ -16,7 +14,8 @@ public sealed class ProjectileFlightTests
     [InlineData(FacingDirection.Left, -180, 0)]
     public void TravelsForThreeSecondsAndStopsAtExpiry(FacingDirection facing, int x, int y)
     {
-        var flight = new ProjectileFlight(facing, CrossbowWeapon.BoltSpec);
+        ProjectileSpec boltSpec = ((ProjectileShotEffect)WeaponCatalog.Get(WeaponId.Crossbow).PrimaryMoves[0].Effect!).Projectile;
+        var flight = new ProjectileFlight(facing, boltSpec);
         var velocity = new Vector2(x, y);
 
         Assert.Equal(velocity * 2.5f, flight.Advance(2.5));
@@ -29,7 +28,8 @@ public sealed class ProjectileFlightTests
     [Fact]
     public void ArbitraryDirectionNormalizesVelocityAndResolvesFacing()
     {
-        var flight = new ProjectileFlight(new Vector2(3.0f, -4.0f), SpiderVenomWeapon.VenomSpec);
+        ProjectileSpec venomSpec = ((ProjectileShotEffect)WeaponCatalog.Get(WeaponId.SpiderVenom).PrimaryMoves[0].Effect!).Projectile;
+        var flight = new ProjectileFlight(new Vector2(3.0f, -4.0f), venomSpec);
 
         Assert.Equal(FacingDirection.Up, flight.Facing);
         Assert.Equal(new Vector2(0.6f, -0.8f), flight.Direction);

@@ -3,7 +3,8 @@ using GdUnit4;
 using GdTesting.Scenes.Equipment;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Scenes.Player;
-using GdTesting.Scenes.Weapons;
+using GdTesting.Simulation.Combat;
+using GdTesting.Simulation.Equipment;
 using GdTesting.Simulation.Persistence;
 using GdTesting.Simulation.Weapons;
 using static GdUnit4.Assertions;
@@ -33,7 +34,7 @@ public sealed class EquipmentManagerSpec
         AssertObject(greatsword.GetParent()).IsEqual(main);
         AssertBool(ReferenceEquals(greatsword.Weapon, pawn.EquippedWeapon)).IsTrue();
         AssertString(greatsword.Definition.Type).IsEqual("Greatsword");
-        AssertString(greatsword.SceneFilePath).IsEqual(greatsword.Definition.Scene);
+        AssertString(greatsword.SceneFilePath).IsEqual(greatsword.Definition.ScenePath);
         AssertInt(equipment.Slots.Select(slot => slot.SlotName).Distinct().Count()).IsEqual(10);
         AssertInt(equipment.Slots.OfType<ArmorSlot>().Select(slot => slot.Position).Distinct().Count()).IsEqual(4);
         AssertInt(equipment.Slots.OfType<AccessorySlot>().Count(slot => slot.Position == AccessoryPosition.RING)).IsEqual(2);
@@ -48,22 +49,24 @@ public sealed class EquipmentManagerSpec
         var shieldStance = main.Item!;
         AssertObject(off.Item).IsEqual(shieldStance);
         var saved = PawnSnapshotSerializer.Deserialize(PawnSnapshotSerializer.Serialize(pawn.CaptureSnapshot()));
-        AssertString(saved.Equipment!.ProfilePath!).IsEqual("res://resources/weapons/longsword_1h_oak_shield.json");
+        AssertThat(saved.Equipment!.WeaponId).IsEqual(WeaponId.LongswordOakShield);
         AssertBool(pawn.UnequipWeapon()).IsTrue();
-        AssertObject(pawn.EquippedProfile).IsNull();
+        AssertThat(pawn.EquippedWeaponId).IsEqual(WeaponId.None);
+        AssertObject(pawn.EquippedDefinition).IsNull();
         AssertObject(main.Item).IsNull();
         AssertObject(off.Item).IsNull();
         AssertThat(pawn.WeaponKind).IsEqual(WeaponKind.Unarmed);
         AssertString(pawn.GetNode<AnimatedSprite2D>("AnimatedSprite2D").SpriteFrames.ResourcePath)
             .IsEqual("res://assets/sprites/character_sprite_frames.tres");
         var unarmedSnapshot = PawnSnapshotSerializer.Deserialize(PawnSnapshotSerializer.Serialize(pawn.CaptureSnapshot()));
-        AssertObject(unarmedSnapshot.Equipment!.ProfilePath).IsNull();
+        AssertThat(unarmedSnapshot.Equipment!.WeaponId).IsEqual(WeaponId.None);
         pawn.ApplySnapshot(saved);
         AssertBool(main.Item != shieldStance).IsTrue();
         AssertObject(off.Item).IsEqual(main.Item!);
-        AssertString(main.Item!.Profile.ResourcePath).IsEqual("res://assets/weapons/longsword_1h_oak_shield.tres");
+        AssertThat(main.Item!.Definition.Id).IsEqual(WeaponId.LongswordOakShield);
         pawn.ApplySnapshot(unarmedSnapshot);
-        AssertObject(pawn.EquippedProfile).IsNull();
+        AssertThat(pawn.EquippedWeaponId).IsEqual(WeaponId.None);
+        AssertObject(pawn.EquippedDefinition).IsNull();
         AssertObject(main.Item).IsNull();
         AssertObject(off.Item).IsNull();
         AssertString(pawn.GetNode<AnimatedSprite2D>("AnimatedSprite2D").SpriteFrames.ResourcePath)
@@ -86,15 +89,15 @@ public sealed class EquipmentManagerSpec
         AssertString(slot.SlotName).IsEqual("main_weapon");
         AssertString(slot.DisplayName).IsEqual("Main Weapon");
         AssertThat(slot.Position).IsEqual(WeaponPosition.MAIN);
-        AssertObject(slot.InitialWeapon).IsNotNull();
-        WeaponProfile expectedProfile = WeaponDefinition.LoadProfile(slot.InitialWeapon!);
-        AssertObject(slot.Item!.Profile).IsEqual(expectedProfile);
+        AssertBool(slot.InitialWeapon != WeaponId.None).IsTrue();
+        WeaponDefinition expectedDefinition = WeaponCatalog.Get(slot.InitialWeapon);
+        AssertObject(slot.Item!.Definition).IsEqual(expectedDefinition);
         var equipped = PawnSnapshotSerializer.Deserialize(PawnSnapshotSerializer.Serialize(pawn.CaptureSnapshot()));
         AssertBool(pawn.UnequipWeapon()).IsTrue();
         var empty = PawnSnapshotSerializer.Deserialize(PawnSnapshotSerializer.Serialize(pawn.CaptureSnapshot()));
-        AssertObject(empty.Equipment!.ProfilePath).IsNull();
+        AssertThat(empty.Equipment!.WeaponId).IsEqual(WeaponId.None);
         pawn.ApplySnapshot(equipped);
-        AssertObject(slot.Item!.Profile).IsEqual(expectedProfile);
+        AssertObject(slot.Item!.Definition).IsEqual(expectedDefinition);
         pawn.ApplySnapshot(empty);
         AssertObject(slot.Item).IsNull();
         AssertBool(pawn.CanAttack).IsFalse();
@@ -109,11 +112,12 @@ public sealed class EquipmentManagerSpec
         var wolf = GD.Load<PackedScene>(SpecScenes.Wolf).Instantiate<Pawn>();
         try
         {
-            wolf.GetNode<EquipmentManager>("EquipmentManager").GetNode<WeaponSlot>("MainWeapon").InitialWeapon = null;
+            wolf.GetNode<EquipmentManager>("EquipmentManager").GetNode<WeaponSlot>("MainWeapon").InitialWeapon = WeaponId.None;
             runner.Scene().AddChild(wolf);
             await runner.AwaitIdleFrame();
 
-            AssertObject(wolf.EquippedProfile).IsNull();
+            AssertThat(wolf.EquippedWeaponId).IsEqual(WeaponId.None);
+            AssertObject(wolf.EquippedDefinition).IsNull();
             AssertObject(wolf.Equipment.Item).IsNull();
             AssertThat(wolf.WeaponKind).IsEqual(WeaponKind.Unarmed);
             AssertBool(wolf.CanAttack).IsFalse();
@@ -134,7 +138,7 @@ public sealed class EquipmentManagerSpec
         var runner = ISceneRunner.Load(SpecScenes.Hub, autoFree: true);
         await runner.AwaitIdleFrame();
         var source = runner.Scene().GetNode<Pawn>(SceneNodeNames.Player);
-        AssertBool(source.Equipment.Equip(GD.Load<Json>("res://resources/weapons/mace_1h.json"))).IsTrue();
+        AssertBool(source.Equipment.Equip(WeaponId.Mace)).IsTrue();
         PawnSnapshot snapshot = source.CaptureSnapshot();
         var restored = GD.Load<PackedScene>(SpecScenes.Player).Instantiate<Pawn>();
         try
@@ -148,7 +152,7 @@ public sealed class EquipmentManagerSpec
             AssertString(mace.Definition.Type).IsEqual("Mace");
             AssertBool(ReferenceEquals(restored.EquippedWeapon, mace.Weapon)).IsTrue();
             AssertString(restored.GetNode<AnimatedSprite2D>("AnimatedSprite2D").SpriteFrames.ResourcePath)
-                .IsEqual(mace.Profile.Frames!.ResourcePath);
+                .IsEqual(mace.Definition.SpriteFramesPath);
         }
         finally
         {
@@ -167,19 +171,25 @@ public sealed class EquipmentManagerSpec
         await wolfRunner.AwaitIdleFrame();
         var pawn = (Pawn)playerRunner.Scene();
         var wolf = (Pawn)wolfRunner.Scene();
-        var offHandProfile = (WeaponProfile)GD.Load<WeaponProfile>("res://assets/weapons/greatsword_2h.tres").Duplicate();
-        var json = new Json();
-        var data = offHandProfile.EquipmentDefinition!.Data.AsGodotDictionary().Duplicate();
-        data["Position"] = "OFF";
-        json.Data = data;
-        offHandProfile.EquipmentDefinition = json;
+        WeaponDefinition greatsword = WeaponCatalog.Get(WeaponId.Greatsword);
+        var offHandDefinition = new WeaponDefinition(
+            greatsword.Id,
+            "Off Hand Test",
+            greatsword.Type,
+            greatsword.Kind,
+            WeaponPosition.OFF,
+            greatsword.CooldownSeconds,
+            greatsword.EngagementRange,
+            greatsword.PrimaryMoves,
+            greatsword.SecondaryMoves,
+            greatsword.SpriteFramesPath);
 
-        AssertBool(pawn.EquipWeapon(offHandProfile)).IsTrue();
+        AssertBool(pawn.EquipWeapon(offHandDefinition)).IsTrue();
         AssertObject(pawn.Equipment.GetNode<WeaponSlot>("Main").Item).IsNull();
         AssertObject(pawn.Equipment.GetNode<WeaponSlot>("Off").Item).IsEqual(pawn.Equipment.Item!);
         var bite = wolf.Equipment.Item!;
-        AssertBool(wolf.EquipWeapon(offHandProfile)).IsFalse();
-        AssertBool(wolf.Equipment.Equip(GD.Load<Json>("res://resources/weapons/greatsword_2h.json"))).IsFalse();
+        AssertBool(wolf.EquipWeapon(offHandDefinition)).IsFalse();
+        AssertBool(wolf.Equipment.Equip(WeaponId.Greatsword)).IsFalse();
         AssertObject(wolf.Equipment.Item).IsEqual(bite);
     }
 
@@ -192,23 +202,22 @@ public sealed class EquipmentManagerSpec
         await runner.SimulateKeyPressed(Key.Key4).AwaitInputProcessed();
         pawn.SetPhysicsProcess(false);
         var previous = pawn.Equipment.Item!;
-        var axe = GD.Load<Json>("res://resources/weapons/axe_1h.json");
         AssertBool(pawn.TryTriggerAttack()).IsTrue();
-        AssertBool(pawn.Equipment.Equip(axe)).IsFalse();
+        AssertBool(pawn.Equipment.Equip(WeaponId.Axe)).IsFalse();
         AssertBool(pawn.UnequipWeapon()).IsFalse();
 
         pawn.Simulation.Step(default, previous.Weapon.PrimaryAttack!.DurationSeconds + 0.001);
         AssertBool(pawn.IsOnCooldown).IsTrue();
-        AssertBool(pawn.Equipment.Equip(axe)).IsFalse();
+        AssertBool(pawn.Equipment.Equip(WeaponId.Axe)).IsFalse();
         AssertBool(pawn.UnequipWeapon()).IsFalse();
         AssertObject(pawn.Equipment.Item).IsEqual(previous);
 
         pawn.Simulation.Step(default, previous.Weapon.CooldownSeconds + 0.001);
-        AssertBool(pawn.Equipment.Equip(axe)).IsTrue();
+        AssertBool(pawn.Equipment.Equip(WeaponId.Axe)).IsTrue();
         AssertString(pawn.Equipment.Item!.Definition.Type).IsEqual("Axe");
         AssertBool(pawn.UnequipWeapon()).IsTrue();
         var controller = (PlayerController)pawn.Controller!;
         AssertBool(controller.SelectSlot(controller.ActiveSlot)).IsTrue();
-        AssertThat(pawn.WeaponKind).IsEqual(WeaponKind.Greatsword2H);
+        AssertThat(pawn.WeaponKind).IsEqual(WeaponKind.Greatsword);
     }
 }

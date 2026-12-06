@@ -4,6 +4,7 @@ using GdTesting.Scenes.Combat;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Simulation;
 using GdTesting.Simulation.Pawns;
+using GdTesting.Simulation.Weapons;
 
 namespace GdTesting.Scenes.Debug;
 
@@ -18,7 +19,9 @@ public partial class PawnPreview : Node
 
     private Pawn? _pawn;
     private FacingDirection _facing = PawnState.DefaultFacing;
-    private SpriteFrames? _lastPawnWeaponFrames;
+    private WeaponId _lastInitialWeaponId = WeaponId.None;
+    private SpriteFrames? _lastUnarmedFrames;
+    private bool _hasSyncedInitialWeapon;
 
     [Export]
     public FacingDirection Facing
@@ -50,7 +53,9 @@ public partial class PawnPreview : Node
     public override void _Ready()
     {
         _pawn = GetParentOrNull<Pawn>();
-        _lastPawnWeaponFrames = ResolveEditorWeaponFrames();
+        _lastInitialWeaponId = _pawn?.InitialWeaponDefinition?.Id ?? WeaponId.None;
+        _lastUnarmedFrames = _pawn?.UnarmedFrames;
+        _hasSyncedInitialWeapon = true;
 
         if (!Engine.IsEditorHint())
         {
@@ -94,13 +99,16 @@ public partial class PawnPreview : Node
             return false;
         }
 
-        SpriteFrames? weaponFrames = ResolveEditorWeaponFrames();
-        if (weaponFrames == _lastPawnWeaponFrames)
+        WeaponId initialId = _pawn.InitialWeaponDefinition?.Id ?? WeaponId.None;
+        SpriteFrames? unarmedFrames = _pawn.UnarmedFrames;
+        if (_hasSyncedInitialWeapon && initialId == _lastInitialWeaponId && unarmedFrames == _lastUnarmedFrames)
         {
             return false;
         }
 
-        _lastPawnWeaponFrames = weaponFrames;
+        _hasSyncedInitialWeapon = true;
+        _lastInitialWeaponId = initialId;
+        _lastUnarmedFrames = unarmedFrames;
         ApplyIdlePose(_facing);
         return true;
     }
@@ -132,5 +140,7 @@ public partial class PawnPreview : Node
     }
 
     private SpriteFrames? ResolveEditorWeaponFrames() =>
-        _pawn?.InitialWeaponProfile?.Frames ?? _pawn?.UnarmedFrames;
+        _pawn?.InitialWeaponDefinition is { } initial
+            ? GD.Load<SpriteFrames>(initial.SpriteFramesPath)
+            : _pawn?.UnarmedFrames;
 }

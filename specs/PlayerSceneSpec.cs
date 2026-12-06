@@ -33,9 +33,10 @@ public sealed class PlayerSceneSpec
         AssertBool(gizmos.ShowAllDirectionsInEditor).IsFalse();
         AssertBool(gizmos.ShowGizmosInGame).IsFalse();
         AssertInt(controller.ActiveSlot).IsEqual(0);
-        AssertObject(player.EquippedProfile).IsNull();
+        AssertThat(player.EquippedWeaponId).IsEqual(WeaponId.None);
+        AssertObject(player.EquippedDefinition).IsNull();
 
-        AssertInt(controller.Loadout.Length).IsEqual(9);
+        AssertInt(controller.Loadout.Count).IsEqual(9);
         AssertThat(player.Faction).IsEqual(Faction.Player);
         AssertThat(player.WeaponKind).IsEqual(WeaponKind.Unarmed);
         AssertBool(player.CanAttack).IsFalse();
@@ -61,69 +62,82 @@ public sealed class PlayerSceneSpec
         AssertThat(player.WeaponKind).IsEqual(WeaponKind.Unarmed);
         AssertBool(player.CanAttack).IsFalse();
         AssertInt(controller.ActiveSlot).IsEqual(0);
-        AssertObject(anim.SpriteFrames).IsEqual(controller.Loadout[0].Frames!);
+        AssertObject(anim.SpriteFrames).IsEqual(player.UnarmedFrames!);
 
         await runner.SimulateKeyPressed(Key.Key5).AwaitInputProcessed();
-        AssertThat(player.WeaponKind).IsEqual(WeaponKind.Longsword1H);
+        AssertThat(player.WeaponKind).IsEqual(WeaponKind.Longsword);
         AssertInt(controller.ActiveSlot).IsEqual(4);
         AssertString(anim.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_axe_frames.tres");
 
         await runner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
-        AssertThat(player.WeaponKind).IsEqual(WeaponKind.Longsword1H);
+        AssertThat(player.WeaponKind).IsEqual(WeaponKind.Longsword);
         AssertInt(controller.ActiveSlot).IsEqual(1);
         AssertString(anim.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_longsword_frames.tres");
 
         await runner.SimulateKeyPressed(Key.Key3).AwaitInputProcessed();
         AssertThat(player.WeaponKind).IsEqual(WeaponKind.Crossbow);
         AssertInt(controller.ActiveSlot).IsEqual(2);
-        AssertObject(anim.SpriteFrames).IsEqual(controller.Loadout[2].Frames!);
+        AssertString(anim.SpriteFrames.ResourcePath).IsEqual(WeaponCatalog.Get(controller.Loadout[2]).SpriteFramesPath);
 
         await runner.SimulateKeyPressed(Key.Key4).AwaitInputProcessed();
-        AssertThat(player.WeaponKind).IsEqual(WeaponKind.Greatsword2H);
+        AssertThat(player.WeaponKind).IsEqual(WeaponKind.Greatsword);
         AssertInt(controller.ActiveSlot).IsEqual(3);
-        AssertObject(anim.SpriteFrames).IsEqual(controller.Loadout[3].Frames!);
+        AssertString(anim.SpriteFrames.ResourcePath).IsEqual(WeaponCatalog.Get(controller.Loadout[3]).SpriteFramesPath);
 
         await runner.SimulateKeyPressed(Key.Key6).AwaitInputProcessed();
-        AssertThat(player.WeaponKind).IsEqual(WeaponKind.Longsword1H);
+        AssertThat(player.WeaponKind).IsEqual(WeaponKind.Longsword);
         AssertInt(controller.ActiveSlot).IsEqual(5);
         AssertString(anim.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_longsword_dagger_frames.tres");
 
         await runner.SimulateKeyPressed(Key.Key7).AwaitInputProcessed();
-        AssertThat(player.WeaponKind).IsEqual(WeaponKind.Longsword1H);
+        AssertThat(player.WeaponKind).IsEqual(WeaponKind.Longsword);
         AssertInt(controller.ActiveSlot).IsEqual(6);
         AssertString(anim.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_longsword_shortsword_frames.tres");
 
         await runner.SimulateKeyPressed(Key.Key8).AwaitInputProcessed();
-        AssertThat(player.WeaponKind).IsEqual(WeaponKind.Longsword1H);
+        AssertThat(player.WeaponKind).IsEqual(WeaponKind.Longsword);
         AssertInt(controller.ActiveSlot).IsEqual(7);
         AssertString(anim.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_mace_frames.tres");
 
         await runner.SimulateKeyPressed(Key.Key9).AwaitInputProcessed();
-        AssertThat(player.WeaponKind).IsEqual(WeaponKind.Greatsword2H);
+        AssertThat(player.WeaponKind).IsEqual(WeaponKind.Greatsword);
         AssertInt(controller.ActiveSlot).IsEqual(8);
         AssertString(anim.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_2h_warhammer_frames.tres");
     }
 
-    [TestCase(Key.Key2, "longsword", Key.Key5)]
-    [TestCase(Key.Key5, "axe", Key.Key8)]
-    [TestCase(Key.Key8, "mace", Key.Key2)]
-    public async Task WeaponHotkeyCyclesShieldsAndStartsBareOnReturn(Key key, string weapon, Key otherWeapon)
+    [TestCase(Key.Key2, WeaponId.Longsword, WeaponId.LongswordOakShield, WeaponId.LongswordKiteShield, "longsword", Key.Key5)]
+    [TestCase(Key.Key5, WeaponId.Axe, WeaponId.AxeOakShield, WeaponId.AxeKiteShield, "axe", Key.Key8)]
+    [TestCase(Key.Key8, WeaponId.Mace, WeaponId.MaceOakShield, WeaponId.MaceKiteShield, "mace", Key.Key2)]
+    public async Task WeaponHotkeyCyclesShieldsAndStartsBareOnReturn(
+        Key key,
+        WeaponId bareId,
+        WeaponId oakId,
+        WeaponId kiteId,
+        string weapon,
+        Key otherWeapon)
     {
         ISceneRunner runner = ISceneRunner.Load(SpecScenes.Player, autoFree: true);
         await runner.AwaitIdleFrame();
         var player = (Pawn)runner.Scene();
         var sprite = player.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
 
-        foreach (string suffix in new[] { "", "_oak_shield", "_kite_shield", "", "_oak_shield" })
+        foreach ((WeaponId expectedId, string suffix) in new[]
+        {
+            (bareId, ""),
+            (oakId, "_oak_shield"),
+            (kiteId, "_kite_shield"),
+            (bareId, ""),
+            (oakId, "_oak_shield"),
+        })
         {
             await runner.SimulateKeyPressed(key).AwaitInputProcessed();
-            AssertString(player.EquippedProfile!.ResourcePath).IsEqual($"res://assets/weapons/{weapon}_1h{suffix}.tres");
+            AssertThat(player.EquippedWeaponId).IsEqual(expectedId);
             AssertString(sprite.SpriteFrames.ResourcePath).IsEqual($"res://assets/sprites/character_1h_{weapon}{suffix}_frames.tres");
         }
 
         await runner.SimulateKeyPressed(otherWeapon).AwaitInputProcessed();
         await runner.SimulateKeyPressed(key).AwaitInputProcessed();
-        AssertString(player.EquippedProfile!.ResourcePath).IsEqual($"res://assets/weapons/{weapon}_1h.tres");
+        AssertThat(player.EquippedWeaponId).IsEqual(bareId);
     }
 
     [TestCase]
@@ -454,7 +468,7 @@ public sealed class PlayerSceneSpec
 
         await runner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
         AssertInt(controller.ActiveSlot).IsEqual(1);
-        AssertString(player.EquippedProfile!.ResourcePath).IsEqual("res://assets/weapons/longsword_1h.tres");
+        AssertThat(player.EquippedWeaponId).IsEqual(WeaponId.Longsword);
 
         await runner.SimulateMouseButtonPressed(MouseButton.Left).AwaitInputProcessed();
 
@@ -465,7 +479,7 @@ public sealed class PlayerSceneSpec
         await runner.SimulateKeyPressed(Key.Key3).AwaitInputProcessed();
         await runner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
         AssertInt(controller.ActiveSlot).IsEqual(1);
-        AssertString(player.EquippedProfile!.ResourcePath).IsEqual("res://assets/weapons/longsword_1h.tres");
+        AssertThat(player.EquippedWeaponId).IsEqual(WeaponId.Longsword);
 
         // Recovery cooldown (0.367..0.517 s): swapping stays blocked and cooldown keeps ticking.
         for (int i = 0; i < 30 && player.IsAttacking; i++)
@@ -480,7 +494,7 @@ public sealed class PlayerSceneSpec
         AssertBool(controller.SelectSlot(2)).IsFalse();
         await runner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
         AssertInt(controller.ActiveSlot).IsEqual(1);
-        AssertString(player.EquippedProfile!.ResourcePath).IsEqual("res://assets/weapons/longsword_1h.tres");
+        AssertThat(player.EquippedWeaponId).IsEqual(WeaponId.Longsword);
         AssertBool(player.IsOnCooldown).IsTrue();
         AssertBool(player.AttackCooldownRemainingSeconds <= cooldownBefore).IsTrue();
 
@@ -488,7 +502,7 @@ public sealed class PlayerSceneSpec
         await runner.AwaitMillis(200);
         AssertBool(player.IsOnCooldown).IsFalse();
         await runner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
-        AssertString(player.EquippedProfile!.ResourcePath).IsEqual("res://assets/weapons/longsword_1h_oak_shield.tres");
+        AssertThat(player.EquippedWeaponId).IsEqual(WeaponId.LongswordOakShield);
         await runner.SimulateKeyPressed(Key.Key1).AwaitInputProcessed();
         AssertInt(controller.ActiveSlot).IsEqual(0);
         AssertThat(player.WeaponKind).IsEqual(WeaponKind.Unarmed);

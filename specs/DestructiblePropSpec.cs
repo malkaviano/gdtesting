@@ -3,8 +3,8 @@ using Godot;
 using GdTesting.Scenes.Combat;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Scenes.Props;
-using GdTesting.Scenes.Weapons;
 using GdTesting.Simulation.Combat;
+using GdTesting.Simulation.Weapons;
 using static GdUnit4.Assertions;
 
 namespace GdTesting.Specs;
@@ -51,13 +51,13 @@ public sealed class DestructiblePropSpec
         AssertBool(pawn.Position.IsEqualApprox(destination)).IsTrue();
     }
 
-    [TestCase("barrel", "longsword_1h", AttackInput.Primary, 22)]
-    [TestCase("barrel", "crossbow", AttackInput.Primary, 55)]
-    [TestCase("barrel", "warhammer_2h", AttackInput.Secondary, 47)]
-    [TestCase("barrel_24px", "longsword_1h", AttackInput.Primary, 22)]
-    [TestCase("barrel_24px", "crossbow", AttackInput.Primary, 55)]
-    [TestCase("barrel_24px", "warhammer_2h", AttackInput.Secondary, 47)]
-    public async Task PlayerWeaponCanBreakBarrel(string barrelScene, string weapon, AttackInput attack, int distance)
+    [TestCase("barrel", WeaponId.Longsword, AttackInput.Primary, 22)]
+    [TestCase("barrel", WeaponId.Crossbow, AttackInput.Primary, 55)]
+    [TestCase("barrel", WeaponId.Warhammer, AttackInput.Secondary, 47)]
+    [TestCase("barrel_24px", WeaponId.Longsword, AttackInput.Primary, 22)]
+    [TestCase("barrel_24px", WeaponId.Crossbow, AttackInput.Primary, 55)]
+    [TestCase("barrel_24px", WeaponId.Warhammer, AttackInput.Secondary, 47)]
+    public async Task PlayerWeaponCanBreakBarrel(string barrelScene, WeaponId weapon, AttackInput attack, int distance)
     {
         var runner = ISceneRunner.Load(SpecScenes.Hub, autoFree: true);
         await runner.AwaitIdleFrame();
@@ -65,7 +65,7 @@ public sealed class DestructiblePropSpec
         var barrel = runner.Scene().GetChildren().OfType<DestructibleProp>()
             .First(prop => prop.SceneFilePath == $"res://scenes/props/{barrelScene}.tscn");
         barrel.GlobalPosition = player.GlobalPosition + Vector2.Right * distance;
-        player.EquipWeapon(GD.Load<WeaponProfile>($"res://assets/weapons/{weapon}.tres"));
+        player.EquipWeapon(weapon);
 
         AssertBool(player.TryTriggerAttack(attack)).IsTrue();
         await runner.AwaitMillis(650);

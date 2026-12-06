@@ -3,7 +3,6 @@
 [ext_resource type="Script" uid="uid://722um2qibq5w" path="res://scenes/pawns/Pawn.cs" id="1_pawn"]
 [ext_resource type="Script" uid="uid://bkvteyup40u08" path="res://scenes/enemies/MeleeChaseController.cs" id="2_controller"]
 [ext_resource type="SpriteFrames" uid="uid://cchl5cshouhob" path="res://assets/sprites/brown_bear_frames.tres" id="4_bear_frames"]
-[ext_resource type="JSON" path="res://resources/weapons/bear_claws.json" id="bear_claws_json"]
 [ext_resource type="PackedScene" path="res://scenes/effects/blood_splash.tscn" id="blood_splash"]
 [ext_resource type="PackedScene" path="res://scenes/equipment/main_weapon_equipment.tscn" id="equipment"]
 [ext_resource type="Script" uid="uid://br6f2c7gg3uj4" path="res://scenes/debug/CombatGizmos.cs" id="gizmos"]
@@ -82,6 +81,6 @@ disabled = true
 [node name="EquipmentManager" parent="." unique_id=1358980422 instance=ExtResource("equipment")]
 
 [node name="MainWeapon" parent="EquipmentManager" index="0"]
-InitialWeapon = ExtResource("bear_claws_json")
+InitialWeapon = 15
 
 [editable path="EquipmentManager"]

@@ -1,7 +1,0 @@
-{
-  "Name": "Unarmed",
-  "Type": "Unarmed",
-  "Position": "MAIN",
-  "CombatProfile": "res://assets/weapons/unarmed.tres",
-  "Scene": "res://scenes/equipment/equipped_weapon.tscn"
-}
