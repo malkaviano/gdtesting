@@ -125,7 +125,7 @@ public partial class Pawn : CharacterBody2D, IDamageable, IKnockbackable, IHolda
 
         Controller = GetChildren().OfType<PawnController>().FirstOrDefault();
         if (Faction == Faction.Player
-            && SceneTransitionStore.Find(this)?.ConsumePendingPawnSnapshot() is { } pending)
+            && GameMaster.Instance?.Transitions.ConsumePendingPawnSnapshot() is { } pending)
         {
             ApplySnapshot(pending);
             Controller?.Attach(this);

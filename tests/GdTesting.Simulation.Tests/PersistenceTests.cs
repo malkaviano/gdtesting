@@ -320,4 +320,42 @@ public sealed class PersistenceTests
             new EquipmentSnapshot(WeaponId.Longsword, WeaponId.None, ArmorId.None, ArmorId.None, ArmorId.None, ArmorId.Cap));
         Assert.Throws<InvalidOperationException>(() => PawnSnapshotSerializer.Serialize(wrongBoots));
     }
+
+    [Fact]
+    public void SceneTransitionStoreStagesConsumesAtomicallyClearsAndValidates()
+    {
+        var store = new SceneTransitionStore();
+        Assert.False(store.HasPendingPawnSnapshot);
+        Assert.Null(store.PendingPawnJson);
+        Assert.Null(store.ConsumePendingPawnSnapshot());
+
+        Guid id = ValueGenerator.NewUuid(seed: 717);
+        var snapshot = new PawnSnapshot(
+            PawnSnapshot.CurrentSchemaVersion,
+            id,
+            new HealthSnapshot(42, 50),
+            FacingDirection.Right,
+            0.0,
+            new EquipmentSnapshot(WeaponId.Longsword, WeaponId.OakShield, ArmorId.Cap, ArmorId.LeatherArmor, ArmorId.PlatePants, ArmorId.IronBoots),
+            new PlayerControllerSnapshot(ActiveSlot: 1));
+
+        store.StagePawnSnapshot(snapshot);
+        Assert.True(store.HasPendingPawnSnapshot);
+        Assert.NotNull(store.PendingPawnJson);
+
+        PawnSnapshot? consumed = store.ConsumePendingPawnSnapshot();
+        Assert.Equal(snapshot, consumed);
+        Assert.False(store.HasPendingPawnSnapshot);
+        Assert.Null(store.PendingPawnJson);
+        Assert.Null(store.ConsumePendingPawnSnapshot());
+
+        store.StagePawnSnapshot(snapshot);
+        Assert.True(store.HasPendingPawnSnapshot);
+        store.Clear();
+        Assert.False(store.HasPendingPawnSnapshot);
+        Assert.Null(store.ConsumePendingPawnSnapshot());
+
+        Assert.Throws<ArgumentNullException>(() => store.StagePawnSnapshot(null!));
+        Assert.Throws<InvalidOperationException>(() => store.StagePawnSnapshot(snapshot with { Id = Guid.Empty }));
+    }
 }

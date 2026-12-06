@@ -64,7 +64,7 @@ public partial class TeleportPad : Area2D
         if (AutoChangeScene)
         {
             if (ResourceLoader.Exists(TargetScenePath)
-                && SceneTransitionStore.Find(this) is { } store)
+                && GameMaster.Instance?.Transitions is { } store)
             {
                 store.StagePawnSnapshot(pawn.CaptureSnapshot());
             }
@@ -85,7 +85,7 @@ public partial class TeleportPad : Area2D
             : GetTree().ChangeSceneToFile(TargetScenePath);
         if (error != Error.Ok)
         {
-            SceneTransitionStore.Find(this)?.Clear();
+            GameMaster.Instance?.Transitions.Clear();
         }
     }
 }

@@ -23,10 +23,7 @@ public sealed class SceneTransitionSpec
     [AfterTest]
     public void ClearTransitionStore()
     {
-        if (Engine.GetMainLoop() is SceneTree tree)
-        {
-            tree.Root.GetNodeOrNull<SceneTransitionStore>(SceneTransitionStore.AutoloadName)?.Clear();
-        }
+        GameMaster.Instance?.Transitions.Clear();
     }
 
     [TestCase]
@@ -133,7 +130,7 @@ public sealed class SceneTransitionSpec
         await hubRunner.AwaitIdleFrame();
 
         var hub = hubRunner.Scene();
-        SceneTransitionStore store = SceneTransitionStore.Find(hub)!;
+        SceneTransitionStore store = GameMaster.Instance.Transitions;
         AssertObject(store).IsNotNull();
         store.Clear();
 

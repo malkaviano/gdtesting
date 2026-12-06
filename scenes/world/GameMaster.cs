@@ -3,15 +3,18 @@ using Godot;
 using GdTesting.Scenes.Combat;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Scenes.Props;
+using GdTesting.Simulation.Persistence;
 
 namespace GdTesting.Scenes.World;
 
 /// <summary>
-/// Autoload coordinator resolving combat hits, hit VFX, pawn death, corpse spawning, and prop destruction.
+/// Autoload coordinator resolving combat hits, hit VFX, pawn death, corpse spawning, prop destruction, and scene transitions.
 /// </summary>
 public partial class GameMaster : Node
 {
     public static GameMaster Instance { get; private set; } = null!;
+
+    public SceneTransitionStore Transitions { get; } = new();
 
     private sealed class ActiveHoldGroup(Action onAttackerExiting)
     {
@@ -36,6 +39,7 @@ public partial class GameMaster : Node
 
         _holdsByAttacker.Clear();
         _holderByVictim.Clear();
+        Transitions.Clear();
 
         if (ReferenceEquals(Instance, this))
         {
