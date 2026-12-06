@@ -5,7 +5,12 @@ namespace GdTesting.Simulation.Equipment;
 /// </summary>
 public sealed class ArmorDefinition
 {
-    public ArmorDefinition(ArmorId id, string name, ArmorPosition position, string overlayTexturePath)
+    public ArmorDefinition(
+        ArmorId id,
+        string name,
+        ArmorPosition position,
+        string overlayTexturePath,
+        string? paletteTexturePath = null)
     {
         if (id == ArmorId.None || !Enum.IsDefined(id))
         {
@@ -27,14 +32,21 @@ public sealed class ArmorDefinition
             throw new ArgumentException("Overlay texture path is required.", nameof(overlayTexturePath));
         }
 
+        if (paletteTexturePath is not null && string.IsNullOrWhiteSpace(paletteTexturePath))
+        {
+            throw new ArgumentException("Palette texture path cannot be whitespace.", nameof(paletteTexturePath));
+        }
+
         Id = id;
         Name = name;
         Position = position;
         OverlayTexturePath = overlayTexturePath;
+        PaletteTexturePath = paletteTexturePath;
     }
 
     public ArmorId Id { get; }
     public string Name { get; }
     public ArmorPosition Position { get; }
     public string OverlayTexturePath { get; }
+    public string? PaletteTexturePath { get; }
 }

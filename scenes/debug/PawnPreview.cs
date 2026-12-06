@@ -23,7 +23,7 @@ public partial class PawnPreview : Node
     private FacingDirection _facing = PawnState.DefaultFacing;
     private WeaponId _lastInitialMainId = WeaponId.None;
     private WeaponId _lastInitialOffId = WeaponId.None;
-    private ArmorId _lastInitialHelmetId = ArmorId.None;
+    private ArmorLoadout _lastInitialArmor = ArmorLoadout.Empty;
     private SpriteFrames? _lastUnarmedFrames;
     private bool _hasSyncedInitialWeapon;
 
@@ -60,7 +60,7 @@ public partial class PawnPreview : Node
         WeaponLoadout initial = ResolveInitialLoadout();
         _lastInitialMainId = initial.MainId;
         _lastInitialOffId = initial.OffId;
-        _lastInitialHelmetId = ResolveInitialArmor().Helmet;
+        _lastInitialArmor = ResolveInitialArmor();
         _lastUnarmedFrames = _pawn?.UnarmedFrames;
         _hasSyncedInitialWeapon = true;
 
@@ -112,7 +112,7 @@ public partial class PawnPreview : Node
         if (_hasSyncedInitialWeapon
             && initial.MainId == _lastInitialMainId
             && initial.OffId == _lastInitialOffId
-            && initialArmor.Helmet == _lastInitialHelmetId
+            && initialArmor == _lastInitialArmor
             && unarmedFrames == _lastUnarmedFrames)
         {
             return false;
@@ -121,7 +121,7 @@ public partial class PawnPreview : Node
         _hasSyncedInitialWeapon = true;
         _lastInitialMainId = initial.MainId;
         _lastInitialOffId = initial.OffId;
-        _lastInitialHelmetId = initialArmor.Helmet;
+        _lastInitialArmor = initialArmor;
         _lastUnarmedFrames = unarmedFrames;
         ApplyIdlePose(_facing);
         return true;
@@ -150,11 +150,18 @@ public partial class PawnPreview : Node
         anim.Animation = animation;
         anim.Frame = 0;
         anim.FrameProgress = 0.0f;
+        ArmorLoadout initialArmor = ResolveInitialArmor();
+        WeaponKind weaponKind = ResolveInitialLoadout().Weapon.Kind;
         if (anim.GetNodeOrNull<HelmetOverlay>(nameof(HelmetOverlay)) is { } helmetOverlay)
         {
-            ArmorLoadout initialArmor = ResolveInitialArmor();
             helmetOverlay.SetHelmet(initialArmor.Helmet);
-            helmetOverlay.SyncPose(facing, ResolveInitialLoadout().Weapon.Kind);
+            helmetOverlay.SyncPose(facing, weaponKind);
+        }
+
+        if (anim.GetNodeOrNull<BodyArmorOverlay>(nameof(BodyArmorOverlay)) is { } bodyArmorOverlay)
+        {
+            bodyArmorOverlay.SetBodyArmor(initialArmor.Cuirass, initialArmor.Greaves);
+            bodyArmorOverlay.SyncPose(facing, weaponKind);
         }
         return true;
     }

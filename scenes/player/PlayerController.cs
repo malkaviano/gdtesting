@@ -32,6 +32,12 @@ public partial class PlayerController : PawnController
     public Godot.Collections.Array<ArmorId> HelmetCycle { get; set; } = [];
 
     [Export]
+    public Godot.Collections.Array<ArmorId> CuirassCycle { get; set; } = [];
+
+    [Export]
+    public Godot.Collections.Array<ArmorId> GreavesCycle { get; set; } = [];
+
+    [Export]
     public int InitialSlot { get; set; } = 0;
 
     public int ActiveSlot { get; private set; } = -1;
@@ -86,7 +92,13 @@ public partial class PlayerController : PawnController
                     }
                     break;
                 case Key.H:
-                    CycleHelmet();
+                    CycleArmorSlot(ArmorPosition.HELMET, HelmetCycle);
+                    break;
+                case Key.C:
+                    CycleArmorSlot(ArmorPosition.CUIRASS, CuirassCycle);
+                    break;
+                case Key.P:
+                    CycleArmorSlot(ArmorPosition.GREAVES, GreavesCycle);
                     break;
                 case Key.Space:
                 case Key.J:
@@ -160,23 +172,24 @@ public partial class PlayerController : PawnController
         }
     }
 
-    private void CycleHelmet()
+    private void CycleArmorSlot(ArmorPosition position, Godot.Collections.Array<ArmorId> cycle)
     {
-        if (ControlledPawn is null || _equipment is null || HelmetCycle.Count == 0)
+        if (ControlledPawn is null || _equipment is null || cycle.Count == 0)
         {
             return;
         }
 
-        int currentIndex = HelmetCycle.IndexOf(_equipment.HelmetId);
-        int nextIndex = currentIndex < 0 ? 0 : (currentIndex + 1) % HelmetCycle.Count;
-        ArmorId nextHelmet = HelmetCycle[nextIndex];
-        if (nextHelmet == ArmorId.None)
+        ArmorId current = _equipment.ActiveArmor.Get(position);
+        int currentIndex = cycle.IndexOf(current);
+        int nextIndex = currentIndex < 0 ? 0 : (currentIndex + 1) % cycle.Count;
+        ArmorId nextArmor = cycle[nextIndex];
+        if (nextArmor == ArmorId.None)
         {
-            _equipment.UnequipArmor(ArmorPosition.HELMET);
+            _equipment.UnequipArmor(position);
         }
         else
         {
-            _equipment.EquipArmor(nextHelmet);
+            _equipment.EquipArmor(nextArmor);
         }
     }
 

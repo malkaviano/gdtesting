@@ -254,9 +254,52 @@ public sealed class PersistenceTests
         PawnSnapshot restored = PawnSnapshotSerializer.Deserialize(json);
         Assert.Equal(ArmorId.FullHelm, restored.Equipment?.Helmet);
 
-        // Legacy snapshot payload without Helmet field defaults cleanly to ArmorId.None.
+        // Legacy snapshot payload without armor fields defaults cleanly to ArmorId.None.
         string legacyJson = json.Replace(",\n    \"Helmet\": \"FullHelm\"", "");
         PawnSnapshot legacy = PawnSnapshotSerializer.Deserialize(legacyJson);
         Assert.Equal(ArmorId.None, legacy.Equipment?.Helmet);
+        Assert.Equal(ArmorId.None, legacy.Equipment?.Cuirass);
+        Assert.Equal(ArmorId.None, legacy.Equipment?.Greaves);
+    }
+
+    [Fact]
+    public void EquipmentSnapshotRoundTripsFullArmorPermutationAndRejectsCrossSlotAssignments()
+    {
+        Guid expectedId = ValueGenerator.NewUuid(seed: 616);
+        var original = new PawnSnapshot(
+            PawnSnapshot.CurrentSchemaVersion,
+            expectedId,
+            new HealthSnapshot(50, 50),
+            FacingDirection.Left,
+            0.0,
+            new EquipmentSnapshot(WeaponId.Longsword, WeaponId.KiteShield, ArmorId.Cap, ArmorId.LeatherArmor, ArmorId.PlatePants),
+            new PlayerControllerSnapshot(ActiveSlot: 1));
+
+        string json = PawnSnapshotSerializer.Serialize(original);
+        Assert.Contains("\"Cuirass\": \"LeatherArmor\"", json);
+        Assert.Contains("\"Greaves\": \"PlatePants\"", json);
+
+        PawnSnapshot restored = PawnSnapshotSerializer.Deserialize(json);
+        Assert.Equal(ArmorId.Cap, restored.Equipment?.Helmet);
+        Assert.Equal(ArmorId.LeatherArmor, restored.Equipment?.Cuirass);
+        Assert.Equal(ArmorId.PlatePants, restored.Equipment?.Greaves);
+
+        var wrongCuirass = new PawnSnapshot(
+            PawnSnapshot.CurrentSchemaVersion,
+            expectedId,
+            new HealthSnapshot(50, 50),
+            FacingDirection.Down,
+            0.0,
+            new EquipmentSnapshot(WeaponId.Longsword, WeaponId.None, ArmorId.None, ArmorId.LeatherPants, ArmorId.None));
+        Assert.Throws<InvalidOperationException>(() => PawnSnapshotSerializer.Serialize(wrongCuirass));
+
+        var wrongGreaves = new PawnSnapshot(
+            PawnSnapshot.CurrentSchemaVersion,
+            expectedId,
+            new HealthSnapshot(50, 50),
+            FacingDirection.Down,
+            0.0,
+            new EquipmentSnapshot(WeaponId.Longsword, WeaponId.None, ArmorId.None, ArmorId.None, ArmorId.PlateArmor));
+        Assert.Throws<InvalidOperationException>(() => PawnSnapshotSerializer.Serialize(wrongGreaves));
     }
 }

@@ -34,6 +34,10 @@ public partial class HumanEquipment : EquipmentManager
     public EquippedWeapon? OffHandItem => Off?.Item;
     public ArmorId HelmetId => ActiveArmor.Helmet;
     public EquippedArmor? HelmetItem => Helmet?.Item;
+    public ArmorId CuirassId => ActiveArmor.Cuirass;
+    public EquippedArmor? CuirassItem => Cuirass?.Item;
+    public ArmorId GreavesId => ActiveArmor.Greaves;
+    public EquippedArmor? GreavesItem => Greaves?.Item;
 
     public override IReadOnlyList<EquipmentSlot> Slots
     {
@@ -118,8 +122,10 @@ public partial class HumanEquipment : EquipmentManager
             return false;
         }
 
-        ArmorDefinition? helmet = initial.Helmet == ArmorId.None ? null : ArmorCatalog.Get(initial.Helmet);
-        return ApplyHelmetChange(helmet, forceRespawn: false, notify: true);
+        ApplyArmorSlot(ArmorPosition.HELMET, initial.Helmet, forceRespawn: false, notify: false);
+        ApplyArmorSlot(ArmorPosition.CUIRASS, initial.Cuirass, forceRespawn: false, notify: false);
+        ApplyArmorSlot(ArmorPosition.GREAVES, initial.Greaves, forceRespawn: false, notify: true);
+        return true;
     }
 
     public bool EquipArmor(ArmorId armorId)
@@ -135,32 +141,26 @@ public partial class HumanEquipment : EquipmentManager
     public bool EquipArmor(ArmorDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
-        if (definition.Position != ArmorPosition.HELMET)
-        {
-            throw new NotSupportedException($"Armor position '{definition.Position}' is not yet supported.");
-        }
+        EnsureSupportedArmorPosition(definition.Position);
 
         if (!AllowEquipmentChange)
         {
             return false;
         }
 
-        return ApplyHelmetChange(definition, forceRespawn: false, notify: true);
+        return ApplyArmorChange(definition.Position, definition, forceRespawn: false, notify: true);
     }
 
     public bool UnequipArmor(ArmorPosition position)
     {
-        if (position != ArmorPosition.HELMET)
-        {
-            throw new NotSupportedException($"Armor position '{position}' is not yet supported.");
-        }
+        EnsureSupportedArmorPosition(position);
 
         if (!AllowEquipmentChange)
         {
             return false;
         }
 
-        return ApplyHelmetChange(null, forceRespawn: false, notify: true);
+        return ApplyArmorChange(position, null, forceRespawn: false, notify: true);
     }
 
     public override bool Equip(WeaponDefinition definition)
@@ -205,7 +205,8 @@ public partial class HumanEquipment : EquipmentManager
         return true;
     }
 
-    public override EquipmentSnapshot CaptureSnapshot() => new(MainWeaponId, OffHandWeaponId, HelmetId);
+    public override EquipmentSnapshot CaptureSnapshot() =>
+        new(MainWeaponId, OffHandWeaponId, HelmetId, CuirassId, GreavesId);
 
     public override Weapon RestoreSnapshot(EquipmentSnapshot? snapshot)
     {
@@ -213,12 +214,15 @@ public partial class HumanEquipment : EquipmentManager
         WeaponId mainId = snapshot?.MainWeapon ?? WeaponId.None;
         WeaponId offId = snapshot?.OffHandWeapon ?? WeaponId.None;
         ArmorId helmetId = snapshot?.Helmet ?? ArmorId.None;
+        ArmorId cuirassId = snapshot?.Cuirass ?? ArmorId.None;
+        ArmorId greavesId = snapshot?.Greaves ?? ArmorId.None;
         WeaponDefinition? main = mainId == WeaponId.None ? null : WeaponCatalog.Get(mainId);
         WeaponDefinition? off = offId == WeaponId.None ? null : WeaponCatalog.Get(offId);
-        ArmorDefinition? helmet = helmetId == ArmorId.None ? null : ArmorCatalog.Get(helmetId);
 
         ApplyLoadout(main, off, forceRespawn: true, notify: false);
-        ApplyHelmetChange(helmet, forceRespawn: true, notify: false);
+        ApplyArmorSlot(ArmorPosition.HELMET, helmetId, forceRespawn: true, notify: false);
+        ApplyArmorSlot(ArmorPosition.CUIRASS, cuirassId, forceRespawn: true, notify: false);
+        ApplyArmorSlot(ArmorPosition.GREAVES, greavesId, forceRespawn: true, notify: false);
         return ActiveWeapon;
     }
 
@@ -342,9 +346,21 @@ public partial class HumanEquipment : EquipmentManager
         }
     }
 
-    private bool ApplyHelmetChange(ArmorDefinition? definition, bool forceRespawn, bool notify)
+    private bool ApplyArmorSlot(ArmorPosition position, ArmorId armorId, bool forceRespawn, bool notify)
     {
-        ArmorSlot helmetSlot = RequireArmorSlot(Helmet, nameof(Helmet), ArmorPosition.HELMET);
+        ArmorDefinition? definition = armorId == ArmorId.None ? null : ArmorCatalog.Get(armorId);
+        return ApplyArmorChange(position, definition, forceRespawn, notify);
+    }
+
+    private bool ApplyArmorChange(ArmorPosition position, ArmorDefinition? definition, bool forceRespawn, bool notify)
+    {
+        if (definition is not null && definition.Position != position)
+        {
+            throw new InvalidOperationException(
+                $"Armor '{definition.Name}' ({definition.Position}) cannot be equipped in {position} slot.");
+        }
+
+        ArmorSlot slot = ResolveArmorSlot(position);
         EquippedArmor? finalItem = null;
         EquippedArmor? spawned = null;
 
@@ -353,7 +369,7 @@ public partial class HumanEquipment : EquipmentManager
             if (definition is not null)
             {
                 if (!forceRespawn
-                    && helmetSlot.Item is { } existing
+                    && slot.Item is { } existing
                     && ReferenceEquals(existing.Definition, definition))
                 {
                     finalItem = existing;
@@ -365,17 +381,17 @@ public partial class HumanEquipment : EquipmentManager
                 }
             }
 
-            EquippedArmor? retired = helmetSlot.Item is { } current && !ReferenceEquals(current, finalItem)
+            EquippedArmor? retired = slot.Item is { } current && !ReferenceEquals(current, finalItem)
                 ? current
                 : null;
-            helmetSlot.Clear();
+            slot.Clear();
 
             if (finalItem is not null)
             {
-                helmetSlot.Mount(finalItem);
+                slot.Mount(finalItem);
             }
 
-            SetActiveArmor(ActiveArmor.With(ArmorPosition.HELMET, definition?.Id ?? ArmorId.None), notify);
+            SetActiveArmor(ActiveArmor.With(position, definition?.Id ?? ArmorId.None), notify);
             retired?.QueueFree();
             return true;
         }
@@ -385,6 +401,22 @@ public partial class HumanEquipment : EquipmentManager
             {
                 spawned.Free();
             }
+        }
+    }
+
+    private ArmorSlot ResolveArmorSlot(ArmorPosition position) => position switch
+    {
+        ArmorPosition.HELMET => RequireArmorSlot(Helmet, nameof(Helmet), ArmorPosition.HELMET),
+        ArmorPosition.CUIRASS => RequireArmorSlot(Cuirass, nameof(Cuirass), ArmorPosition.CUIRASS),
+        ArmorPosition.GREAVES => RequireArmorSlot(Greaves, nameof(Greaves), ArmorPosition.GREAVES),
+        _ => throw new NotSupportedException($"Armor position '{position}' is not yet supported."),
+    };
+
+    private static void EnsureSupportedArmorPosition(ArmorPosition position)
+    {
+        if (position is not (ArmorPosition.HELMET or ArmorPosition.CUIRASS or ArmorPosition.GREAVES))
+        {
+            throw new NotSupportedException($"Armor position '{position}' is not yet supported.");
         }
     }
 

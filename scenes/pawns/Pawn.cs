@@ -327,13 +327,22 @@ public partial class Pawn : CharacterBody2D, IDamageable, IKnockbackable, IHolda
 
     private void RefreshArmorVisuals(ArmorLoadout armor)
     {
-        if (_anim?.GetNodeOrNull<HelmetOverlay>(nameof(HelmetOverlay)) is not { } helmetOverlay)
+        if (_anim is null)
         {
             return;
         }
 
-        helmetOverlay.SetHelmet(armor.Helmet);
-        helmetOverlay.SyncPose(Simulation.Facing, WeaponKind);
+        if (_anim.GetNodeOrNull<HelmetOverlay>(nameof(HelmetOverlay)) is { } helmetOverlay)
+        {
+            helmetOverlay.SetHelmet(armor.Helmet);
+            helmetOverlay.SyncPose(Simulation.Facing, WeaponKind);
+        }
+
+        if (_anim.GetNodeOrNull<BodyArmorOverlay>(nameof(BodyArmorOverlay)) is { } bodyArmorOverlay)
+        {
+            bodyArmorOverlay.SetBodyArmor(armor.Cuirass, armor.Greaves);
+            bodyArmorOverlay.SyncPose(Simulation.Facing, WeaponKind);
+        }
     }
 
     private string ResolvePlayableAnimation(string animation)

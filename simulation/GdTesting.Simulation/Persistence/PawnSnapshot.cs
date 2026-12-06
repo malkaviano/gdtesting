@@ -43,7 +43,9 @@ public sealed record PlayerControllerSnapshot(int ActiveSlot) : ControllerSnapsh
 public sealed record EquipmentSnapshot(
     WeaponId MainWeapon = WeaponId.None,
     WeaponId OffHandWeapon = WeaponId.None,
-    ArmorId Helmet = ArmorId.None)
+    ArmorId Helmet = ArmorId.None,
+    ArmorId Cuirass = ArmorId.None,
+    ArmorId Greaves = ArmorId.None)
 {
     /// <summary>
     /// Validates equipment snapshot invariants before serialization or hydration.
@@ -66,6 +68,18 @@ public sealed record EquipmentSnapshot(
         {
             throw new InvalidOperationException(
                 $"Invalid {nameof(Helmet)} value {Helmet} in {nameof(EquipmentSnapshot)}.");
+        }
+
+        if (!Enum.IsDefined(Cuirass))
+        {
+            throw new InvalidOperationException(
+                $"Invalid {nameof(Cuirass)} value {Cuirass} in {nameof(EquipmentSnapshot)}.");
+        }
+
+        if (!Enum.IsDefined(Greaves))
+        {
+            throw new InvalidOperationException(
+                $"Invalid {nameof(Greaves)} value {Greaves} in {nameof(EquipmentSnapshot)}.");
         }
 
         if (MainWeapon != WeaponId.None)
@@ -94,6 +108,18 @@ public sealed record EquipmentSnapshot(
         {
             throw new InvalidOperationException(
                 $"Item '{Helmet}' cannot occupy {nameof(Helmet)} in {nameof(EquipmentSnapshot)}.");
+        }
+
+        if (Cuirass != ArmorId.None && ArmorCatalog.Get(Cuirass).Position != ArmorPosition.CUIRASS)
+        {
+            throw new InvalidOperationException(
+                $"Item '{Cuirass}' cannot occupy {nameof(Cuirass)} in {nameof(EquipmentSnapshot)}.");
+        }
+
+        if (Greaves != ArmorId.None && ArmorCatalog.Get(Greaves).Position != ArmorPosition.GREAVES)
+        {
+            throw new InvalidOperationException(
+                $"Item '{Greaves}' cannot occupy {nameof(Greaves)} in {nameof(EquipmentSnapshot)}.");
         }
     }
 }

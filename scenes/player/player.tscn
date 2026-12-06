@@ -9,6 +9,7 @@
 [ext_resource type="Script" uid="uid://c15ipui1nvhwb" path="res://scenes/combat/SimpleHurtbox.cs" id="hurtbox"]
 [ext_resource type="Script" uid="uid://ggm0yq3l6f0a" path="res://scenes/debug/PawnPreview.cs" id="pawn_preview"]
 [ext_resource type="Script" path="res://scenes/pawns/HelmetOverlay.cs" id="helmet_overlay"]
+[ext_resource type="Script" path="res://scenes/pawns/BodyArmorOverlay.cs" id="body_armor_overlay"]
 [ext_resource type="SpriteFrames" uid="uid://cq1hir7umtabf" path="res://assets/sprites/character_sprite_frames.tres" id="unarmed_frames"]
 [ext_resource type="Script" uid="uid://byw1tqnm3cqdl" path="res://scenes/weapons/WeaponEffects.cs" id="weapon_effects"]
 
@@ -43,6 +44,9 @@ position = Vector2(0, -14)
 script = ExtResource("helmet_overlay")
 hframes = 4
 
+[node name="BodyArmorOverlay" type="Node" parent="AnimatedSprite2D"]
+script = ExtResource("body_armor_overlay")
+
 [node name="GeometryCollider" type="CollisionShape2D" parent="." unique_id=1694028278]
 position = Vector2(0, -2.5)
 shape = SubResource("RectangleShape2D_cnsyf")
@@ -57,6 +61,8 @@ Loadout = Array[int]([0, 1, 4, 5, 2, 1, 1, 3, 6])
 OffHandLoadout = Array[int]([0, 0, 0, 0, 0, 9, 10, 0, 0])
 ShieldCycle = Array[int]([0, 7, 8])
 HelmetCycle = Array[int]([0, 1, 2, 3])
+CuirassCycle = Array[int]([0, 4, 5])
+GreavesCycle = Array[int]([0, 6, 7])
 
 [node name="CombatGizmos" type="Node2D" parent="." unique_id=1192791896]
 show_behind_parent = true

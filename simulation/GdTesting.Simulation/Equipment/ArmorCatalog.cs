@@ -47,6 +47,10 @@ public static class ArmorCatalog
             new ArmorDefinition(ArmorId.Hood, "Cloth Hood", ArmorPosition.HELMET, "res://assets/sprites/helmet_hood_32x32.png"),
             new ArmorDefinition(ArmorId.Cap, "Leather Cap", ArmorPosition.HELMET, "res://assets/sprites/helmet_cap_32x32.png"),
             new ArmorDefinition(ArmorId.FullHelm, "Full Helm", ArmorPosition.HELMET, "res://assets/sprites/helmet_full_32x32.png"),
+            new ArmorDefinition(ArmorId.LeatherArmor, "Leather Armor", ArmorPosition.CUIRASS, "res://assets/sprites/cuirass_leather_32x32.png", "res://assets/sprites/cuirass_leather_sleeves.png"),
+            new ArmorDefinition(ArmorId.PlateArmor, "Plate Armor", ArmorPosition.CUIRASS, "res://assets/sprites/cuirass_plate_32x32.png", "res://assets/sprites/cuirass_plate_sleeves.png"),
+            new ArmorDefinition(ArmorId.LeatherPants, "Leather Pants", ArmorPosition.GREAVES, "res://assets/sprites/pants_leather_lut.png"),
+            new ArmorDefinition(ArmorId.PlatePants, "Plate Pants", ArmorPosition.GREAVES, "res://assets/sprites/pants_plate_lut.png"),
         ];
 
         var map = new Dictionary<ArmorId, ArmorDefinition>(definitions.Length);
