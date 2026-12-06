@@ -2,9 +2,11 @@ using System.Linq;
 using Godot;
 using GdTesting.Scenes.Combat;
 using GdTesting.Scenes.Weapons;
+using GdTesting.Scenes.World;
 using GdTesting.Simulation;
 using GdTesting.Simulation.Combat;
 using GdTesting.Simulation.Pawns;
+using GdTesting.Simulation.Persistence;
 using GdTesting.Simulation.Weapons;
 
 namespace GdTesting.Scenes.Pawns;
@@ -84,6 +86,14 @@ public partial class Pawn : CharacterBody2D, IDamageable
         ApplyHurtboxFacing(PawnState.DefaultFacing);
 
         Controller = GetChildren().OfType<PawnController>().FirstOrDefault();
+        if (Faction == Faction.Player
+            && SceneTransitionStore.Find(this)?.ConsumePendingPawnSnapshot() is { } pending)
+        {
+            ApplySnapshot(pending);
+            Controller?.Attach(this);
+            return;
+        }
+
         Controller?.Attach(this);
 
         if (EquippedProfile is null)
@@ -200,6 +210,60 @@ public partial class Pawn : CharacterBody2D, IDamageable
 
         _anim.Play(Simulation.CurrentIdleAnimation);
         return true;
+    }
+
+    /// <summary>
+    /// Captures durable entity state from this pawn and delegates optional state capture to its <see cref="Controller"/>.
+    /// </summary>
+    public PawnSnapshot CaptureSnapshot() =>
+        Simulation.ToSnapshot(
+            EquippedProfile?.ResourcePath ?? string.Empty,
+            Controller?.CaptureState());
+
+    /// <summary>
+    /// Atomically inflates this pawn and its attached <see cref="Controller"/> from <paramref name="snapshot"/>.
+    /// </summary>
+    public void ApplySnapshot(PawnSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+
+        Controller?.RestoreState(snapshot.Controller);
+        WeaponProfile? profile = ResolveWeaponProfile(snapshot.EquippedWeaponPath);
+        Weapon weapon = profile?.CreateWeapon() ?? new UnarmedWeapon();
+
+        Simulation = PawnState.FromSnapshot(snapshot, weapon, MoveSpeed);
+        EquippedProfile = profile;
+
+        _holdLink.Clear();
+        _flashTime = 0.0;
+        if (_anim is not null)
+        {
+            _anim.SelfModulate = Colors.White;
+            if (profile?.Frames is not null)
+            {
+                _anim.SpriteFrames = profile.Frames;
+            }
+        }
+
+        ApplyHurtboxFacing(Simulation.Facing);
+        _anim?.Play(Simulation.CurrentIdleAnimation);
+    }
+
+    private WeaponProfile? ResolveWeaponProfile(string resourcePath)
+    {
+        if (Controller?.ResolveWeaponProfile(resourcePath) is { } controllerProfile)
+        {
+            return controllerProfile;
+        }
+
+        if (!string.IsNullOrEmpty(resourcePath)
+            && ResourceLoader.Exists(resourcePath)
+            && ResourceLoader.Load<WeaponProfile>(resourcePath) is { } loaded)
+        {
+            return loaded;
+        }
+
+        return InitialWeapon;
     }
 
     /// <summary>

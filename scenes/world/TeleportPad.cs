@@ -26,6 +26,8 @@ public partial class TeleportPad : Area2D
 
     private bool _triggered;
 
+    internal Func<string, Error>? SceneChanger { get; set; }
+
     public override void _Ready()
     {
         if (GetNodeOrNull<Sprite2D>(nameof(Sprite2D)) is { } sprite)
@@ -61,15 +63,29 @@ public partial class TeleportPad : Area2D
         EmitSignal(SignalName.TeleportRequested, TargetScenePath);
         if (AutoChangeScene)
         {
+            if (ResourceLoader.Exists(TargetScenePath)
+                && SceneTransitionStore.Find(this) is { } store)
+            {
+                store.StagePawnSnapshot(pawn.CaptureSnapshot());
+            }
+
             CallDeferred(MethodName.ChangeScene);
         }
     }
 
     private void ChangeScene()
     {
-        if (ResourceLoader.Exists(TargetScenePath))
+        if (!ResourceLoader.Exists(TargetScenePath))
         {
-            GetTree().ChangeSceneToFile(TargetScenePath);
+            return;
+        }
+
+        Error error = SceneChanger is not null
+            ? SceneChanger(TargetScenePath)
+            : GetTree().ChangeSceneToFile(TargetScenePath);
+        if (error != Error.Ok)
+        {
+            SceneTransitionStore.Find(this)?.Clear();
         }
     }
 }

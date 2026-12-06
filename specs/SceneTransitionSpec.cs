@@ -1,0 +1,224 @@
+using System.Linq;
+using System.Threading.Tasks;
+using GdUnit4;
+using Godot;
+using GdTesting.Scenes.Combat;
+using GdTesting.Scenes.Enemies;
+using GdTesting.Scenes.Pawns;
+using GdTesting.Scenes.Player;
+using GdTesting.Scenes.Projectiles;
+using GdTesting.Scenes.World;
+using GdTesting.Simulation;
+using GdTesting.Simulation.Persistence;
+using static GdUnit4.Assertions;
+
+namespace GdTesting.Specs;
+
+[TestSuite]
+[RequireGodotRuntime]
+public sealed class SceneTransitionSpec
+{
+    private const string OakShieldPath = "res://assets/weapons/longsword_1h_oak_shield.tres";
+    private const string KiteShieldPath = "res://assets/weapons/longsword_1h_kite_shield.tres";
+    private const string CrossbowPath = "res://assets/weapons/crossbow.tres";
+
+    [AfterTest]
+    public void ClearTransitionStore()
+    {
+        if (Engine.GetMainLoop() is SceneTree tree)
+        {
+            tree.Root.GetNodeOrNull<SceneTransitionStore>(SceneTransitionStore.AutoloadName)?.Clear();
+        }
+    }
+
+    [TestCase]
+    public async Task SerializedPlayerPawnSnapshotInflatesFreshPlayerInstanceWithVariantAndCooldown()
+    {
+        ISceneRunner sourceRunner = ISceneRunner.Load(SpecScenes.Player, autoFree: true);
+        await sourceRunner.AwaitIdleFrame();
+
+        var sourcePlayer = (Pawn)sourceRunner.Scene();
+
+        await sourceRunner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
+        await sourceRunner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
+        AssertString(sourcePlayer.EquippedProfile!.ResourcePath).IsEqual(OakShieldPath);
+
+        sourceRunner.SimulateKeyPress(Key.Left);
+        await sourceRunner.AwaitMillis(50);
+        sourceRunner.SimulateKeyRelease(Key.Left);
+        await sourceRunner.AwaitIdleFrame();
+        AssertThat(sourcePlayer.Facing).IsEqual(FacingDirection.Left);
+
+        sourcePlayer.ReceiveHit(new HitInfo(7, Vector2.Zero, sourcePlayer));
+        int expectedHealth = sourcePlayer.Health;
+
+        await sourceRunner.SimulateMouseButtonPressed(MouseButton.Left).AwaitInputProcessed();
+        for (int i = 0; i < 30 && sourcePlayer.IsAttacking; i++)
+        {
+            await sourceRunner.AwaitMillis(16);
+        }
+
+        AssertBool(sourcePlayer.IsOnCooldown).IsTrue();
+        string json = PawnSnapshotSerializer.Serialize(sourcePlayer.CaptureSnapshot());
+        PawnSnapshot restored = PawnSnapshotSerializer.Deserialize(json);
+
+        ISceneRunner destRunner = ISceneRunner.Load(SpecScenes.Player, autoFree: true);
+        await destRunner.AwaitIdleFrame();
+
+        var destPlayer = (Pawn)destRunner.Scene();
+        var destController = (PlayerController)destPlayer.Controller!;
+        var destSprite = destPlayer.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
+
+        destPlayer.ApplySnapshot(restored);
+
+        AssertInt(destPlayer.Health).IsEqual(expectedHealth);
+        AssertInt(destPlayer.MaxHealth).IsEqual(sourcePlayer.MaxHealth);
+        AssertThat(destPlayer.Facing).IsEqual(FacingDirection.Left);
+        AssertInt(destController.ActiveSlot).IsEqual(1);
+        AssertString(destPlayer.EquippedProfile!.ResourcePath).IsEqual(OakShieldPath);
+        AssertString(destSprite.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_longsword_oak_shield_frames.tres");
+        AssertBool(destPlayer.IsOnCooldown).IsTrue();
+        AssertBool(destPlayer.CanChangeWeapon).IsFalse();
+
+        // Once cooldown expires, NextVariant lookup still resolves from the shared resource reference.
+        await destRunner.AwaitMillis(200);
+        AssertBool(destPlayer.CanChangeWeapon).IsTrue();
+        await destRunner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
+        AssertString(destPlayer.EquippedProfile!.ResourcePath).IsEqual(KiteShieldPath);
+    }
+
+    [TestCase]
+    public async Task SerializedEnemyPawnSnapshotInflatesFreshOrientedHurtboxEnemy()
+    {
+        ISceneRunner sourceRunner = ISceneRunner.Load(SpecScenes.Wolf, autoFree: true);
+        await sourceRunner.AwaitIdleFrame();
+
+        var sourceWolf = (Pawn)sourceRunner.Scene();
+        sourceWolf.SetPhysicsProcess(false);
+        sourceWolf.Simulation.SetFacing(FacingDirection.Up);
+        sourceWolf.Hurtbox.SetFacing(FacingDirection.Up);
+        sourceWolf.ReceiveHit(new HitInfo(1, Vector2.Zero, sourceWolf));
+
+        string json = PawnSnapshotSerializer.Serialize(sourceWolf.CaptureSnapshot());
+        PawnSnapshot restored = PawnSnapshotSerializer.Deserialize(json);
+        AssertObject(restored.Controller).IsNull();
+
+        ISceneRunner destRunner = ISceneRunner.Load(SpecScenes.Wolf, autoFree: true);
+        await destRunner.AwaitIdleFrame();
+
+        var destWolf = (Pawn)destRunner.Scene();
+        destWolf.SetPhysicsProcess(false);
+        destWolf.ApplySnapshot(restored);
+
+        AssertInt(destWolf.Health).IsEqual(sourceWolf.Health);
+        AssertThat(destWolf.Facing).IsEqual(FacingDirection.Up);
+        AssertThat(destWolf.Hurtbox.ActiveFacing).IsEqual(FacingDirection.Up);
+        AssertString(destWolf.EquippedProfile!.ResourcePath).IsEqual("res://assets/weapons/wolf_bite.tres");
+        AssertObject(destWolf.Controller).IsInstanceOf<MeleeChaseController>();
+    }
+
+    [TestCase]
+    public async Task HubToWolfArenaAndBackPreservesPlayerStateThroughNaturalSceneSwap()
+    {
+        ISceneRunner hubRunner = ISceneRunner.Load(SpecScenes.Hub, autoFree: true);
+        await hubRunner.AwaitIdleFrame();
+
+        var hub = hubRunner.Scene();
+        SceneTransitionStore store = SceneTransitionStore.Find(hub)!;
+        AssertObject(store).IsNotNull();
+        store.Clear();
+
+        var hubPlayer = hub.GetNode<Pawn>(SceneNodeNames.Player);
+        ulong hubPlayerId = hubPlayer.GetInstanceId();
+        var wolfPad = hub.GetNode<TeleportPad>("WolfPad");
+
+        await hubRunner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
+        await hubRunner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
+        AssertString(hubPlayer.EquippedProfile!.ResourcePath).IsEqual(OakShieldPath);
+
+        string? requestedArena = null;
+        wolfPad.SceneChanger = path =>
+        {
+            requestedArena = path;
+            return Error.Ok;
+        };
+
+        hubPlayer.Position = wolfPad.Position;
+        await hubRunner.AwaitMillis(120);
+
+        AssertString(requestedArena ?? string.Empty).IsEqual(SpecScenes.WolfArena);
+        AssertBool(store.HasPendingPawnSnapshot).IsTrue();
+
+        // Dispose departing hub cleanly before loading the destination arena fresh.
+        hub.QueueFree();
+        ISceneRunner arenaRunner = ISceneRunner.Load(SpecScenes.WolfArena, autoFree: true);
+        await arenaRunner.AwaitIdleFrame();
+
+        var arena = arenaRunner.Scene();
+        AssertBool(store.HasPendingPawnSnapshot).IsFalse();
+
+        Pawn[] arenaPlayers = arena.GetChildren().OfType<Pawn>().Where(p => p.Faction == Faction.Player).ToArray();
+        AssertInt(arenaPlayers.Length).IsEqual(1);
+        Pawn arenaPlayer = arenaPlayers[0];
+        ulong arenaPlayerId = arenaPlayer.GetInstanceId();
+        AssertBool(arenaPlayerId != hubPlayerId).IsTrue();
+
+        var arenaController = (PlayerController)arenaPlayer.Controller!;
+        AssertInt(arenaController.ActiveSlot).IsEqual(1);
+        AssertString(arenaPlayer.EquippedProfile!.ResourcePath).IsEqual(OakShieldPath);
+
+        // Take damage, equip crossbow, leave an active bolt in flight + active cooldown, and step onto ReturnPad.
+        arena.GetNode<Pawn>(SceneNodeNames.Wolf).SetPhysicsProcess(false);
+        arenaPlayer.ReceiveHit(new HitInfo(9, Vector2.Zero, arenaPlayer));
+        int departedHealth = arenaPlayer.Health;
+
+        await arenaRunner.SimulateKeyPressed(Key.Key3).AwaitInputProcessed();
+        AssertInt(arenaController.ActiveSlot).IsEqual(2);
+        AssertBool(arenaPlayer.TryTriggerAttack()).IsTrue();
+        await arenaRunner.AwaitMillis(150);
+        AssertInt(arena.GetChildren().OfType<Projectile>().Count()).IsEqual(1);
+
+        var returnPad = arena.GetNode<TeleportPad>(SceneNodeNames.ReturnPad);
+        string? requestedHub = null;
+        returnPad.SceneChanger = path =>
+        {
+            requestedHub = path;
+            return Error.Ok;
+        };
+
+        arenaPlayer.Position = returnPad.Position;
+        await arenaRunner.AwaitMillis(120);
+
+        AssertString(requestedHub ?? string.Empty).IsEqual(SpecScenes.Hub);
+        AssertBool(store.HasPendingPawnSnapshot).IsTrue();
+
+        // Free arena (including departing player and in-flight projectile) and load a fresh hub.
+        arena.QueueFree();
+        ISceneRunner returnedHubRunner = ISceneRunner.Load(SpecScenes.Hub, autoFree: true);
+        await returnedHubRunner.AwaitIdleFrame();
+
+        var returnedHub = returnedHubRunner.Scene();
+        AssertBool(store.HasPendingPawnSnapshot).IsFalse();
+
+        Pawn[] returnedPlayers = returnedHub.GetChildren().OfType<Pawn>().Where(p => p.Faction == Faction.Player).ToArray();
+        AssertInt(returnedPlayers.Length).IsEqual(1);
+        Pawn returnedPlayer = returnedPlayers[0];
+        AssertBool(returnedPlayer.GetInstanceId() != arenaPlayerId).IsTrue();
+
+        var returnedController = (PlayerController)returnedPlayer.Controller!;
+        var returnedSprite = returnedPlayer.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
+
+        AssertInt(returnedPlayer.Health).IsEqual(departedHealth);
+        AssertInt(returnedController.ActiveSlot).IsEqual(2);
+        AssertString(returnedPlayer.EquippedProfile!.ResourcePath).IsEqual(CrossbowPath);
+        AssertString(returnedSprite.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_xbow_frames.tres");
+        AssertBool(returnedPlayer.IsOnCooldown).IsTrue();
+        AssertBool(returnedPlayer.CanChangeWeapon).IsFalse();
+        AssertInt(returnedHub.GetChildren().OfType<Projectile>().Count()).IsEqual(0);
+
+        // Standing and stepping from the arrival point does not trigger a pad.
+        returnedPlayer.Position += Vector2.Right * 4;
+        await returnedHubRunner.AwaitMillis(120);
+        AssertBool(store.HasPendingPawnSnapshot).IsFalse();
+    }
+}

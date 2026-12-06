@@ -1,5 +1,6 @@
 using System.Numerics;
 using GdTesting.Simulation.Combat;
+using GdTesting.Simulation.Persistence;
 using GdTesting.Simulation.Weapons;
 
 namespace GdTesting.Simulation.Pawns;
@@ -87,14 +88,81 @@ public sealed class PawnState
         float moveSpeed = DefaultMoveSpeed,
         int maxHealth = DefaultMaxHealth,
         Func<int, int>? randomIndex = null)
+        : this(
+            initialWeapon ?? new UnarmedWeapon(),
+            initialFacing,
+            moveSpeed,
+            new HealthState(maxHealth),
+            attackCooldownRemaining: 0.0,
+            randomIndex)
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(moveSpeed);
+    }
 
-        EquippedWeapon = initialWeapon ?? new UnarmedWeapon();
-        Facing = initialFacing;
+    private PawnState(
+        Weapon equippedWeapon,
+        FacingDirection facing,
+        float moveSpeed,
+        HealthState health,
+        double attackCooldownRemaining,
+        Func<int, int>? randomIndex)
+    {
+        ArgumentNullException.ThrowIfNull(equippedWeapon);
+        ArgumentNullException.ThrowIfNull(health);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(moveSpeed);
+        if (!Enum.IsDefined(facing))
+        {
+            throw new ArgumentOutOfRangeException(nameof(facing), facing, "Invalid facing direction.");
+        }
+
+        if (!double.IsFinite(attackCooldownRemaining) || attackCooldownRemaining < 0.0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(attackCooldownRemaining), attackCooldownRemaining, "Cooldown must be finite and non-negative.");
+        }
+
+        EquippedWeapon = equippedWeapon;
+        Facing = facing;
         MoveSpeed = moveSpeed;
-        Health = new HealthState(maxHealth);
+        Health = health;
+        _attackCooldownRemaining = health.IsAlive ? attackCooldownRemaining : 0.0;
         _randomIndex = randomIndex ?? Random.Shared.Next;
+    }
+
+    /// <summary>
+    /// Captures durable combat state, folding any active attack recovery into the preserved cooldown without mutating state.
+    /// </summary>
+    public PawnSnapshot ToSnapshot(string equippedWeaponPath = "", ControllerSnapshot? controller = null)
+    {
+        ArgumentNullException.ThrowIfNull(equippedWeaponPath);
+        double cooldown = IsAttacking
+            ? Math.Max(_attackCooldownRemaining, EquippedWeapon.CooldownSeconds)
+            : _attackCooldownRemaining;
+        return new PawnSnapshot(
+            PawnSnapshot.CurrentSchemaVersion,
+            Health.ToSnapshot(),
+            Facing,
+            cooldown,
+            equippedWeaponPath,
+            controller);
+    }
+
+    /// <summary>
+    /// Reconstructs a fresh idle <see cref="PawnState"/> atomically from <paramref name="snapshot"/> and <paramref name="equippedWeapon"/>.
+    /// </summary>
+    public static PawnState FromSnapshot(
+        PawnSnapshot snapshot,
+        Weapon? equippedWeapon = null,
+        float moveSpeed = DefaultMoveSpeed,
+        Func<int, int>? randomIndex = null)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        HealthState health = HealthState.FromSnapshot(snapshot.Health);
+        return new PawnState(
+            equippedWeapon ?? new UnarmedWeapon(),
+            snapshot.Facing,
+            moveSpeed,
+            health,
+            snapshot.AttackCooldownRemainingSeconds,
+            randomIndex);
     }
 
     /// <summary>

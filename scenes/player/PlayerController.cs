@@ -1,8 +1,10 @@
+using System.Linq;
 using Godot;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Scenes.Weapons;
 using GdTesting.Simulation.Combat;
 using GdTesting.Simulation.Pawns;
+using GdTesting.Simulation.Persistence;
 
 namespace GdTesting.Scenes.Player;
 
@@ -30,10 +32,44 @@ public partial class PlayerController : PawnController
     public override void Attach(Pawn pawn)
     {
         base.Attach(pawn);
-        if (Loadout.Length > 0)
+        if (pawn.EquippedProfile is null && Loadout.Length > 0)
         {
             SelectSlot(InitialSlot);
         }
+    }
+
+    public override ControllerSnapshot? CaptureState() => new PlayerControllerSnapshot(ActiveSlot);
+
+    public override void RestoreState(ControllerSnapshot? state)
+    {
+        if (state is PlayerControllerSnapshot playerState)
+        {
+            ActiveSlot = playerState.ActiveSlot >= 0 && playerState.ActiveSlot < Loadout.Length
+                ? playerState.ActiveSlot
+                : (Loadout.Length > 0 ? InitialSlot : -1);
+        }
+    }
+
+    public override WeaponProfile? ResolveWeaponProfile(string resourcePath)
+    {
+        if (!string.IsNullOrEmpty(resourcePath))
+        {
+            foreach (WeaponProfile? candidate in Loadout.Concat(NextVariant.Keys).Concat(NextVariant.Values))
+            {
+                if (candidate is not null && candidate.ResourcePath == resourcePath)
+                {
+                    return candidate;
+                }
+            }
+
+            if (ResourceLoader.Exists(resourcePath)
+                && ResourceLoader.Load<WeaponProfile>(resourcePath) is { } loaded)
+            {
+                return loaded;
+            }
+        }
+
+        return ActiveSlot >= 0 && ActiveSlot < Loadout.Length ? Loadout[ActiveSlot] : null;
     }
 
     public override void _UnhandledInput(InputEvent @event)

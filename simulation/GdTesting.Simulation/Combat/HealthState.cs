@@ -1,3 +1,5 @@
+using GdTesting.Simulation.Persistence;
+
 namespace GdTesting.Simulation.Combat;
 
 /// <summary>
@@ -12,11 +14,34 @@ public sealed class HealthState
     /// <summary>
     /// Initializes a new health pool starting at full capacity.
     /// </summary>
-    public HealthState(int maxHealth)
+    public HealthState(int maxHealth) : this(maxHealth, maxHealth)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a health pool with explicit capacity and current hit points.
+    /// </summary>
+    public HealthState(int maxHealth, int currentHealth)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxHealth);
+        ArgumentOutOfRangeException.ThrowIfNegative(currentHealth);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(currentHealth, maxHealth);
         MaxHealth = maxHealth;
-        Current = maxHealth;
+        Current = currentHealth;
+    }
+
+    /// <summary>
+    /// Captures a serializable <see cref="HealthSnapshot"/> of this health pool.
+    /// </summary>
+    public HealthSnapshot ToSnapshot() => new(Current, MaxHealth);
+
+    /// <summary>
+    /// Reconstructs a <see cref="HealthState"/> atomically from <paramref name="snapshot"/>.
+    /// </summary>
+    public static HealthState FromSnapshot(HealthSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        return new HealthState(snapshot.Max, snapshot.Current);
     }
 
     /// <summary>
