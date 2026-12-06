@@ -432,6 +432,7 @@ public partial class Pawn : CharacterBody2D, IDamageable, IIdentifiable
         if (!Simulation.IsAlive)
         {
             _holdLink.Clear();
+            Corpse.SpawnFrom(this, _anim, Simulation.Facing);
             QueueFree();
         }
     }

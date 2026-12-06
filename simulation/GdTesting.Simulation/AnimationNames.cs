@@ -7,6 +7,7 @@ public static class AnimationNames
 {
     public const string Idle = "idle";
     public const string Walk = "walk";
+    public const string Death = "death";
     public const string Attack = "attack";
     public const string Thrust = "thrust";
     public const string OffhandThrust = "offhand_thrust";

@@ -76,6 +76,10 @@ def _draw_axe(img: Image.Image, d: ImageDraw.ImageDraw, hx: int, hy: int, mode: 
         "windup_up": (4.0, -11.0, -1.0, False, False, 0.0, False),
         "chop_up": (-3.0, -7.0, -1.0, False, True, 72.0, False),
         "follow_up": (-5.0, -10.0, -1.0, False, False, 0.0, False),
+        "drop_down": (-8.0, 4.0, 1.0, False, False, 0.0, False),
+        "drop_left": (-9.0, 3.0, -1.0, False, False, 0.0, False),
+        "flat_ground": (-9.0, -2.0, 1.0, False, False, 0.0, False),
+        "flat_left": (-9.0, -2.0, 1.0, False, False, 0.0, False),
     }
 
     tip_dx, tip_dy, edge_side, dark, has_trail, sweep_deg, clockwise = specs[mode]
@@ -121,9 +125,223 @@ def _draw_axe(img: Image.Image, d: ImageDraw.ImageDraw, hx: int, hy: int, mode: 
     d.line([to_pt(length + 0.8, 4.6), to_pt(length - 1.4, 5.5), to_pt(length - 4.0, 4.4)], fill=edge_fill)
 
 
+def _draw_dropped_bone(d: ImageDraw.ImageDraw, x0: float, y0: float, x1: float, y1: float, dark: bool = False) -> None:
+    """Draw a loose femur/arm bone with outlined knobby ends."""
+    fill = BONE_SHD if dark else BONE_MID
+    p0 = (round(x0), round(y0))
+    p1 = (round(x1), round(y1))
+    d.line([p0, p1], fill=INK, width=4)
+    for kx, ky in (p0, p1):
+        d.ellipse((kx - 2, ky - 2, kx + 2, ky + 2), fill=fill, outline=INK)
+    d.line([p0, p1], fill=fill, width=2)
+    if not dark:
+        mx = round((x0 + x1) * 0.5)
+        my = round((y0 + y1) * 0.5)
+        d.line([(p0[0], p0[1]), (mx, my)], fill=BONE_HI, width=1)
+
+
+def _draw_dropped_skull(d: ImageDraw.ImageDraw, cx: int, cy: int, view: str, jaw_attached: bool = True) -> None:
+    """Draw the skeleton skull in front, back, or left profile view with matching outer bounds."""
+    if view == "left":
+        d.ellipse((cx - 5, cy - 5, cx + 5, cy + 5), fill=BONE_MID, outline=INK)
+        d.ellipse((cx - 3, cy - 4, cx + 3, cy - 1), fill=BONE_HI)
+        if jaw_attached:
+            d.rectangle((cx - 4, cy + 2, cx, cy + 5), fill=BONE_MID, outline=INK)
+        d.rectangle((cx - 4, cy - 1, cx - 2, cy + 1), fill=SOCKET)
+        return
+
+    d.ellipse((cx - 5, cy - 5, cx + 5, cy + 5), fill=BONE_MID, outline=INK)
+    d.ellipse((cx - 3, cy - 4, cx + 3, cy - 1), fill=BONE_HI)
+    if view == "up":
+        d.line([(cx - 3, cy + 3), (cx + 3, cy + 3)], fill=BONE_SHD, width=1)
+        d.line([(cx - 2, cy + 4), (cx + 2, cy + 4)], fill=BONE_SHD, width=1)
+    else:
+        if jaw_attached:
+            d.rectangle((cx - 3, cy + 2, cx + 2, cy + 5), fill=BONE_MID, outline=INK)
+            for tx in (cx - 2, cx + 1):
+                d.point((tx, cy + 4), fill=SOCKET)
+        d.rectangle((cx - 4, cy - 1, cx - 3, cy + 1), fill=SOCKET)
+        d.rectangle((cx + 2, cy - 1, cx + 3, cy + 1), fill=SOCKET)
+        d.rectangle((cx - 1, cy + 1, cx, cy + 1), fill=SOCKET)
+
+
+def _draw_crack_limb(
+    d: ImageDraw.ImageDraw, x0: int, y0: int, mx: int, my: int, x1: int, y1: int, dark: bool = False
+) -> None:
+    """Draw a jointed skeletal limb buckling during the initial collapse."""
+    fill = BONE_SHD if dark else BONE_MID
+    d.line([(x0, y0), (mx, my), (x1, y1)], fill=INK, width=4)
+    d.line([(x0, y0), (mx, my), (x1, y1)], fill=fill, width=2)
+
+
+def _skeleton_death_frame(view: str, pose: int, include_skull: bool = True) -> Image.Image:
+    """Draw death collapse frames (poses 7..11) crumbling into a permanent floor pile of bones."""
+    if view == "up":
+        skull_specs = {
+            7: (32, 21, True),
+            8: (32, 26, True),
+            9: (33, 31, False),
+            10: (32, 36, False),
+            11: (33, 39, False),
+        }
+        img = _skeleton_death_frame("down", pose, include_skull=False).transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        cx, cy, jaw = skull_specs[pose]
+        _draw_dropped_skull(ImageDraw.Draw(img), 63 - cx, cy, "up", jaw_attached=jaw)
+        return img
+
+    img = Image.new("RGBA", (64, 64))
+    d = ImageDraw.Draw(img)
+    side = view == "left"
+    stage = pose - 7  # 0..4
+
+    # Expanding shadow beneath crumbling bones.
+    shadow_boxes = (
+        (20, 43, 43, 48),
+        (18, 43, 45, 48),
+        (16, 42, 46, 49),
+        (16, 42, 46, 49),
+        (16, 42, 46, 49),
+    )
+    d.ellipse(shadow_boxes[stage], fill=(14, 18, 32, 92))
+
+    if side:
+        if pose == 7:
+            # Stagger & crack: knees buckle, ribs hunch, skull tilts back with neck gap.
+            _draw_crack_limb(d, 33, 38, 36, 42, 35, 46, dark=True)
+            _draw_crack_limb(d, 30, 30, 27, 33, 25, 36, dark=True)
+            d.rounded_rectangle((28, 29, 36, 37), radius=2, fill=BONE_MID, outline=INK)
+            for ry in (31, 33, 35):
+                d.line((29, ry, 34, ry), fill=SOCKET)
+            d.rectangle((29, 38, 35, 41), fill=BONE_SHD, outline=INK)
+            _draw_crack_limb(d, 30, 38, 27, 42, 29, 46)
+            if include_skull:
+                _draw_dropped_skull(d, 33, 21, "left", jaw_attached=True)
+            _draw_crack_limb(d, 31, 30, 28, 34, 24, 36)
+            _draw_axe(img, d, 24, 36, "idle_left")
+        elif pose == 8:
+            # Mid-air separation: limbs unhook outward, pelvis drops, skull splits cleanly upward.
+            _draw_dropped_bone(d, 35, 41, 41, 45, dark=True)
+            _draw_dropped_bone(d, 35, 34, 40, 38, dark=True)
+            d.rounded_rectangle((28, 34, 36, 40), radius=2, fill=BONE_MID, outline=INK)
+            for ry in (36, 38):
+                d.line((29, ry, 34, ry), fill=SOCKET)
+            d.rectangle((30, 41, 35, 44), fill=BONE_SHD, outline=INK)
+            _draw_dropped_bone(d, 27, 42, 22, 45)
+            if include_skull:
+                _draw_dropped_skull(d, 32, 26, "left", jaw_attached=True)
+            _draw_dropped_bone(d, 25, 35, 20, 39)
+            _draw_axe(img, d, 26, 39, "drop_left")
+        elif pose == 9:
+            # Impact & high skull bounce: torso slaps dirt while skull & bone chip pop up.
+            _draw_dropped_bone(d, 35, 42, 42, 45, dark=True)
+            d.rounded_rectangle((27, 40, 36, 45), radius=2, fill=BONE_MID, outline=INK)
+            for ry in (42, 43):
+                d.line((28, ry, 35, ry), fill=SOCKET)
+            _draw_dropped_bone(d, 24, 43, 30, 46)
+            _draw_dropped_bone(d, 33, 44, 40, 46)
+            _draw_axe(img, d, 24, 45, "flat_left")
+            if include_skull:
+                _draw_dropped_skull(d, 31, 31, "left", jaw_attached=False)
+            d.rectangle((39, 35, 41, 37), fill=BONE_MID, outline=INK)
+        elif pose == 10:
+            # Settle: skull drops back down onto the ribs as bones settle into a tight heap.
+            _draw_dropped_bone(d, 35, 43, 41, 46, dark=True)
+            d.rounded_rectangle((27, 41, 36, 46), radius=2, fill=BONE_MID, outline=INK)
+            for ry in (43, 44):
+                d.line((28, ry, 35, ry), fill=SOCKET)
+            _draw_dropped_bone(d, 24, 44, 31, 47)
+            _draw_dropped_bone(d, 33, 45, 40, 47)
+            _draw_axe(img, d, 23, 46, "flat_left")
+            if include_skull:
+                _draw_dropped_skull(d, 30, 36, "left", jaw_attached=False)
+            d.rectangle((39, 41, 41, 43), fill=BONE_MID, outline=INK)
+        else:
+            # Pose 11: permanent floor bone pile with dropped hand-axe lying flat beside it.
+            _draw_dropped_bone(d, 34, 42, 41, 45, dark=True)
+            _draw_dropped_bone(d, 23, 42, 29, 45, dark=True)
+            d.rounded_rectangle((27, 41, 36, 46), radius=2, fill=BONE_MID, outline=INK)
+            for ry in (43, 44):
+                d.line((28, ry, 35, ry), fill=SOCKET)
+            _draw_dropped_bone(d, 25, 45, 32, 47)
+            _draw_dropped_bone(d, 33, 45, 40, 47)
+            _draw_axe(img, d, 22, 46, "flat_left")
+            if include_skull:
+                _draw_dropped_skull(d, 29, 39, "left", jaw_attached=False)
+        return img
+
+    if pose == 7:
+        # Stagger & crack: bow-legged recoil, separated skull/collar, splayed arms.
+        _draw_crack_limb(d, 28, 39, 25, 42, 26, 46)
+        _draw_crack_limb(d, 35, 39, 38, 42, 37, 46)
+        d.rounded_rectangle((27, 29, 36, 37), radius=2, fill=BONE_MID, outline=INK)
+        for ry in (31, 33, 35):
+            d.line((28, ry, 35, ry), fill=SOCKET)
+        d.rectangle((28, 38, 35, 41), fill=BONE_SHD, outline=INK)
+        _draw_crack_limb(d, 37, 30, 40, 33, 42, 36)
+        _draw_crack_limb(d, 26, 30, 23, 33, 21, 36)
+        _draw_axe(img, d, 21, 36, "idle_down")
+        if include_skull:
+            _draw_dropped_skull(d, 32, 21, "down", jaw_attached=True)
+    elif pose == 8:
+        # Mid-air separation: limbs scatter outward, ribcage falls, skull detaches mid-air.
+        _draw_dropped_bone(d, 26, 41, 21, 45)
+        _draw_dropped_bone(d, 37, 41, 42, 45)
+        d.rounded_rectangle((27, 34, 36, 40), radius=2, fill=BONE_MID, outline=INK)
+        for ry in (36, 38):
+            d.line((28, ry, 35, ry), fill=SOCKET)
+        d.rectangle((28, 41, 35, 44), fill=BONE_SHD, outline=INK)
+        _draw_dropped_bone(d, 38, 35, 43, 39)
+        _draw_dropped_bone(d, 25, 35, 20, 39)
+        _draw_axe(img, d, 24, 40, "drop_down")
+        if include_skull:
+            _draw_dropped_skull(d, 32, 26, "down", jaw_attached=True)
+    elif pose == 9:
+        # Impact & high skull bounce: ribs hit ground, axe drops flat left, skull & chips pop up.
+        _draw_dropped_bone(d, 22, 42, 28, 46, dark=True)
+        _draw_dropped_bone(d, 35, 42, 41, 46, dark=True)
+        d.rounded_rectangle((26, 40, 37, 45), radius=2, fill=BONE_MID, outline=INK)
+        for ry in (42, 43):
+            d.line((27, ry, 36, ry), fill=SOCKET)
+        _draw_dropped_bone(d, 24, 44, 31, 46)
+        _draw_dropped_bone(d, 33, 44, 40, 46)
+        _draw_axe(img, d, 24, 45, "flat_ground")
+        if include_skull:
+            _draw_dropped_skull(d, 33, 31, "down", jaw_attached=False)
+        d.rectangle((23, 36, 25, 38), fill=BONE_MID, outline=INK)
+    elif pose == 10:
+        # Settle: skull drops back down onto collapsed ribs and loose bones tuck inward.
+        _draw_dropped_bone(d, 22, 42, 28, 46, dark=True)
+        _draw_dropped_bone(d, 35, 42, 41, 46, dark=True)
+        d.rounded_rectangle((26, 41, 37, 46), radius=2, fill=BONE_MID, outline=INK)
+        for ry in (43, 44):
+            d.line((27, ry, 36, ry), fill=SOCKET)
+        _draw_dropped_bone(d, 24, 45, 31, 47)
+        _draw_dropped_bone(d, 33, 45, 40, 47)
+        _draw_axe(img, d, 23, 46, "flat_ground")
+        if include_skull:
+            _draw_dropped_skull(d, 32, 36, "down", jaw_attached=False)
+        d.rectangle((39, 41, 41, 43), fill=BONE_MID, outline=INK)
+    else:
+        # Pose 11: resting pile of bones (dark back bones, low ribs, crossed femurs, flat axe, skull).
+        _draw_dropped_bone(d, 22, 41, 28, 45, dark=True)
+        _draw_dropped_bone(d, 35, 41, 41, 45, dark=True)
+        d.rounded_rectangle((26, 41, 37, 46), radius=2, fill=BONE_MID, outline=INK)
+        for ry in (43, 44):
+            d.line((27, ry, 36, ry), fill=SOCKET)
+        _draw_dropped_bone(d, 24, 45, 31, 47)
+        _draw_dropped_bone(d, 32, 45, 40, 47)
+        _draw_axe(img, d, 22, 46, "flat_ground")
+        if include_skull:
+            _draw_dropped_skull(d, 33, 39, "down", jaw_attached=False)
+    return img
+
+
 def skeleton_frame(view: str, pose: int) -> Image.Image:
     if view == "right":
         return skeleton_frame("left", pose).transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+
+    if pose >= 7:
+        return _skeleton_death_frame(view, pose)
 
     img = Image.new("RGBA", (64, 64))
     d = ImageDraw.Draw(img)
@@ -257,7 +475,7 @@ def write_sprite_frames_tres(path: Path) -> None:
         "",
     ]
     for row, direction in enumerate(DIRECTIONS):
-        for col in range(7):
+        for col in range(12):
             lines.extend([
                 f'[sub_resource type="AtlasTexture" id="AtlasTexture_{direction}_{col}"]',
                 'atlas = ExtResource("1_atlas")',
@@ -300,6 +518,19 @@ def write_sprite_frames_tres(path: Path) -> None:
             '"speed": 10.0\n'
             "}"
         )
+        death_specs = ((7, 1.0), (8, 1.0), (9, 1.1), (10, 1.1), (11, 1.0))
+        death_frames = ", ".join(
+            f'{{\n"duration": {dur},\n"texture": SubResource("AtlasTexture_{direction}_{col}")\n}}'
+            for col, dur in death_specs
+        )
+        animations.append(
+            "{\n"
+            f'"frames": [{death_frames}],\n'
+            '"loop": 0,\n'
+            f'"name": &"death_{direction}",\n'
+            '"speed": 10.0\n'
+            "}"
+        )
 
     lines.append("[resource]")
     lines.append(f"animations = [{', '.join(animations)}]")
@@ -308,10 +539,16 @@ def write_sprite_frames_tres(path: Path) -> None:
 
 
 if __name__ == "__main__":
-    atlas = Image.new("RGBA", (7 * 64, 4 * 64))
+    atlas = Image.new("RGBA", (12 * 64, 4 * 64))
     for row, view in enumerate(DIRECTIONS):
-        for pose in range(7):
+        for pose in range(12):
             atlas.paste(skeleton_frame(view, pose), (pose * 64, row * 64))
-    validate_mirrored_poses(atlas, 64, 64, allow_mirrored_du_x=True, exact_du_y_cols=range(5))
+    validate_mirrored_poses(
+        atlas,
+        64,
+        64,
+        allow_mirrored_du_x=True,
+        exact_du_y_cols=[0, 1, 2, 3, 4, 7, 8, 9, 10, 11],
+    )
     atlas.save(ROOT / "assets/sprites/skeleton_64x64.png")
     write_sprite_frames_tres(ROOT / "assets/sprites/skeleton_frames.tres")

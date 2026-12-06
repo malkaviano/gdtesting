@@ -37,6 +37,15 @@ public sealed class SkeletonSceneSpec
         AssertFloat(skeleton.EquippedWeapon.EngagementRange).IsGreater(0.0f);
         AssertThat(anim.Offset).IsEqual(new Vector2(0, -14));
         AssertString(anim.Animation.ToString()).IsEqual("idle_right");
+
+        SpriteFrames frames = anim.SpriteFrames!;
+        foreach (FacingDirection facing in Enum.GetValues<FacingDirection>())
+        {
+            string deathClip = AnimationNames.ForDirection(AnimationNames.Death, facing);
+            AssertBool(frames.HasAnimation(deathClip)).IsTrue();
+            AssertThat(frames.GetAnimationLoopMode(deathClip)).IsEqual(SpriteFrames.LoopMode.None);
+            AssertInt(frames.GetFrameCount(deathClip)).IsEqual(5);
+        }
     }
 
     [TestCase(48, 0, -1, 0)]
@@ -101,7 +110,8 @@ public sealed class SkeletonSceneSpec
         var controller = (PlayerController)player.Controller!;
 
         skeleton.SetPhysicsProcess(false);
-        skeleton.Position = player.Position + Vector2.Right * 70;
+        skeleton.Simulation.SetFacing(FacingDirection.Right);
+        skeleton.Position = player.Position + Vector2.Right * 44;
         controller.SelectSlot(2);
         player.Simulation.SetFacing(FacingDirection.Right);
 
@@ -118,5 +128,46 @@ public sealed class SkeletonSceneSpec
 
         AssertObject(world.GetNodeOrNull(SceneNodeNames.Skeleton)).IsNull();
         AssertInt(world.GetChildren().OfType<Pawn>().Count(pawn => pawn.Faction == Faction.Enemy)).IsEqual(0);
+
+        var corpse = world.GetChildren().OfType<Corpse>().Single();
+        AssertInt(corpse.ZIndex).IsEqual(Corpse.GroundZIndex);
+        AssertThat(corpse.Offset).IsEqual(new Vector2(0, -14));
+        AssertString(corpse.Animation.ToString()).IsEqual("death_right");
+
+        // Wait for the 0.52 s collapse animation to settle on the permanent bone pile frame and ensure it does not block movement.
+        await runner.AwaitMillis(650);
+        AssertBool(GodotObject.IsInstanceValid(corpse)).IsTrue();
+        AssertBool(corpse.IsPlaying()).IsFalse();
+        AssertInt(corpse.Frame).IsEqual(4);
+
+        Vector2 walkStart = corpse.GlobalPosition + Vector2.Left * 8;
+        player.GlobalPosition = walkStart;
+        AssertObject(player.MoveAndCollide(Vector2.Right * 16)).IsNull();
+    }
+
+    [TestCase]
+    public async Task CorpseResolvesDirectionalFallbackAndSkipsWhenAbsent()
+    {
+        var directional = new SpriteFrames();
+        directional.AddAnimation("death_left");
+        directional.AddAnimation(AnimationNames.Death);
+        AssertString(Corpse.ResolveDeathAnimation(directional, FacingDirection.Left)!).IsEqual("death_left");
+        AssertString(Corpse.ResolveDeathAnimation(directional, FacingDirection.Up)!).IsEqual(AnimationNames.Death);
+
+        var genericOnly = new SpriteFrames();
+        genericOnly.AddAnimation(AnimationNames.Death);
+        AssertString(Corpse.ResolveDeathAnimation(genericOnly, FacingDirection.Right)!).IsEqual(AnimationNames.Death);
+
+        var noDeath = new SpriteFrames();
+        AssertObject(Corpse.ResolveDeathAnimation(noDeath, FacingDirection.Down)).IsNull();
+
+        ISceneRunner wolfRunner = ISceneRunner.Load(SpecScenes.WolfArena, autoFree: true);
+        await wolfRunner.AwaitIdleFrame();
+        var world = wolfRunner.Scene();
+        var wolf = world.GetNode<Pawn>(SceneNodeNames.Wolf);
+        wolf.ReceiveHit(new GdTesting.Scenes.Combat.HitInfo(wolf.Health, Vector2.Zero));
+        await wolfRunner.AwaitIdleFrame();
+
+        AssertInt(world.GetChildren().OfType<Corpse>().Count()).IsEqual(0);
     }
 }
