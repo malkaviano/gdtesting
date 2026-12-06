@@ -7,6 +7,7 @@
 [ext_resource type="Script" uid="uid://c84elt3fx7hml" path="res://scenes/weapons/CardinalMuzzleEmitter.cs" id="5_emitter"]
 [ext_resource type="SpriteFrames" uid="uid://ofgeyvu56sjy" path="res://assets/sprites/character_xbow_frames.tres" id="6_frames"]
 [ext_resource type="PackedScene" uid="uid://cw6jguq74xat" path="res://scenes/projectiles/crossbow_bolt.tscn" id="7_bolt"]
+[ext_resource type="JSON" path="res://resources/weapons/crossbow.json" id="equipment_definition"]
 
 [sub_resource type="Resource" id="Effect_Shot"]
 script = ExtResource("4_shot")
@@ -49,5 +50,6 @@ CooldownSeconds = 0.35
 EngagementRange = 110.0
 PrimaryMoves = [SubResource("Move_Shot")]
 SecondaryMoves = [SubResource("Move_Backstep")]
+EquipmentDefinition = ExtResource("equipment_definition")
 Kind = 2
 Frames = ExtResource("6_frames")

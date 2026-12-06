@@ -50,7 +50,7 @@ public partial class PawnPreview : Node
     public override void _Ready()
     {
         _pawn = GetParentOrNull<Pawn>();
-        _lastPawnWeaponFrames = _pawn?.InitialWeapon?.Frames;
+        _lastPawnWeaponFrames = ResolveEditorWeaponFrames();
 
         if (!Engine.IsEditorHint())
         {
@@ -94,7 +94,7 @@ public partial class PawnPreview : Node
             return false;
         }
 
-        SpriteFrames? weaponFrames = _pawn.InitialWeapon?.Frames;
+        SpriteFrames? weaponFrames = ResolveEditorWeaponFrames();
         if (weaponFrames == _lastPawnWeaponFrames)
         {
             return false;
@@ -114,7 +114,7 @@ public partial class PawnPreview : Node
             return false;
         }
 
-        if (_pawn?.InitialWeapon?.Frames is { } frames && anim.SpriteFrames != frames)
+        if (ResolveEditorWeaponFrames() is { } frames && anim.SpriteFrames != frames)
         {
             anim.SpriteFrames = frames;
         }
@@ -130,4 +130,7 @@ public partial class PawnPreview : Node
         anim.FrameProgress = 0.0f;
         return true;
     }
+
+    private SpriteFrames? ResolveEditorWeaponFrames() =>
+        _pawn?.InitialWeaponProfile?.Frames ?? _pawn?.UnarmedFrames;
 }

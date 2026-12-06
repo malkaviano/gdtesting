@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://bkowubru7f1wx" path="res://scenes/weapons/AttackMotionProfile.cs" id="3_motion"]
 [ext_resource type="Script" uid="uid://du0crnk0gdfe7" path="res://scenes/weapons/SweptMeleeProfile.cs" id="4_melee"]
 [ext_resource type="SpriteFrames" uid="uid://bb00hh0sy3yjh" path="res://assets/sprites/wolf_frames.tres" id="5_frames"]
+[ext_resource type="JSON" path="res://resources/weapons/wolf_bite.json" id="equipment_definition"]
 
 [sub_resource type="Resource" id="Effect_Bite"]
 script = ExtResource("4_melee")
@@ -31,5 +32,6 @@ script = ExtResource("1_weapon")
 CooldownSeconds = 0.5
 EngagementRange = 10.0
 PrimaryMoves = [SubResource("Move_Bite")]
+EquipmentDefinition = ExtResource("equipment_definition")
 Kind = 5
 Frames = ExtResource("5_frames")

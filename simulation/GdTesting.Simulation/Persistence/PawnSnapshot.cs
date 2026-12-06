@@ -37,6 +37,21 @@ public sealed record PlayerControllerSnapshot(int ActiveSlot) : ControllerSnapsh
     }
 }
 
+/// <summary>The equipped stance determines hand occupancy. A null path represents empty equipment.</summary>
+public sealed record EquipmentSnapshot(string? ProfilePath = null)
+{
+    /// <summary>
+    /// Validates equipment snapshot invariants before serialization or hydration.
+    /// </summary>
+    public void Validate()
+    {
+        if (ProfilePath is not null && string.IsNullOrWhiteSpace(ProfilePath))
+        {
+            throw new InvalidOperationException("An occupied equipment snapshot requires a weapon profile path.");
+        }
+    }
+}
+
 /// <summary>
 /// Versioned root entity snapshot for any combat pawn (player or AI) and optional controller payload.
 /// </summary>
@@ -46,7 +61,7 @@ public sealed record PawnSnapshot(
     HealthSnapshot Health,
     FacingDirection Facing,
     double AttackCooldownRemainingSeconds,
-    string EquippedWeaponPath,
+    EquipmentSnapshot? Equipment = null,
     ControllerSnapshot? Controller = null)
 {
     public const int CurrentSchemaVersion = 1;

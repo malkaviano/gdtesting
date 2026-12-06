@@ -1,0 +1,7 @@
+{
+  "Name": "Mace 1H Kite Shield",
+  "Type": "Mace",
+  "Position": "BOTH",
+  "CombatProfile": "res://assets/weapons/mace_1h_kite_shield.tres",
+  "Scene": "res://scenes/equipment/equipped_weapon.tscn"
+}

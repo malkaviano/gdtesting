@@ -129,7 +129,7 @@ public partial class CombatGizmos : Node2D
         }
 
         IHurtbox? hurtbox = Engine.IsEditorHint()
-            ? _pawn.GetChildren().OfType<IHurtbox>().FirstOrDefault()
+            ? FindChildHurtbox()
             : _pawn.Hurtbox;
         if (hurtbox is null)
         {
@@ -189,7 +189,7 @@ public partial class CombatGizmos : Node2D
     {
         if (Engine.IsEditorHint())
         {
-            if (_pawn.InitialWeapon is not ArmedWeaponProfile armed)
+            if (_pawn.InitialWeaponProfile is not ArmedWeaponProfile armed)
             {
                 return null;
             }
@@ -374,5 +374,19 @@ public partial class CombatGizmos : Node2D
         vertices[index] = vertices[0];
         DrawColoredPolygon(vertices[..^1], fillColor);
         DrawPolyline(vertices, outlineColor, outlineWidth);
+    }
+
+    private IHurtbox? FindChildHurtbox()
+    {
+        int childCount = _pawn.GetChildCount();
+        for (int i = 0; i < childCount; i++)
+        {
+            if (_pawn.GetChild(i) is IHurtbox hurtbox)
+            {
+                return hurtbox;
+            }
+        }
+
+        return null;
     }
 }

@@ -1,5 +1,4 @@
 using Godot;
-using GdTesting.Scenes.Weapons;
 using GdTesting.Simulation.Pawns;
 using GdTesting.Simulation.Persistence;
 
@@ -28,11 +27,6 @@ public abstract partial class PawnController : Node
     public virtual void RestoreState(ControllerSnapshot? state)
     {
     }
-
-    /// <summary>
-    /// Resolves a serialized weapon resource path using controller-owned tables before generic resource loading.
-    /// </summary>
-    public virtual WeaponProfile? ResolveWeaponProfile(string resourcePath) => null;
 
     /// <summary>
     /// Samples the controller's desired movement and attack intent for the current physics tick.

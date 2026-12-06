@@ -1,0 +1,7 @@
+{
+  "Name": "Longsword 1H Shortsword",
+  "Type": "Longsword",
+  "Position": "BOTH",
+  "CombatProfile": "res://assets/weapons/longsword_1h_shortsword.tres",
+  "Scene": "res://scenes/equipment/equipped_weapon.tscn"
+}

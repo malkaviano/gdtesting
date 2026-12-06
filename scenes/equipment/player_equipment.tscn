@@ -1,0 +1,69 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/equipment/EquipmentManager.cs" id="EquipmentManager"]
+[ext_resource type="Script" path="res://scenes/equipment/WeaponSlot.cs" id="WeaponSlot"]
+[ext_resource type="Script" path="res://scenes/equipment/ArmorSlot.cs" id="ArmorSlot"]
+[ext_resource type="Script" path="res://scenes/equipment/AccessorySlot.cs" id="AccessorySlot"]
+
+[node name="EquipmentManager" type="Node"]
+script = ExtResource("EquipmentManager")
+
+[node name="Main" type="Node" parent="."]
+script = ExtResource("WeaponSlot")
+DisplayName = "Main Hand"
+SlotName = "main"
+Position = 0
+
+[node name="Off" type="Node" parent="."]
+script = ExtResource("WeaponSlot")
+DisplayName = "Off Hand"
+SlotName = "off"
+Position = 1
+
+[node name="Helmet" type="Node" parent="."]
+script = ExtResource("ArmorSlot")
+DisplayName = "Helmet"
+SlotName = "helmet"
+Position = 0
+
+[node name="Cuirass" type="Node" parent="."]
+script = ExtResource("ArmorSlot")
+DisplayName = "Cuirass"
+SlotName = "cuirass"
+Position = 1
+
+[node name="Greaves" type="Node" parent="."]
+script = ExtResource("ArmorSlot")
+DisplayName = "Greaves"
+SlotName = "greaves"
+Position = 2
+
+[node name="Boots" type="Node" parent="."]
+script = ExtResource("ArmorSlot")
+DisplayName = "Boots"
+SlotName = "boots"
+Position = 3
+
+[node name="Necklace" type="Node" parent="."]
+script = ExtResource("AccessorySlot")
+DisplayName = "Necklace"
+SlotName = "necklace"
+Position = 0
+
+[node name="Bracelet" type="Node" parent="."]
+script = ExtResource("AccessorySlot")
+DisplayName = "Bracelet"
+SlotName = "bracelet"
+Position = 1
+
+[node name="Ring1" type="Node" parent="."]
+script = ExtResource("AccessorySlot")
+DisplayName = "Ring"
+SlotName = "ring_1"
+Position = 2
+
+[node name="Ring2" type="Node" parent="."]
+script = ExtResource("AccessorySlot")
+DisplayName = "Ring"
+SlotName = "ring_2"
+Position = 2

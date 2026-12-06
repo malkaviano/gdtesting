@@ -1,0 +1,7 @@
+{
+  "Name": "Axe 1H Kite Shield",
+  "Type": "Axe",
+  "Position": "BOTH",
+  "CombatProfile": "res://assets/weapons/axe_1h_kite_shield.tres",
+  "Scene": "res://scenes/equipment/equipped_weapon.tscn"
+}

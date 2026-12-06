@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://cac1mk2mbd1gr" path="res://scenes/weapons/RadialProjectileEmitter.cs" id="4_emitter"]
 [ext_resource type="SpriteFrames" uid="uid://wf70jo6tgcev" path="res://assets/sprites/spider_frames.tres" id="5_frames"]
 [ext_resource type="PackedScene" uid="uid://b3td45aqp3j3q" path="res://scenes/projectiles/venom_glob.tscn" id="6_venom"]
+[ext_resource type="JSON" path="res://resources/weapons/spider_venom.json" id="equipment_definition"]
 
 [sub_resource type="Resource" id="Effect_Spit"]
 script = ExtResource("3_shot")
@@ -28,5 +29,6 @@ ProjectileEmitter = SubResource("Emitter_Spider")
 CooldownSeconds = 0.8
 EngagementRange = 90.0
 PrimaryMoves = [SubResource("Move_Spit")]
+EquipmentDefinition = ExtResource("equipment_definition")
 Kind = 6
 Frames = ExtResource("5_frames")

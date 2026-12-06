@@ -8,6 +8,7 @@
 [ext_resource type="Script" uid="uid://c84elt3fx7hml" path="res://scenes/weapons/CardinalMuzzleEmitter.cs" id="6_emitter"]
 [ext_resource type="SpriteFrames" uid="uid://baj0khajmej3" path="res://assets/sprites/character_1h_longsword_dagger_frames.tres" id="7_frames"]
 [ext_resource type="PackedScene" path="res://scenes/projectiles/thrown_dagger.tscn" id="8_dagger"]
+[ext_resource type="JSON" path="res://resources/weapons/longsword_1h_dagger.json" id="equipment_definition"]
 
 [sub_resource type="Resource" id="Effect_Slash"]
 script = ExtResource("4_melee")
@@ -62,5 +63,6 @@ CooldownSeconds = 0.15
 EngagementRange = 14.0
 PrimaryMoves = [SubResource("Move_Slash")]
 SecondaryMoves = [SubResource("Move_SwipeThrow")]
+EquipmentDefinition = ExtResource("equipment_definition")
 Kind = 1
 Frames = ExtResource("7_frames")

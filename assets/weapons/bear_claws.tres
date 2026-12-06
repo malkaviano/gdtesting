@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://byxbtf517asw7" path="res://scenes/weapons/AttackMoveProfile.cs" id="2_move"]
 [ext_resource type="Script" uid="uid://d36nme6rpef8c" path="res://scenes/weapons/MeleeStrikeProfile.cs" id="3_melee"]
 [ext_resource type="SpriteFrames" uid="uid://cchl5cshouhob" path="res://assets/sprites/brown_bear_frames.tres" id="4_frames"]
+[ext_resource type="JSON" path="res://resources/weapons/bear_claws.json" id="equipment_definition"]
 
 [sub_resource type="Resource" id="Effect_Swipe"]
 script = ExtResource("3_melee")
@@ -22,5 +23,6 @@ script = ExtResource("1_weapon")
 CooldownSeconds = 0.6
 EngagementRange = 5.0
 PrimaryMoves = [SubResource("Move_Swipe")]
+EquipmentDefinition = ExtResource("equipment_definition")
 Kind = 4
 Frames = ExtResource("4_frames")

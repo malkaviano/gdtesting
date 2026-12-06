@@ -1,0 +1,7 @@
+{
+  "Name": "Greatsword 2H",
+  "Type": "Greatsword",
+  "Position": "BOTH",
+  "CombatProfile": "res://assets/weapons/greatsword_2h.tres",
+  "Scene": "res://scenes/equipment/equipped_weapon.tscn"
+}

@@ -1,6 +1,7 @@
 using System.Linq;
 using Godot;
 using GdTesting.Scenes.Combat;
+using GdTesting.Scenes.Equipment;
 using GdTesting.Scenes.Weapons;
 using GdTesting.Scenes.World;
 using GdTesting.Simulation;
@@ -30,7 +31,7 @@ public partial class Pawn : CharacterBody2D, IDamageable, IIdentifiable
     public int MaxHealth { get; set; } = PawnState.DefaultMaxHealth;
 
     [Export]
-    public WeaponProfile? InitialWeapon { get; set; }
+    public SpriteFrames? UnarmedFrames { get; set; }
 
     [Export]
     public PackedScene? MeleeImpactScene { get; set; }
@@ -48,13 +49,18 @@ public partial class Pawn : CharacterBody2D, IDamageable, IIdentifiable
     private AnimatedSprite2D _anim = null!;
     private IHurtbox? _hurtbox;
     private WeaponEffects? _weaponEffects;
+    private EquipmentManager? _equipment;
     private FacingDirection _appliedFacing = PawnState.DefaultFacing;
     private double _flashTime;
     private readonly HoldLink _holdLink = new();
 
     public Guid Id { get; private set; } = ValueGenerator.NewUuid();
     public PawnState Simulation { get; private set; } = new();
-    public WeaponProfile? EquippedProfile { get; private set; }
+    public EquipmentManager Equipment => Engine.IsEditorHint()
+        ? (TryResolveEquipment() ?? throw new InvalidOperationException($"Pawn '{Name}' requires a child node of type {nameof(EquipmentManager)}."))
+        : BindEquipment();
+    public WeaponProfile? InitialWeaponProfile => TryResolveEquipment()?.TryResolveInitialWeaponProfile();
+    public WeaponProfile? EquippedProfile => TryResolveEquipment()?.EquippedProfile;
     public Weapon EquippedWeapon => Simulation.EquippedWeapon;
     public WeaponKind WeaponKind => Simulation.EquippedWeapon.Kind;
     public FacingDirection Facing => Simulation.Facing;
@@ -82,10 +88,26 @@ public partial class Pawn : CharacterBody2D, IDamageable, IIdentifiable
         }
     }
 
-    public override string[] _GetConfigurationWarnings() =>
-        TryResolveHurtbox() is null
-            ? [$"Pawn requires a child node implementing {nameof(IHurtbox)}."]
-            : [];
+    public override string[] _GetConfigurationWarnings()
+    {
+        var warnings = new List<string>();
+        if (TryResolveHurtbox() is null)
+        {
+            warnings.Add($"Pawn requires a child node implementing {nameof(IHurtbox)}.");
+        }
+
+        int equipmentCount = CountChildrenOfType<EquipmentManager>();
+        if (equipmentCount == 0)
+        {
+            warnings.Add($"Pawn requires a child node of type {nameof(EquipmentManager)}.");
+        }
+        else if (equipmentCount > 1)
+        {
+            warnings.Add($"Pawn cannot have more than one {nameof(EquipmentManager)} child.");
+        }
+
+        return [.. warnings];
+    }
 
     public override void _Ready()
     {
@@ -97,6 +119,7 @@ public partial class Pawn : CharacterBody2D, IDamageable, IIdentifiable
         }
 
         AddToGroup(GroupName);
+        BindEquipment();
 
         Controller = GetChildren().OfType<PawnController>().FirstOrDefault();
         if (Faction == Faction.Player
@@ -114,22 +137,96 @@ public partial class Pawn : CharacterBody2D, IDamageable, IIdentifiable
             MaxHealth);
         ApplyHurtboxFacing(PawnState.DefaultFacing);
 
-        Controller?.Attach(this);
-
-        if (EquippedProfile is null)
+        if (!Equipment.EquipInitialWeapon())
         {
-            if (InitialWeapon is not null)
-            {
-                EquipWeapon(InitialWeapon);
-            }
-            else
-            {
-                _anim.Play(Simulation.CurrentIdleAnimation);
-            }
+            RefreshWeaponAnimation(null);
         }
+
+        Controller?.Attach(this);
     }
 
-    public override void _ExitTree() => _holdLink.Clear();
+    private EquipmentManager? TryResolveEquipment()
+    {
+        if (_equipment is not null
+            && IsInstanceValid(_equipment)
+            && _equipment.GetParent() == this)
+        {
+            return _equipment;
+        }
+
+        EquipmentManager? match = null;
+        int childCount = GetChildCount();
+        for (int i = 0; i < childCount; i++)
+        {
+            if (GetChild(i) is EquipmentManager equipment)
+            {
+                if (match is not null)
+                {
+                    return null;
+                }
+
+                match = equipment;
+            }
+        }
+
+        _equipment = match;
+        return match;
+    }
+
+    private int CountChildrenOfType<T>() where T : class
+    {
+        int count = 0;
+        int childCount = GetChildCount();
+        for (int i = 0; i < childCount; i++)
+        {
+            if (GetChild(i) is T)
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    private EquipmentManager BindEquipment()
+    {
+        EquipmentManager? previous = _equipment;
+        EquipmentManager equipment = TryResolveEquipment()
+            ?? throw new InvalidOperationException($"Pawn '{Name}' requires a child node of type {nameof(EquipmentManager)}.");
+
+        if (previous is not null && !ReferenceEquals(previous, equipment) && IsInstanceValid(previous))
+        {
+            UnbindEquipment(previous);
+        }
+
+        equipment.CanChangeWeapon = () => Simulation.CanChangeWeapon;
+        equipment.WeaponChanged -= OnEquipmentWeaponChanged;
+        equipment.WeaponChanged += OnEquipmentWeaponChanged;
+        return equipment;
+    }
+
+    private void UnbindEquipment(EquipmentManager? equipment)
+    {
+        if (equipment is null || !IsInstanceValid(equipment))
+        {
+            return;
+        }
+
+        equipment.CanChangeWeapon = null;
+        equipment.WeaponChanged -= OnEquipmentWeaponChanged;
+    }
+
+    private void OnEquipmentWeaponChanged(WeaponProfile? profile, Weapon weapon)
+    {
+        Simulation.EquipWeapon(weapon);
+        RefreshWeaponAnimation(profile);
+    }
+
+    public override void _ExitTree()
+    {
+        _holdLink.Clear();
+        UnbindEquipment(_equipment);
+    }
 
     public override void _PhysicsProcess(double delta)
     {
@@ -208,28 +305,23 @@ public partial class Pawn : CharacterBody2D, IDamageable, IIdentifiable
     /// <summary>
     /// Equips <paramref name="profile"/> when idle (<see cref="CanChangeWeapon"/>), swapping simulation weapon state and SpriteFrames.
     /// </summary>
-    public bool EquipWeapon(WeaponProfile profile)
+    public bool EquipWeapon(WeaponProfile profile) => Equipment.Equip(profile);
+
+    public bool UnequipWeapon() => Equipment.Unequip();
+
+    private void RefreshWeaponAnimation(WeaponProfile? profile)
     {
-        ArgumentNullException.ThrowIfNull(profile);
-        if (!Simulation.CanChangeWeapon)
+        if (_anim is null)
         {
-            return false;
+            return;
         }
 
-        Weapon created = profile.CreateWeapon();
-        if (!Simulation.EquipWeapon(created))
+        if ((profile?.Frames ?? UnarmedFrames) is { } frames)
         {
-            return false;
-        }
-
-        EquippedProfile = profile;
-        if (profile.Frames is not null)
-        {
-            _anim.SpriteFrames = profile.Frames;
+            _anim.SpriteFrames = frames;
         }
 
         _anim.Play(Simulation.CurrentIdleAnimation);
-        return true;
     }
 
     /// <summary>
@@ -238,7 +330,7 @@ public partial class Pawn : CharacterBody2D, IDamageable, IIdentifiable
     public PawnSnapshot CaptureSnapshot() =>
         Simulation.ToSnapshot(
             Id,
-            EquippedProfile?.ResourcePath ?? string.Empty,
+            Equipment.CaptureSnapshot(),
             Controller?.CaptureState());
 
     /// <summary>
@@ -247,49 +339,32 @@ public partial class Pawn : CharacterBody2D, IDamageable, IIdentifiable
     public void ApplySnapshot(PawnSnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
+        if (!IsInsideTree())
+        {
+            throw new InvalidOperationException("Pawn must be inside the scene tree before applying a snapshot.");
+        }
+
         if (snapshot.Id == Guid.Empty)
         {
             throw new ArgumentException("Pawn snapshot ID cannot be empty.", nameof(snapshot));
         }
 
-        Controller?.RestoreState(snapshot.Controller);
-        WeaponProfile? profile = ResolveWeaponProfile(snapshot.EquippedWeaponPath);
-        Weapon weapon = profile?.CreateWeapon() ?? new UnarmedWeapon();
+        PawnSnapshotSerializer.Validate(snapshot);
+        EquipmentManager equipment = BindEquipment();
 
+        Weapon weapon = equipment.RestoreSnapshot(snapshot.Equipment);
+        PawnState nextSimulation = PawnState.FromSnapshot(snapshot, weapon, MoveSpeed);
+
+        Simulation = nextSimulation;
         Id = snapshot.Id;
-        Simulation = PawnState.FromSnapshot(snapshot, weapon, MoveSpeed);
-        EquippedProfile = profile;
+        Controller?.RestoreState(snapshot.Controller);
 
         _holdLink.Clear();
         _flashTime = 0.0;
-        if (_anim is not null)
-        {
-            _anim.SelfModulate = Colors.White;
-            if (profile?.Frames is not null)
-            {
-                _anim.SpriteFrames = profile.Frames;
-            }
-        }
+        _anim.SelfModulate = Colors.White;
 
+        RefreshWeaponAnimation(equipment.EquippedProfile);
         ApplyHurtboxFacing(Simulation.Facing);
-        _anim?.Play(Simulation.CurrentIdleAnimation);
-    }
-
-    private WeaponProfile? ResolveWeaponProfile(string resourcePath)
-    {
-        if (Controller?.ResolveWeaponProfile(resourcePath) is { } controllerProfile)
-        {
-            return controllerProfile;
-        }
-
-        if (!string.IsNullOrEmpty(resourcePath)
-            && ResourceLoader.Exists(resourcePath)
-            && ResourceLoader.Load<WeaponProfile>(resourcePath) is { } loaded)
-        {
-            return loaded;
-        }
-
-        return InitialWeapon;
     }
 
     /// <summary>

@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://bkowubru7f1wx" path="res://scenes/weapons/AttackMotionProfile.cs" id="3_motion"]
 [ext_resource type="Script" uid="uid://du0crnk0gdfe7" path="res://scenes/weapons/SweptMeleeProfile.cs" id="4_melee"]
 [ext_resource type="SpriteFrames" uid="uid://dc1ddh1hagkaw" path="res://assets/sprites/werewolf_frames.tres" id="5_frames"]
+[ext_resource type="JSON" path="res://resources/weapons/werewolf_claws.json" id="equipment_definition"]
 
 [sub_resource type="Resource" id="Effect_Slash"]
 script = ExtResource("4_melee")
@@ -70,5 +71,6 @@ script = ExtResource("1_weapon")
 CooldownSeconds = 0.4
 EngagementRange = 12.0
 PrimaryMoves = [SubResource("Move_Slash"), SubResource("Move_Rend"), SubResource("Move_Pounce")]
+EquipmentDefinition = ExtResource("equipment_definition")
 Kind = 9
 Frames = ExtResource("5_frames")

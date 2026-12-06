@@ -133,14 +133,13 @@ public sealed class PawnState
     /// <summary>
     /// Captures durable combat state, folding any active attack recovery into the preserved cooldown without mutating state.
     /// </summary>
-    public PawnSnapshot ToSnapshot(Guid id, string equippedWeaponPath = "", ControllerSnapshot? controller = null)
+    public PawnSnapshot ToSnapshot(Guid id, EquipmentSnapshot? equipment = null, ControllerSnapshot? controller = null)
     {
         if (id == Guid.Empty)
         {
             throw new ArgumentException("Pawn ID cannot be empty.", nameof(id));
         }
 
-        ArgumentNullException.ThrowIfNull(equippedWeaponPath);
         double cooldown = IsAttacking
             ? Math.Max(_attackCooldownRemaining, EquippedWeapon.CooldownSeconds)
             : _attackCooldownRemaining;
@@ -150,7 +149,7 @@ public sealed class PawnState
             Health.ToSnapshot(),
             Facing,
             cooldown,
-            equippedWeaponPath,
+            equipment,
             controller);
     }
 

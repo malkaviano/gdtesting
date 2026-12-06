@@ -6,13 +6,14 @@
 [ext_resource type="Resource" uid="uid://cef6ygjgloifv" path="res://assets/weapons/longsword_1h.tres" id="4_longsword"]
 [ext_resource type="Resource" uid="uid://cmrwqbolmhbfp" path="res://assets/weapons/crossbow.tres" id="5_crossbow"]
 [ext_resource type="Resource" uid="uid://cqmjdktsxvoeh" path="res://assets/weapons/greatsword_2h.tres" id="6_greatsword"]
-[ext_resource type="SpriteFrames" uid="uid://c1y3hp0t5dejr" path="res://assets/sprites/character_2h_greatsword_frames.tres" id="7_greatsword_frames"]
 [ext_resource type="Script" uid="uid://cs7m4liskqssk" path="res://scenes/weapons/WeaponProfile.cs" id="14_ioxgp"]
 [ext_resource type="Resource" path="res://assets/weapons/axe_1h.tres" id="axe"]
 [ext_resource type="Resource" path="res://assets/weapons/axe_1h_kite_shield.tres" id="axe_kite_shield"]
 [ext_resource type="Resource" path="res://assets/weapons/axe_1h_oak_shield.tres" id="axe_oak_shield"]
+[ext_resource type="PackedScene" path="res://scenes/effects/blood_splash.tscn" id="blood_splash"]
 [ext_resource type="Resource" uid="uid://dyof8u1tri25n" path="res://assets/weapons/longsword_1h_shortsword.tres" id="dual_swords"]
 [ext_resource type="Resource" uid="uid://637d21gbfwhc" path="res://assets/weapons/longsword_1h_dagger.tres" id="dual_wield"]
+[ext_resource type="PackedScene" path="res://scenes/equipment/player_equipment.tscn" id="equipment"]
 [ext_resource type="Script" uid="uid://br6f2c7gg3uj4" path="res://scenes/debug/CombatGizmos.cs" id="gizmos"]
 [ext_resource type="Script" uid="uid://c15ipui1nvhwb" path="res://scenes/combat/SimpleHurtbox.cs" id="hurtbox"]
 [ext_resource type="Resource" uid="uid://cpg4slhvwnmax" path="res://assets/weapons/mace_1h.tres" id="mace"]
@@ -21,9 +22,9 @@
 [ext_resource type="Resource" uid="uid://cpen23g03k0g1" path="res://assets/weapons/longsword_1h_oak_shield.tres" id="oak_shield"]
 [ext_resource type="Script" uid="uid://ggm0yq3l6f0a" path="res://scenes/debug/PawnPreview.cs" id="pawn_preview"]
 [ext_resource type="Resource" uid="uid://bor28xxr87mjh" path="res://assets/weapons/longsword_1h_kite_shield.tres" id="sword_kite_shield"]
+[ext_resource type="SpriteFrames" uid="uid://cq1hir7umtabf" path="res://assets/sprites/character_sprite_frames.tres" id="unarmed_frames"]
 [ext_resource type="Resource" uid="uid://c2o0bntlw04k3" path="res://assets/weapons/warhammer_2h.tres" id="warhammer_2h"]
 [ext_resource type="Script" uid="uid://byw1tqnm3cqdl" path="res://scenes/weapons/WeaponEffects.cs" id="weapon_effects"]
-[ext_resource type="PackedScene" path="res://scenes/effects/blood_splash.tscn" id="blood_splash"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_cnsyf"]
 size = Vector2(8, 7)
@@ -39,13 +40,13 @@ collision_layer = 4
 collision_mask = 13
 motion_mode = 1
 script = ExtResource("1_pawn")
-MeleeImpactScene = ExtResource("blood_splash")
 Faction = 0
 MaxHealth = 50
-InitialWeapon = ExtResource("6_greatsword")
+UnarmedFrames = ExtResource("unarmed_frames")
+MeleeImpactScene = ExtResource("blood_splash")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=499818717]
-sprite_frames = ExtResource("7_greatsword_frames")
+sprite_frames = ExtResource("unarmed_frames")
 animation = &"idle_right"
 autoplay = "idle_right"
 offset = Vector2(0, -14)
@@ -91,3 +92,7 @@ collision_mask = 0
 [node name="HurtboxCollider" type="CollisionShape2D" parent="HurtboxArea" unique_id=1443072342]
 position = Vector2(0, -12)
 shape = SubResource("CapsuleShape2D_wdfsr")
+
+[node name="EquipmentManager" parent="." unique_id=1779665823 instance=ExtResource("equipment")]
+
+[editable path="EquipmentManager"]

@@ -1,0 +1,7 @@
+{
+  "Name": "Bear Claws",
+  "Type": "Claws",
+  "Position": "MAIN",
+  "CombatProfile": "res://assets/weapons/bear_claws.tres",
+  "Scene": "res://scenes/equipment/equipped_weapon.tscn"
+}

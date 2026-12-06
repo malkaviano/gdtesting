@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://d36nme6rpef8c" path="res://scenes/weapons/MeleeStrikeProfile.cs" id="4_melee"]
 [ext_resource type="SpriteFrames" uid="uid://d3cu0vpmebq0b" path="res://assets/sprites/character_2h_warhammer_frames.tres" id="5_frames"]
 [ext_resource type="Script" uid="uid://ndls7p4wcyoa" path="res://scenes/weapons/ShockwaveProfile.cs" id="6_shockwave"]
+[ext_resource type="JSON" path="res://resources/weapons/warhammer_2h.json" id="equipment_definition"]
 
 [sub_resource type="Resource" id="Effect_HeavySwing"]
 script = ExtResource("4_melee")
@@ -50,5 +51,6 @@ CooldownSeconds = 0.25
 EngagementRange = 18.0
 PrimaryMoves = [SubResource("Move_HeavySwing")]
 SecondaryMoves = [SubResource("Move_GroundSlam")]
+EquipmentDefinition = ExtResource("equipment_definition")
 Kind = 3
 Frames = ExtResource("5_frames")

@@ -1,4 +1,3 @@
-using System.Linq;
 using Godot;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Scenes.Weapons;
@@ -25,16 +24,16 @@ public partial class PlayerController : PawnController
     public Godot.Collections.Dictionary<WeaponProfile, WeaponProfile> NextVariant { get; set; } = new();
 
     [Export]
-    public int InitialSlot { get; set; } = 3;
+    public int InitialSlot { get; set; } = 0;
 
     public int ActiveSlot { get; private set; } = -1;
 
     public override void Attach(Pawn pawn)
     {
         base.Attach(pawn);
-        if (pawn.EquippedProfile is null && Loadout.Length > 0)
+        if (ActiveSlot < 0)
         {
-            SelectSlot(InitialSlot);
+            ActiveSlot = FindMatchingSlot(pawn.EquippedProfile);
         }
     }
 
@@ -44,33 +43,14 @@ public partial class PlayerController : PawnController
     {
         if (state is PlayerControllerSnapshot playerState)
         {
-            ActiveSlot = playerState.ActiveSlot >= 0 && playerState.ActiveSlot < Loadout.Length
-                ? playerState.ActiveSlot
-                : (Loadout.Length > 0 ? InitialSlot : -1);
+            ActiveSlot = RestoredSlot(playerState);
         }
     }
 
-    public override WeaponProfile? ResolveWeaponProfile(string resourcePath)
-    {
-        if (!string.IsNullOrEmpty(resourcePath))
-        {
-            foreach (WeaponProfile? candidate in Loadout.Concat(NextVariant.Keys).Concat(NextVariant.Values))
-            {
-                if (candidate is not null && candidate.ResourcePath == resourcePath)
-                {
-                    return candidate;
-                }
-            }
-
-            if (ResourceLoader.Exists(resourcePath)
-                && ResourceLoader.Load<WeaponProfile>(resourcePath) is { } loaded)
-            {
-                return loaded;
-            }
-        }
-
-        return ActiveSlot >= 0 && ActiveSlot < Loadout.Length ? Loadout[ActiveSlot] : null;
-    }
+    private int RestoredSlot(PlayerControllerSnapshot state) =>
+        state.ActiveSlot >= 0 && state.ActiveSlot < Loadout.Length
+            ? state.ActiveSlot
+            : (Loadout.Length > 0 ? InitialSlot : -1);
 
     public override void _UnhandledInput(InputEvent @event)
     {
@@ -85,7 +65,7 @@ public partial class PlayerController : PawnController
             {
                 case >= Key.Key1 and <= Key.Key9:
                     int slot = (int)keyEvent.Keycode - (int)Key.Key1;
-                    if (slot == ActiveSlot && ControlledPawn.EquippedProfile is { } current &&
+                    if (IsSelectedSlot(slot) && ControlledPawn.EquippedProfile is { } current &&
                         NextVariant.TryGetValue(current, out var next))
                     {
                         ControlledPawn.EquipWeapon(next);
@@ -131,7 +111,7 @@ public partial class PlayerController : PawnController
             return false;
         }
 
-        if (slotIndex == ActiveSlot)
+        if (IsSelectedSlot(slotIndex))
         {
             return true;
         }
@@ -144,6 +124,45 @@ public partial class PlayerController : PawnController
 
         ActiveSlot = slotIndex;
         return true;
+    }
+
+    private bool IsSelectedSlot(int index) =>
+        index == ActiveSlot && SlotMatchesProfile(index, ControlledPawn?.EquippedProfile);
+
+    private int FindMatchingSlot(WeaponProfile? profile)
+    {
+        for (int i = 0; i < Loadout.Length; i++)
+        {
+            if (SlotMatchesProfile(i, profile))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private bool SlotMatchesProfile(int index, WeaponProfile? profile)
+    {
+        if (index < 0 || index >= Loadout.Length)
+        {
+            return false;
+        }
+
+        var visited = new HashSet<WeaponProfile>();
+        WeaponProfile? stance = Loadout[index];
+        while (stance is not null && visited.Add(stance))
+        {
+            bool matches = stance is UnarmedWeaponProfile
+                ? profile is null
+                : stance == profile;
+            if (matches)
+            {
+                return true;
+            }
+            NextVariant.TryGetValue(stance, out stance);
+        }
+        return false;
     }
 
     private static Vector2 ReadMovementInput()

@@ -19,7 +19,7 @@ public sealed class PersistenceTests
             new HealthSnapshot(Current: 17, Max: 50),
             FacingDirection.Left,
             AttackCooldownRemainingSeconds: 1.25,
-            EquippedWeaponPath: "res://assets/weapons/longsword_1h_oak_shield.tres",
+            Equipment: new EquipmentSnapshot("res://resources/weapons/longsword_1h_oak_shield.json"),
             Controller: new PlayerControllerSnapshot(ActiveSlot: 1));
 
         string json = PawnSnapshotSerializer.Serialize(original);
@@ -55,7 +55,7 @@ public sealed class PersistenceTests
             new HealthSnapshot(Current: 2, Max: 4),
             FacingDirection.Up,
             AttackCooldownRemainingSeconds: 0.4,
-            EquippedWeaponPath: "res://assets/weapons/wolf_bite.tres");
+            Equipment: new EquipmentSnapshot());
 
         string json = PawnSnapshotSerializer.Serialize(original);
         Assert.DoesNotContain("Controller", json);
@@ -63,6 +63,7 @@ public sealed class PersistenceTests
         PawnSnapshot restored = PawnSnapshotSerializer.Deserialize(json);
         Assert.Equal(original, restored);
         Assert.Null(restored.Controller);
+        Assert.Null(restored.Equipment?.ProfilePath);
 
         PawnState hydrated = PawnState.FromSnapshot(restored, new WolfBiteWeapon(), moveSpeed: 52.0f);
         Assert.Equal(2, hydrated.Health.Current);
@@ -97,7 +98,7 @@ public sealed class PersistenceTests
         Guid expectedId = ValueGenerator.NewUuid(seed: 404);
         PawnSnapshot snapshot = departing.ToSnapshot(
             expectedId,
-            "res://assets/weapons/greatsword_2h.tres",
+            new EquipmentSnapshot("res://resources/weapons/greatsword_2h.json"),
             new PlayerControllerSnapshot(ActiveSlot: 3));
         Assert.Equal(expectedId, snapshot.Id);
         Assert.Throws<ArgumentException>(() => departing.ToSnapshot(Guid.Empty));
@@ -105,7 +106,7 @@ public sealed class PersistenceTests
         Assert.Equal(20, snapshot.Health.Max);
         Assert.Equal(FacingDirection.Up, snapshot.Facing);
         Assert.Equal(2.0, snapshot.AttackCooldownRemainingSeconds, precision: 3);
-        Assert.Equal("res://assets/weapons/greatsword_2h.tres", snapshot.EquippedWeaponPath);
+        Assert.Equal("res://resources/weapons/greatsword_2h.json", snapshot.Equipment?.ProfilePath);
 
         // Capturing stays read-only on the departing simulation instance.
         Assert.True(departing.IsAttacking);
@@ -130,8 +131,7 @@ public sealed class PersistenceTests
             validId,
             new HealthSnapshot(5, 5),
             FacingDirection.Right,
-            0.0,
-            string.Empty)).Replace("\"SchemaVersion\": 1", "\"SchemaVersion\": 99");
+            0.0)).Replace("\"SchemaVersion\": 1", "\"SchemaVersion\": 99");
         Assert.Throws<InvalidOperationException>(() => PawnSnapshotSerializer.Deserialize(wrongVersion));
 
         var emptyId = new PawnSnapshot(
@@ -139,8 +139,7 @@ public sealed class PersistenceTests
             Guid.Empty,
             new HealthSnapshot(Current: 5, Max: 10),
             FacingDirection.Right,
-            0.0,
-            string.Empty);
+            0.0);
         Assert.Throws<InvalidOperationException>(() => PawnSnapshotSerializer.Serialize(emptyId));
 
         string emptyIdJson = PawnSnapshotSerializer.Serialize(new PawnSnapshot(
@@ -148,8 +147,7 @@ public sealed class PersistenceTests
             validId,
             new HealthSnapshot(5, 10),
             FacingDirection.Right,
-            0.0,
-            string.Empty)).Replace(validId.ToString(), Guid.Empty.ToString());
+            0.0)).Replace(validId.ToString(), Guid.Empty.ToString());
         Assert.Throws<InvalidOperationException>(() => PawnSnapshotSerializer.Deserialize(emptyIdJson));
 
         var invalidHealth = new PawnSnapshot(
@@ -157,8 +155,7 @@ public sealed class PersistenceTests
             validId,
             new HealthSnapshot(Current: 12, Max: 10),
             FacingDirection.Right,
-            0.0,
-            string.Empty);
+            0.0);
         Assert.Throws<InvalidOperationException>(() => PawnSnapshotSerializer.Serialize(invalidHealth));
 
         var negativeCooldown = new PawnSnapshot(
@@ -166,9 +163,27 @@ public sealed class PersistenceTests
             validId,
             new HealthSnapshot(Current: 5, Max: 10),
             FacingDirection.Right,
-            -0.5,
-            string.Empty);
+            -0.5);
         Assert.Throws<InvalidOperationException>(() => PawnSnapshotSerializer.Serialize(negativeCooldown));
+
+        var whitespaceEquipment = new PawnSnapshot(
+            PawnSnapshot.CurrentSchemaVersion,
+            validId,
+            new HealthSnapshot(Current: 5, Max: 10),
+            FacingDirection.Right,
+            0.0,
+            new EquipmentSnapshot("   "));
+        Assert.Throws<InvalidOperationException>(() => PawnSnapshotSerializer.Serialize(whitespaceEquipment));
+
+        string whitespaceEquipmentJson = PawnSnapshotSerializer.Serialize(new PawnSnapshot(
+            PawnSnapshot.CurrentSchemaVersion,
+            validId,
+            new HealthSnapshot(5, 10),
+            FacingDirection.Right,
+            0.0,
+            new EquipmentSnapshot("res://resources/weapons/longsword_1h.json")))
+            .Replace("res://resources/weapons/longsword_1h.json", "   ");
+        Assert.Throws<InvalidOperationException>(() => PawnSnapshotSerializer.Deserialize(whitespaceEquipmentJson));
 
         var invalidController = new PawnSnapshot(
             PawnSnapshot.CurrentSchemaVersion,
@@ -176,8 +191,7 @@ public sealed class PersistenceTests
             new HealthSnapshot(Current: 5, Max: 10),
             FacingDirection.Right,
             0.0,
-            string.Empty,
-            new PlayerControllerSnapshot(ActiveSlot: -2));
+            Controller: new PlayerControllerSnapshot(ActiveSlot: -2));
         Assert.Throws<InvalidOperationException>(() => PawnSnapshotSerializer.Serialize(invalidController));
     }
 }

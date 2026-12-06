@@ -1,0 +1,7 @@
+{
+  "Name": "Zombie Bite",
+  "Type": "Bite",
+  "Position": "MAIN",
+  "CombatProfile": "res://assets/weapons/zombie_bite.tres",
+  "Scene": "res://scenes/equipment/equipped_weapon.tscn"
+}

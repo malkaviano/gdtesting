@@ -11,6 +11,9 @@ namespace GdTesting.Scenes.Weapons;
 public abstract partial class WeaponProfile : Resource
 {
     [Export]
+    public Json? EquipmentDefinition { get; set; }
+
+    [Export]
     public WeaponKind Kind { get; set; } = WeaponKind.Unarmed;
 
     [Export]

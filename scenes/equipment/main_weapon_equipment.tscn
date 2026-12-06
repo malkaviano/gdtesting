@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/equipment/EquipmentManager.cs" id="EquipmentManager"]
+[ext_resource type="Script" path="res://scenes/equipment/WeaponSlot.cs" id="WeaponSlot"]
+
+[node name="EquipmentManager" type="Node"]
+script = ExtResource("EquipmentManager")
+
+[node name="MainWeapon" type="Node" parent="."]
+script = ExtResource("WeaponSlot")
+DisplayName = "Main Weapon"
+SlotName = "main_weapon"
+Position = 0

@@ -262,7 +262,7 @@ public sealed class SceneTransitionSpec
                 new HealthSnapshot(wolfA.MaxHealth, wolfA.MaxHealth),
                 FacingDirection.Left,
                 0.0,
-                string.Empty);
+                Equipment: null);
             wolfA.ApplySnapshot(snapshot);
             AssertThat(wolfA.Id).IsEqual(restoredId);
             AssertString(wolfA.EntityId).IsEqual(restoredId.ToString());

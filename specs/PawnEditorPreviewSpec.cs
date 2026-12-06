@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
 using GdTesting.Scenes.Debug;
+using GdTesting.Scenes.Equipment;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Scenes.Weapons;
 using GdTesting.Simulation;
@@ -90,12 +91,17 @@ public sealed class PawnEditorPreviewSpec
         var anim = player.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
         var preview = player.GetNode<PawnPreview>(nameof(PawnPreview));
         var crossbow = ResourceLoader.Load<WeaponProfile>("res://assets/weapons/crossbow.tres");
+        var mainSlot = player.Equipment.GetNode<WeaponSlot>("Main");
 
-        player.InitialWeapon = crossbow;
+        mainSlot.InitialWeapon = GD.Load<Json>("res://resources/weapons/crossbow.json");
         AssertBool(preview.SyncFromPawn()).IsTrue();
 
         AssertObject(anim.SpriteFrames).IsEqual(crossbow.Frames!);
         AssertString(anim.Animation.ToString()).IsEqual("idle_right");
+
+        mainSlot.InitialWeapon = null;
+        AssertBool(preview.SyncFromPawn()).IsTrue();
+        AssertObject(anim.SpriteFrames).IsEqual(player.UnarmedFrames!);
     }
 
     [TestCase]

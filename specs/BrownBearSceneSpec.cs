@@ -91,6 +91,7 @@ public sealed class BrownBearSceneSpec
 
         var world = runner.Scene();
         var player = world.GetNode<Pawn>(SceneNodeNames.Player);
+        await runner.SimulateKeyPressed(Key.Key4).AwaitInputProcessed();
         var bear = world.GetNode<Pawn>(SceneNodeNames.BrownBear);
         bear.Position = player.Position + Vector2.Right * 28;
         int initialHealth = player.Health;
@@ -121,6 +122,7 @@ public sealed class BrownBearSceneSpec
 
         var world = runner.Scene();
         var player = world.GetNode<Pawn>(SceneNodeNames.Player);
+        await runner.SimulateKeyPressed(Key.Key4).AwaitInputProcessed();
         var bear = world.GetNode<Pawn>(SceneNodeNames.BrownBear);
         bear.Position = player.Position + new Vector2(spawnOffsetX, spawnOffsetY);
         Vector2 start = player.Position;

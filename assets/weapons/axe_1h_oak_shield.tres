@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="MeleeWeaponProfile" format=3]
 
+[ext_resource type="JSON" path="res://resources/weapons/axe_1h_oak_shield.json" id="equipment_definition"]
 [ext_resource type="Script" path="res://scenes/weapons/MeleeWeaponProfile.cs" id="1_weapon"]
 [ext_resource type="Resource" path="res://assets/weapons/moves/axe_cut.tres" id="2_cut"]
 [ext_resource type="Resource" path="res://assets/weapons/moves/axe_overhead_chop.tres" id="3_chop"]
@@ -8,6 +9,7 @@
 [resource]
 resource_name = "Axe 1H and Oak Shield"
 script = ExtResource("1_weapon")
+EquipmentDefinition = ExtResource("equipment_definition")
 Kind = 1
 CooldownSeconds = 0.18
 EngagementRange = 14.0

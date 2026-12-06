@@ -1,14 +1,14 @@
 [gd_scene format=3 uid="uid://cehpk0jste1qk"]
 
-[ext_resource type="SpriteFrames" uid="uid://bcbwvb7eygj7i" path="res://assets/sprites/mage_frames.tres" id="frames"]
-[ext_resource type="Script" path="res://scenes/enemies/RangedChaseController.cs" id="controller"]
-[ext_resource type="Script" uid="uid://722um2qibq5w" path="res://scenes/pawns/Pawn.cs" id="pawn"]
-[ext_resource type="Script" uid="uid://c15ipui1nvhwb" path="res://scenes/combat/SimpleHurtbox.cs" id="hurtbox"]
 [ext_resource type="PackedScene" path="res://scenes/effects/blood_splash.tscn" id="blood"]
-
-[ext_resource type="Resource" path="res://assets/weapons/mage_staff.tres" id="staff"]
-[ext_resource type="Script" path="res://scenes/weapons/SpellCaster.cs" id="caster"]
+[ext_resource type="Script" uid="uid://c1eopdrx82v6r" path="res://scenes/weapons/SpellCaster.cs" id="caster"]
+[ext_resource type="Script" uid="uid://bgis8fer46bsu" path="res://scenes/enemies/RangedChaseController.cs" id="controller"]
+[ext_resource type="PackedScene" path="res://scenes/equipment/main_weapon_equipment.tscn" id="equipment"]
 [ext_resource type="PackedScene" path="res://scenes/spells/firebolt.tscn" id="firebolt"]
+[ext_resource type="SpriteFrames" uid="uid://bcbwvb7eygj7i" path="res://assets/sprites/mage_frames.tres" id="frames"]
+[ext_resource type="Script" uid="uid://c15ipui1nvhwb" path="res://scenes/combat/SimpleHurtbox.cs" id="hurtbox"]
+[ext_resource type="JSON" path="res://resources/weapons/mage_staff.json" id="mage_staff_json"]
+[ext_resource type="Script" uid="uid://722um2qibq5w" path="res://scenes/pawns/Pawn.cs" id="pawn"]
 
 [sub_resource type="RectangleShape2D" id="Feet"]
 size = Vector2(12, 8)
@@ -25,7 +25,6 @@ motion_mode = 1
 script = ExtResource("pawn")
 Faction = 1
 MoveSpeed = 40.0
-InitialWeapon = ExtResource("staff")
 MeleeImpactScene = ExtResource("blood")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1950542907]
@@ -37,10 +36,10 @@ offset = Vector2(0, -14)
 position = Vector2(0, -4)
 shape = SubResource("Feet")
 
-[node name="Controller" type="Node" parent="."]
+[node name="Controller" type="Node" parent="." unique_id=833141948]
 script = ExtResource("controller")
 
-[node name="Hurtbox" type="Node" parent="." node_paths=PackedStringArray("Collider")]
+[node name="Hurtbox" type="Node" parent="." unique_id=801021563 node_paths=PackedStringArray("Collider")]
 script = ExtResource("hurtbox")
 Collider = NodePath("../HurtboxArea/CollisionShape2D")
 
@@ -52,9 +51,16 @@ collision_mask = 0
 position = Vector2(0, -13)
 shape = SubResource("CapsuleShape2D_2medl")
 
-[node name="SpellCaster" type="Node" parent="."]
+[node name="SpellCaster" type="Node" parent="." unique_id=462234192]
 script = ExtResource("caster")
 
-[node name="Firebolt" parent="." instance=ExtResource("firebolt")]
+[node name="Firebolt" parent="." unique_id=1629475470 instance=ExtResource("firebolt")]
+
+[node name="EquipmentManager" parent="." unique_id=1845662208 instance=ExtResource("equipment")]
+
+[node name="MainWeapon" parent="EquipmentManager" index="0"]
+InitialWeapon = ExtResource("mage_staff_json")
 
 [connection signal="CastReleased" from="SpellCaster" to="Firebolt" method="Cast"]
+
+[editable path="EquipmentManager"]

@@ -1,0 +1,7 @@
+{
+  "Name": "Spider Venom",
+  "Type": "Venom",
+  "Position": "MAIN",
+  "CombatProfile": "res://assets/weapons/spider_venom.tres",
+  "Scene": "res://scenes/equipment/equipped_weapon.tscn"
+}

@@ -53,8 +53,8 @@ position = Vector2(206, 147)
 [node name="Barrel2" parent="." unique_id=779194561 instance=ExtResource("barrel_24px")]
 position = Vector2(168, 147)
 
-[node name="MagePad" parent="." instance=ExtResource("2_pad")]
+[node name="MagePad" parent="." unique_id=1370608062 instance=ExtResource("2_pad")]
 position = Vector2(113, 55)
 TargetScenePath = "res://scenes/arenas/mage_arena.tscn"
 DestinationLabel = "Mage"
-PadTint = Color(0.70, 0.57, 0.91, 1)
+PadTint = Color(0.7, 0.57, 0.91, 1)

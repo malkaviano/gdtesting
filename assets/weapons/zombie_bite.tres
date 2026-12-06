@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://byxbtf517asw7" path="res://scenes/weapons/AttackMoveProfile.cs" id="2_move"]
 [ext_resource type="Script" uid="uid://bj1a54bjd2s78" path="res://scenes/weapons/GrabMeleeProfile.cs" id="3_melee"]
 [ext_resource type="SpriteFrames" uid="uid://bi7famaurhtng" path="res://assets/sprites/zombie_frames.tres" id="4_frames"]
+[ext_resource type="JSON" path="res://resources/weapons/zombie_bite.json" id="equipment_definition"]
 
 [sub_resource type="Resource" id="Effect_Bite"]
 script = ExtResource("3_melee")
@@ -21,5 +22,6 @@ script = ExtResource("1_weapon")
 CooldownSeconds = 1.5
 EngagementRange = 1.0
 PrimaryMoves = [SubResource("Move_Bite")]
+EquipmentDefinition = ExtResource("equipment_definition")
 Kind = 7
 Frames = ExtResource("4_frames")

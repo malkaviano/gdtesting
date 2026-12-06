@@ -18,7 +18,7 @@ namespace GdTesting.Specs;
 public sealed class PlayerSceneSpec
 {
     [TestCase]
-    public async Task DefaultsToGreatsword2HWithFootPivotOffset()
+    public async Task DefaultsToUnarmedWithFootPivotOffset()
     {
         ISceneRunner runner = ISceneRunner.Load(SpecScenes.Player, autoFree: true);
         await runner.AwaitIdleFrame();
@@ -32,19 +32,19 @@ public sealed class PlayerSceneSpec
         AssertBool(gizmos.ShowCombatGizmos).IsTrue();
         AssertBool(gizmos.ShowAllDirectionsInEditor).IsFalse();
         AssertBool(gizmos.ShowGizmosInGame).IsFalse();
-        AssertInt(controller.ActiveSlot).IsEqual(controller.InitialSlot);
-        AssertObject(player.EquippedProfile).IsEqual(controller.Loadout[controller.InitialSlot]);
+        AssertInt(controller.ActiveSlot).IsEqual(0);
+        AssertObject(player.EquippedProfile).IsNull();
 
         AssertInt(controller.Loadout.Length).IsEqual(9);
         AssertThat(player.Faction).IsEqual(Faction.Player);
-        AssertThat(player.WeaponKind).IsEqual(WeaponKind.Greatsword2H);
-        AssertBool(player.CanAttack).IsTrue();
+        AssertThat(player.WeaponKind).IsEqual(WeaponKind.Unarmed);
+        AssertBool(player.CanAttack).IsFalse();
         AssertInt(player.MaxHealth).IsGreater(0);
         AssertInt(player.Health).IsEqual(player.MaxHealth);
         AssertThat(anim.Offset).IsEqual(new Vector2(0, -14));
         AssertString(anim.Animation.ToString()).IsEqual("idle_right");
-        AssertObject(controller.Loadout[3].Frames).IsNotNull();
-        AssertObject(anim.SpriteFrames).IsEqual(controller.Loadout[3].Frames!);
+        AssertObject(player.UnarmedFrames).IsNotNull();
+        AssertObject(anim.SpriteFrames).IsEqual(player.UnarmedFrames!);
     }
 
     [TestCase]
@@ -331,6 +331,7 @@ public sealed class PlayerSceneSpec
 
         var player = (Pawn)runner.Scene();
         var anim = player.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
+        await runner.SimulateKeyPressed(Key.Key4).AwaitInputProcessed();
 
         await runner.SimulateMouseButtonPressed(MouseButton.Right).AwaitInputProcessed();
         AssertBool(player.IsAttacking).IsTrue();

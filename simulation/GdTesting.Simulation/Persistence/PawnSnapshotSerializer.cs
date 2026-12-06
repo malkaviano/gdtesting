@@ -77,11 +77,7 @@ public static class PawnSnapshotSerializer
                 $"Invalid cooldown value {cooldown} in pawn snapshot.");
         }
 
-        if (snapshot.EquippedWeaponPath is null)
-        {
-            throw new InvalidOperationException("Pawn snapshot requires a non-null EquippedWeaponPath.");
-        }
-
+        snapshot.Equipment?.Validate();
         snapshot.Controller?.Validate();
     }
 }

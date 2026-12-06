@@ -1,9 +1,10 @@
-[gd_resource type="Resource" script_class="StaffWeaponProfile" format=3]
+[gd_resource type="Resource" script_class="StaffWeaponProfile" format=3 uid="uid://df4xbwrx82h5d"]
 
-[ext_resource type="Script" path="res://scenes/weapons/StaffWeaponProfile.cs" id="staff"]
-[ext_resource type="Script" path="res://scenes/weapons/AttackMoveProfile.cs" id="move"]
-[ext_resource type="Script" path="res://scenes/weapons/CastReleaseProfile.cs" id="release"]
-[ext_resource type="SpriteFrames" path="res://assets/sprites/mage_frames.tres" id="frames"]
+[ext_resource type="JSON" path="res://resources/weapons/mage_staff.json" id="equipment_definition"]
+[ext_resource type="SpriteFrames" uid="uid://bcbwvb7eygj7i" path="res://assets/sprites/mage_frames.tres" id="frames"]
+[ext_resource type="Script" uid="uid://byxbtf517asw7" path="res://scenes/weapons/AttackMoveProfile.cs" id="move"]
+[ext_resource type="Script" uid="uid://bw3hfmph4tmet" path="res://scenes/weapons/CastReleaseProfile.cs" id="release"]
+[ext_resource type="Script" uid="uid://p42a266yysri" path="res://scenes/weapons/StaffWeaponProfile.cs" id="staff"]
 
 [sub_resource type="Resource" id="Release"]
 script = ExtResource("release")
@@ -17,9 +18,15 @@ Effects = [SubResource("Release")]
 
 [resource]
 script = ExtResource("staff")
+TipOffsets = Dictionary[int, Vector2]({
+0: Vector2(8, -4),
+1: Vector2(-29, -24),
+2: Vector2(28, -24),
+3: Vector2(-10, -30)
+})
+CooldownSeconds = 2.3
+EngagementRange = 96.0
+PrimaryMoves = [SubResource("Cast")]
+EquipmentDefinition = ExtResource("equipment_definition")
 Kind = 10
 Frames = ExtResource("frames")
-PrimaryMoves = [SubResource("Cast")]
-EngagementRange = 96.0
-CooldownSeconds = 2.3
-TipOffsets = Dictionary[int, Vector2]({0: Vector2(8, -4), 1: Vector2(-29, -24), 2: Vector2(28, -24), 3: Vector2(-10, -30)})

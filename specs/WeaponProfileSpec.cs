@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
 using GdTesting.Scenes.Combat;
+using GdTesting.Scenes.Equipment;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Scenes.Projectiles;
 using GdTesting.Scenes.Weapons;
@@ -269,6 +270,7 @@ public sealed class WeaponProfileSpec
         // ~17 px surface gap (33 px center offset) is inside Greatsword2H (20 px) but outside ZombieBite (3 px).
         Vector2 startPos = player.Position + Vector2.Right * 33;
         skeleton.Position = startPos;
+        skeleton.Equipment.AddChild(new WeaponSlot { SlotName = "off", DisplayName = "Off Hand", Position = WeaponPosition.OFF });
         skeleton.EquipWeapon(ResourceLoader.Load<WeaponProfile>(AuthoredProfiles[WeaponKind.Greatsword2H]));
 
         await runner.AwaitMillis(350);
@@ -304,6 +306,7 @@ public sealed class WeaponProfileSpec
         // ~100 px gap is outside SpiderVenom (90 px) but inside Crossbow (110 px).
         Vector2 startPos = player.Position + Vector2.Right * 116;
         spider.Position = startPos;
+        spider.Equipment.AddChild(new WeaponSlot { SlotName = "off", DisplayName = "Off Hand", Position = WeaponPosition.OFF });
         spider.EquipWeapon(ResourceLoader.Load<WeaponProfile>(AuthoredProfiles[WeaponKind.Crossbow]));
 
         await runner.AwaitMillis(850);
