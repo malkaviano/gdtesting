@@ -15,7 +15,7 @@ namespace GdTesting.Scenes.Pawns;
 /// Combat body that applies movement, announces simulation effects, receives hits, and plays animations.
 /// </summary>
 [Tool]
-public partial class Pawn : CharacterBody2D, IDamageable
+public partial class Pawn : CharacterBody2D, IDamageable, IIdentifiable
 {
     public const string GroupName = "pawns";
     private const double HitFlashDuration = 0.16;
@@ -35,6 +35,16 @@ public partial class Pawn : CharacterBody2D, IDamageable
     [Export]
     public PackedScene? MeleeImpactScene { get; set; }
 
+    /// <summary>
+    /// Read-only Inspector display of this pawn's UUID; never stored in scene files.
+    /// </summary>
+    [Export]
+    public string EntityId
+    {
+        get => Id.ToString();
+        set { }
+    }
+
     private AnimatedSprite2D _anim = null!;
     private IHurtbox? _hurtbox;
     private WeaponEffects? _weaponEffects;
@@ -42,6 +52,7 @@ public partial class Pawn : CharacterBody2D, IDamageable
     private double _flashTime;
     private readonly HoldLink _holdLink = new();
 
+    public Guid Id { get; private set; } = ValueGenerator.NewUuid();
     public PawnState Simulation { get; private set; } = new();
     public WeaponProfile? EquippedProfile { get; private set; }
     public Weapon EquippedWeapon => Simulation.EquippedWeapon;
@@ -62,6 +73,15 @@ public partial class Pawn : CharacterBody2D, IDamageable
     internal Vector2 LocalBodyCenter => Hurtbox.LocalCenter;
     public Vector2 BodyCenter => Hurtbox.WorldCenter;
 
+    public override void _ValidateProperty(Godot.Collections.Dictionary property)
+    {
+        if (property["name"].AsStringName() == PropertyName.EntityId)
+        {
+            var usage = (PropertyUsageFlags)property["usage"].AsInt64();
+            property["usage"] = (long)((usage | PropertyUsageFlags.Editor | PropertyUsageFlags.ReadOnly) & ~PropertyUsageFlags.Storage);
+        }
+    }
+
     public override string[] _GetConfigurationWarnings() =>
         TryResolveHurtbox() is null
             ? [$"Pawn requires a child node implementing {nameof(IHurtbox)}."]
@@ -78,13 +98,6 @@ public partial class Pawn : CharacterBody2D, IDamageable
 
         AddToGroup(GroupName);
 
-        Simulation = new PawnState(
-            initialWeapon: null,
-            PawnState.DefaultFacing,
-            MoveSpeed,
-            MaxHealth);
-        ApplyHurtboxFacing(PawnState.DefaultFacing);
-
         Controller = GetChildren().OfType<PawnController>().FirstOrDefault();
         if (Faction == Faction.Player
             && SceneTransitionStore.Find(this)?.ConsumePendingPawnSnapshot() is { } pending)
@@ -93,6 +106,13 @@ public partial class Pawn : CharacterBody2D, IDamageable
             Controller?.Attach(this);
             return;
         }
+
+        Simulation = new PawnState(
+            initialWeapon: null,
+            PawnState.DefaultFacing,
+            MoveSpeed,
+            MaxHealth);
+        ApplyHurtboxFacing(PawnState.DefaultFacing);
 
         Controller?.Attach(this);
 
@@ -217,6 +237,7 @@ public partial class Pawn : CharacterBody2D, IDamageable
     /// </summary>
     public PawnSnapshot CaptureSnapshot() =>
         Simulation.ToSnapshot(
+            Id,
             EquippedProfile?.ResourcePath ?? string.Empty,
             Controller?.CaptureState());
 
@@ -226,11 +247,16 @@ public partial class Pawn : CharacterBody2D, IDamageable
     public void ApplySnapshot(PawnSnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
+        if (snapshot.Id == Guid.Empty)
+        {
+            throw new ArgumentException("Pawn snapshot ID cannot be empty.", nameof(snapshot));
+        }
 
         Controller?.RestoreState(snapshot.Controller);
         WeaponProfile? profile = ResolveWeaponProfile(snapshot.EquippedWeaponPath);
         Weapon weapon = profile?.CreateWeapon() ?? new UnarmedWeapon();
 
+        Id = snapshot.Id;
         Simulation = PawnState.FromSnapshot(snapshot, weapon, MoveSpeed);
         EquippedProfile = profile;
 

@@ -48,6 +48,11 @@ public static class PawnSnapshotSerializer
                 $"Unsupported pawn snapshot schema version {snapshot.SchemaVersion}; expected {PawnSnapshot.CurrentSchemaVersion}.");
         }
 
+        if (snapshot.Id == Guid.Empty)
+        {
+            throw new InvalidOperationException("Pawn snapshot requires a non-empty UUID Id.");
+        }
+
         if (snapshot.Health is null)
         {
             throw new InvalidOperationException("Pawn snapshot is missing health data.");

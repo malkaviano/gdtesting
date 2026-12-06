@@ -12,8 +12,10 @@ public sealed class PersistenceTests
     [Fact]
     public void PawnSnapshotWithPlayerControllerRoundTripsThroughJsonAndRestoresAtomically()
     {
+        Guid expectedId = ValueGenerator.NewUuid(seed: 101);
         var original = new PawnSnapshot(
             PawnSnapshot.CurrentSchemaVersion,
+            expectedId,
             new HealthSnapshot(Current: 17, Max: 50),
             FacingDirection.Left,
             AttackCooldownRemainingSeconds: 1.25,
@@ -22,9 +24,11 @@ public sealed class PersistenceTests
 
         string json = PawnSnapshotSerializer.Serialize(original);
         Assert.Contains("\"kind\": \"player\"", json);
+        Assert.Contains(expectedId.ToString(), json);
 
         PawnSnapshot restored = PawnSnapshotSerializer.Deserialize(json);
         Assert.Equal(original, restored);
+        Assert.Equal(expectedId, restored.Id);
         var playerController = Assert.IsType<PlayerControllerSnapshot>(restored.Controller);
         Assert.Equal(1, playerController.ActiveSlot);
 
@@ -44,8 +48,10 @@ public sealed class PersistenceTests
     [Fact]
     public void StatelessPawnSnapshotOmitsControllerAndRoundTripsCleanly()
     {
+        Guid expectedId = ValueGenerator.NewUuid(seed: 202);
         var original = new PawnSnapshot(
             PawnSnapshot.CurrentSchemaVersion,
+            expectedId,
             new HealthSnapshot(Current: 2, Max: 4),
             FacingDirection.Up,
             AttackCooldownRemainingSeconds: 0.4,
@@ -88,9 +94,13 @@ public sealed class PersistenceTests
         Assert.True(departing.IsAttacking);
         Assert.True(departing.IsHeld);
 
+        Guid expectedId = ValueGenerator.NewUuid(seed: 404);
         PawnSnapshot snapshot = departing.ToSnapshot(
+            expectedId,
             "res://assets/weapons/greatsword_2h.tres",
             new PlayerControllerSnapshot(ActiveSlot: 3));
+        Assert.Equal(expectedId, snapshot.Id);
+        Assert.Throws<ArgumentException>(() => departing.ToSnapshot(Guid.Empty));
         Assert.Equal(14, snapshot.Health.Current);
         Assert.Equal(20, snapshot.Health.Max);
         Assert.Equal(FacingDirection.Up, snapshot.Facing);
@@ -114,16 +124,37 @@ public sealed class PersistenceTests
     {
         Assert.Throws<ArgumentException>(() => PawnSnapshotSerializer.Deserialize("   "));
 
+        Guid validId = ValueGenerator.NewUuid(seed: 303);
         string wrongVersion = PawnSnapshotSerializer.Serialize(new PawnSnapshot(
             PawnSnapshot.CurrentSchemaVersion,
+            validId,
             new HealthSnapshot(5, 5),
             FacingDirection.Right,
             0.0,
             string.Empty)).Replace("\"SchemaVersion\": 1", "\"SchemaVersion\": 99");
         Assert.Throws<InvalidOperationException>(() => PawnSnapshotSerializer.Deserialize(wrongVersion));
 
+        var emptyId = new PawnSnapshot(
+            PawnSnapshot.CurrentSchemaVersion,
+            Guid.Empty,
+            new HealthSnapshot(Current: 5, Max: 10),
+            FacingDirection.Right,
+            0.0,
+            string.Empty);
+        Assert.Throws<InvalidOperationException>(() => PawnSnapshotSerializer.Serialize(emptyId));
+
+        string emptyIdJson = PawnSnapshotSerializer.Serialize(new PawnSnapshot(
+            PawnSnapshot.CurrentSchemaVersion,
+            validId,
+            new HealthSnapshot(5, 10),
+            FacingDirection.Right,
+            0.0,
+            string.Empty)).Replace(validId.ToString(), Guid.Empty.ToString());
+        Assert.Throws<InvalidOperationException>(() => PawnSnapshotSerializer.Deserialize(emptyIdJson));
+
         var invalidHealth = new PawnSnapshot(
             PawnSnapshot.CurrentSchemaVersion,
+            validId,
             new HealthSnapshot(Current: 12, Max: 10),
             FacingDirection.Right,
             0.0,
@@ -132,6 +163,7 @@ public sealed class PersistenceTests
 
         var negativeCooldown = new PawnSnapshot(
             PawnSnapshot.CurrentSchemaVersion,
+            validId,
             new HealthSnapshot(Current: 5, Max: 10),
             FacingDirection.Right,
             -0.5,
@@ -140,6 +172,7 @@ public sealed class PersistenceTests
 
         var invalidController = new PawnSnapshot(
             PawnSnapshot.CurrentSchemaVersion,
+            validId,
             new HealthSnapshot(Current: 5, Max: 10),
             FacingDirection.Right,
             0.0,

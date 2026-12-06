@@ -71,6 +71,9 @@ public sealed class SceneTransitionSpec
 
         destPlayer.ApplySnapshot(restored);
 
+        AssertBool(sourcePlayer.Id != Guid.Empty).IsTrue();
+        AssertThat(destPlayer.Id).IsEqual(sourcePlayer.Id);
+        AssertString(destPlayer.EntityId).IsEqual(sourcePlayer.EntityId);
         AssertInt(destPlayer.Health).IsEqual(expectedHealth);
         AssertInt(destPlayer.MaxHealth).IsEqual(sourcePlayer.MaxHealth);
         AssertThat(destPlayer.Facing).IsEqual(FacingDirection.Left);
@@ -110,6 +113,8 @@ public sealed class SceneTransitionSpec
         destWolf.SetPhysicsProcess(false);
         destWolf.ApplySnapshot(restored);
 
+        AssertBool(sourceWolf.Id != Guid.Empty).IsTrue();
+        AssertThat(destWolf.Id).IsEqual(sourceWolf.Id);
         AssertInt(destWolf.Health).IsEqual(sourceWolf.Health);
         AssertThat(destWolf.Facing).IsEqual(FacingDirection.Up);
         AssertThat(destWolf.Hurtbox.ActiveFacing).IsEqual(FacingDirection.Up);
@@ -130,6 +135,8 @@ public sealed class SceneTransitionSpec
 
         var hubPlayer = hub.GetNode<Pawn>(SceneNodeNames.Player);
         ulong hubPlayerId = hubPlayer.GetInstanceId();
+        Guid hubPlayerUuid = hubPlayer.Id;
+        AssertBool(hubPlayerUuid != Guid.Empty).IsTrue();
         var wolfPad = hub.GetNode<TeleportPad>("WolfPad");
 
         await hubRunner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
@@ -162,6 +169,11 @@ public sealed class SceneTransitionSpec
         Pawn arenaPlayer = arenaPlayers[0];
         ulong arenaPlayerId = arenaPlayer.GetInstanceId();
         AssertBool(arenaPlayerId != hubPlayerId).IsTrue();
+        AssertThat(arenaPlayer.Id).IsEqual(hubPlayerUuid);
+
+        Pawn arenaWolf = arena.GetNode<Pawn>(SceneNodeNames.Wolf);
+        AssertBool(arenaWolf.Id != Guid.Empty).IsTrue();
+        AssertBool(arenaWolf.Id != hubPlayerUuid).IsTrue();
 
         var arenaController = (PlayerController)arenaPlayer.Controller!;
         AssertInt(arenaController.ActiveSlot).IsEqual(1);
@@ -204,6 +216,7 @@ public sealed class SceneTransitionSpec
         AssertInt(returnedPlayers.Length).IsEqual(1);
         Pawn returnedPlayer = returnedPlayers[0];
         AssertBool(returnedPlayer.GetInstanceId() != arenaPlayerId).IsTrue();
+        AssertThat(returnedPlayer.Id).IsEqual(hubPlayerUuid);
 
         var returnedController = (PlayerController)returnedPlayer.Controller!;
         var returnedSprite = returnedPlayer.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
@@ -220,5 +233,57 @@ public sealed class SceneTransitionSpec
         returnedPlayer.Position += Vector2.Right * 4;
         await returnedHubRunner.AwaitMillis(120);
         AssertBool(store.HasPendingPawnSnapshot).IsFalse();
+    }
+
+    [TestCase]
+    public async Task NewPawnGeneratesUuidOnConstructionAndExposesReadOnlyEditorId()
+    {
+        var freshWolf = GD.Load<PackedScene>(SpecScenes.Wolf).Instantiate<Pawn>();
+        try
+        {
+            AssertBool(freshWolf.Id != Guid.Empty).IsTrue();
+            AssertString(freshWolf.EntityId).IsEqual(freshWolf.Id.ToString());
+
+            ISceneRunner wolfRunnerA = ISceneRunner.Load(SpecScenes.Wolf, autoFree: true);
+            ISceneRunner wolfRunnerB = ISceneRunner.Load(SpecScenes.Wolf, autoFree: true);
+            await wolfRunnerA.AwaitIdleFrame();
+
+            var wolfA = (Pawn)wolfRunnerA.Scene();
+            var wolfB = (Pawn)wolfRunnerB.Scene();
+            AssertBool(wolfA.Id != Guid.Empty).IsTrue();
+            AssertBool(wolfB.Id != Guid.Empty).IsTrue();
+            AssertBool(wolfA.Id != wolfB.Id).IsTrue();
+            AssertBool(freshWolf.Id != wolfA.Id).IsTrue();
+
+            Guid restoredId = ValueGenerator.NewUuid(seed: 4242);
+            var snapshot = new PawnSnapshot(
+                PawnSnapshot.CurrentSchemaVersion,
+                restoredId,
+                new HealthSnapshot(wolfA.MaxHealth, wolfA.MaxHealth),
+                FacingDirection.Left,
+                0.0,
+                string.Empty);
+            wolfA.ApplySnapshot(snapshot);
+            AssertThat(wolfA.Id).IsEqual(restoredId);
+            AssertString(wolfA.EntityId).IsEqual(restoredId.ToString());
+
+            var invalidSnapshot = snapshot with { Id = Guid.Empty };
+            AssertThrown(() => wolfA.ApplySnapshot(invalidSnapshot)).IsInstanceOf<ArgumentException>();
+
+            Godot.Collections.Dictionary? entityIdProp = wolfA.GetPropertyList()
+                .FirstOrDefault(prop => prop["name"].AsStringName() == Pawn.PropertyName.EntityId);
+            AssertObject(entityIdProp).IsNotNull();
+            var usage = (PropertyUsageFlags)entityIdProp!["usage"].AsInt64();
+            AssertBool((usage & PropertyUsageFlags.Editor) != 0).IsTrue();
+            AssertBool((usage & PropertyUsageFlags.ReadOnly) != 0).IsTrue();
+            AssertBool((usage & PropertyUsageFlags.Storage) == 0).IsTrue();
+        }
+        finally
+        {
+            if (GodotObject.IsInstanceValid(freshWolf))
+            {
+                freshWolf.Free();
+            }
+        }
     }
 }

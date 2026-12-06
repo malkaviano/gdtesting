@@ -42,6 +42,7 @@ public sealed record PlayerControllerSnapshot(int ActiveSlot) : ControllerSnapsh
 /// </summary>
 public sealed record PawnSnapshot(
     int SchemaVersion,
+    Guid Id,
     HealthSnapshot Health,
     FacingDirection Facing,
     double AttackCooldownRemainingSeconds,

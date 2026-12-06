@@ -94,7 +94,7 @@ public sealed class PawnState
             moveSpeed,
             new HealthState(maxHealth),
             attackCooldownRemaining: 0.0,
-            randomIndex)
+            randomIndex ?? DefaultRandomIndex)
     {
     }
 
@@ -104,10 +104,11 @@ public sealed class PawnState
         float moveSpeed,
         HealthState health,
         double attackCooldownRemaining,
-        Func<int, int>? randomIndex)
+        Func<int, int> randomIndex)
     {
         ArgumentNullException.ThrowIfNull(equippedWeapon);
         ArgumentNullException.ThrowIfNull(health);
+        ArgumentNullException.ThrowIfNull(randomIndex);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(moveSpeed);
         if (!Enum.IsDefined(facing))
         {
@@ -124,20 +125,28 @@ public sealed class PawnState
         MoveSpeed = moveSpeed;
         Health = health;
         _attackCooldownRemaining = health.IsAlive ? attackCooldownRemaining : 0.0;
-        _randomIndex = randomIndex ?? Random.Shared.Next;
+        _randomIndex = randomIndex;
     }
+
+    private static int DefaultRandomIndex(int count) => ValueGenerator.NextInt(0, count);
 
     /// <summary>
     /// Captures durable combat state, folding any active attack recovery into the preserved cooldown without mutating state.
     /// </summary>
-    public PawnSnapshot ToSnapshot(string equippedWeaponPath = "", ControllerSnapshot? controller = null)
+    public PawnSnapshot ToSnapshot(Guid id, string equippedWeaponPath = "", ControllerSnapshot? controller = null)
     {
+        if (id == Guid.Empty)
+        {
+            throw new ArgumentException("Pawn ID cannot be empty.", nameof(id));
+        }
+
         ArgumentNullException.ThrowIfNull(equippedWeaponPath);
         double cooldown = IsAttacking
             ? Math.Max(_attackCooldownRemaining, EquippedWeapon.CooldownSeconds)
             : _attackCooldownRemaining;
         return new PawnSnapshot(
             PawnSnapshot.CurrentSchemaVersion,
+            id,
             Health.ToSnapshot(),
             Facing,
             cooldown,
@@ -162,7 +171,7 @@ public sealed class PawnState
             moveSpeed,
             health,
             snapshot.AttackCooldownRemainingSeconds,
-            randomIndex);
+            randomIndex ?? DefaultRandomIndex);
     }
 
     /// <summary>
