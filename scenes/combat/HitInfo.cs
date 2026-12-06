@@ -10,4 +10,5 @@ public readonly record struct HitInfo(
     Vector2 Knockback,
     Node? Source = null,
     double HoldDurationSeconds = 0.0,
-    Vector2? MeleeImpactPosition = null);
+    Vector2? ImpactPosition = null,
+    bool CausesBloodSplash = false);

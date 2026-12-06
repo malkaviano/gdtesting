@@ -28,7 +28,7 @@ script = ExtResource("1_pawn")
 Faction = 1
 MoveSpeed = 30.0
 MaxHealth = 3
-MeleeImpactScene = ExtResource("blood_splash")
+BloodSplashScene = ExtResource("blood_splash")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1733501444]
 sprite_frames = ExtResource("4_bear_frames")

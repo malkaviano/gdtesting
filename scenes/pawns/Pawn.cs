@@ -34,7 +34,10 @@ public partial class Pawn : CharacterBody2D, IDamageable, IIdentifiable
     public SpriteFrames? UnarmedFrames { get; set; }
 
     [Export]
-    public PackedScene? MeleeImpactScene { get; set; }
+    public bool ShowBloodSplash { get; set; } = true;
+
+    [Export]
+    public PackedScene? BloodSplashScene { get; set; }
 
     /// <summary>
     /// Read-only Inspector display of this pawn's UUID; never stored in scene files.
@@ -407,11 +410,11 @@ public partial class Pawn : CharacterBody2D, IDamageable, IIdentifiable
         {
             _flashTime = HitFlashDuration;
             _anim.SelfModulate = new Color(1.0f, 0.5f, 0.5f);
-            if (hit.MeleeImpactPosition is { } position && MeleeImpactScene is not null)
+            if (ShowBloodSplash && hit.CausesBloodSplash && BloodSplashScene is not null)
             {
-                var splash = MeleeImpactScene.Instantiate<Node2D>();
+                var splash = BloodSplashScene.Instantiate<Node2D>();
                 AddSibling(splash);
-                splash.GlobalPosition = position;
+                splash.GlobalPosition = hit.ImpactPosition ?? BodyCenter;
             }
         }
 

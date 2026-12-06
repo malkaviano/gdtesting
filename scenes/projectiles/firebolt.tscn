@@ -13,5 +13,6 @@ script = ExtResource("script")
 AnimationPrefix = "firebolt"
 Trail = NodePath("Embers")
 ImpactScene = ExtResource("impact")
+CausesBloodSplash = false
 
 [node name="Embers" parent="." instance=ExtResource("trail")]

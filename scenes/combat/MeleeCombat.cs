@@ -103,7 +103,13 @@ internal static class MeleeCombat
                 Vector2? impactPosition = target is Pawn pawn
                     ? FindImpactPosition(pawn.BodyCenter, startCenter, endCenter, melee.Radius)
                     : null;
-                target.ReceiveHit(new HitInfo(melee.Damage, knockback, attacker, holdDurationSeconds, impactPosition));
+                target.ReceiveHit(new HitInfo(
+                    melee.Damage,
+                    knockback,
+                    attacker,
+                    holdDurationSeconds,
+                    ImpactPosition: impactPosition,
+                    CausesBloodSplash: true));
                 hitAny = true;
             }
         }

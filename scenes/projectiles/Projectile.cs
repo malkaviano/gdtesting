@@ -19,6 +19,9 @@ public partial class Projectile : AnimatedSprite2D
     [Export]
     public PackedScene? ImpactScene { get; set; }
 
+    [Export]
+    public bool CausesBloodSplash { get; set; } = true;
+
     private ProjectileFlight? _flight;
     private uint _targetMask;
     private Node? _source;
@@ -70,12 +73,18 @@ public partial class Projectile : AnimatedSprite2D
         {
             System.Numerics.Vector2 dir = _flight.Direction;
             Vector2 knockback = new Vector2(dir.X, dir.Y) * _flight.Spec.Knockback;
-            target.ReceiveHit(new HitInfo(_flight.Spec.Damage, knockback, source));
+            Vector2 impactPosition = hit["position"].AsVector2();
+            target.ReceiveHit(new HitInfo(
+                _flight.Spec.Damage,
+                knockback,
+                source,
+                ImpactPosition: impactPosition,
+                CausesBloodSplash: CausesBloodSplash));
             if (ImpactScene is not null)
             {
                 var impact = ImpactScene.Instantiate<Node2D>();
                 AddSibling(impact);
-                impact.GlobalPosition = hit["position"].AsVector2();
+                impact.GlobalPosition = impactPosition;
             }
             FinishFlight();
             return;
