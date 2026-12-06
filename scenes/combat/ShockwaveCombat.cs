@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Godot;
 using GdTesting.Scenes.Pawns;
+using GdTesting.Scenes.World;
 using GdTesting.Simulation;
 using GdTesting.Simulation.Combat;
 
@@ -31,7 +32,7 @@ internal static class ShockwaveCombat
     }
 
     public static bool Pulse(
-        Pawn source,
+        Pawn attacker,
         FacingDirection facing,
         ShockwaveEffect shockwave,
         Vector2 center,
@@ -40,7 +41,7 @@ internal static class ShockwaveCombat
         bool hitAny = false;
         var direction = facing.ToUnitVector();
         Vector2 fallbackDir = new(direction.X, direction.Y);
-        foreach (var hit in CombatQueries.QueryAttackTargets(source, center, center, shockwave.Radius))
+        foreach (var hit in CombatQueries.QueryAttackTargets(attacker, center, center, shockwave.Radius))
         {
             if (CombatQueries.FindDamageReceiver(hit) is { } target
                 && (alreadyHit is null || alreadyHit.Add(target)))
@@ -53,7 +54,7 @@ internal static class ShockwaveCombat
                 };
                 Vector2 toTarget = targetPos - center;
                 Vector2 knockbackDir = toTarget.LengthSquared() > 0.0001f ? toTarget.Normalized() : fallbackDir;
-                target.ReceiveHit(new HitInfo(shockwave.Damage, knockbackDir * shockwave.Knockback, source));
+                GameMaster.Instance.ApplyHit(new HitInfo(attacker, target, shockwave.Damage, knockbackDir * shockwave.Knockback));
                 hitAny = true;
             }
         }

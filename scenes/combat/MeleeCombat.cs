@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using GdTesting.Scenes.Pawns;
+using GdTesting.Scenes.World;
 using GdTesting.Simulation;
 using GdTesting.Simulation.Combat;
 
@@ -103,10 +104,11 @@ internal static class MeleeCombat
                 Vector2? impactPosition = target is Pawn pawn
                     ? FindImpactPosition(pawn.BodyCenter, startCenter, endCenter, melee.Radius)
                     : null;
-                target.ReceiveHit(new HitInfo(
+                GameMaster.Instance.ApplyHit(new HitInfo(
+                    attacker,
+                    target,
                     melee.Damage,
                     knockback,
-                    attacker,
                     holdDurationSeconds,
                     ImpactPosition: impactPosition,
                     CausesBloodSplash: true));

@@ -1,4 +1,5 @@
 using Godot;
+using GdTesting.Scenes.Pawns;
 using GdTesting.Scenes.Projectiles;
 using GdTesting.Simulation;
 using GdTesting.Simulation.Combat;
@@ -51,7 +52,7 @@ public static class ProjectileLauncher
     /// </summary>
     public static void Fire(
         ProjectileEmitterSpec emitter,
-        Node2D shooter,
+        Pawn shooter,
         Vector2 bodyCenter,
         FacingDirection facing,
         System.Numerics.Vector2? aimDirection,
@@ -70,7 +71,7 @@ public static class ProjectileLauncher
     public static void Fire(
         ProjectileEmitterSpec emitter,
         PackedScene projectileScene,
-        Node2D shooter,
+        Pawn shooter,
         Vector2 bodyCenter,
         FacingDirection facing,
         System.Numerics.Vector2? aimDirection,

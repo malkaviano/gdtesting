@@ -5,6 +5,7 @@ using GdTesting.Scenes.Equipment;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Scenes.Projectiles;
 using GdTesting.Scenes.Weapons;
+using GdTesting.Scenes.World;
 using GdTesting.Simulation;
 using GdTesting.Simulation.Weapons;
 using static GdUnit4.Assertions;
@@ -87,7 +88,7 @@ public sealed class MageSceneSpec
         mage.GetNode<SpellCaster>(nameof(SpellCaster)).CastReleased += (_, _) => releases++;
         await runner.AwaitMillis(100);
         AssertBool(mage.IsAttacking).IsTrue();
-        mage.ReceiveHit(new GdTesting.Scenes.Combat.HitInfo(mage.Health, Vector2.Zero, player));
+        GameMaster.Instance.ApplyHit(new GdTesting.Scenes.Combat.HitInfo(player, mage, mage.Health, Vector2.Zero));
         await runner.AwaitMillis(400);
         AssertBool(GodotObject.IsInstanceValid(mage)).IsFalse();
         AssertInt(releases).IsEqual(0);

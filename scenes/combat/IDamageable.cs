@@ -1,9 +1,9 @@
 namespace GdTesting.Scenes.Combat;
 
 /// <summary>
-/// Generic combat contract implemented by any scene node that can receive damage or knockback.
+/// Combat target contract exposing damage application for resolution through <see cref="World.GameMaster"/>.
 /// </summary>
 public interface IDamageable
 {
-    void ReceiveHit(HitInfo hit);
+    bool ApplyDamage(int amount);
 }

@@ -14,24 +14,24 @@ public partial class DestructibleProp : StaticBody2D, IDamageable
 
     private HealthState _health = null!;
 
+    public bool IsAlive => _health.IsAlive;
+
     public override void _Ready() => _health = new HealthState(MaxHealth);
 
-    public void ReceiveHit(HitInfo hit)
-    {
-        if (hit.Damage > 0 && _health.ApplyDamage(hit.Damage) && !_health.IsAlive)
-        {
-            CollisionLayer = 0;
-            DisableColliders();
-            if (DestroyedTexture is null)
-            {
-                QueueFree();
-                return;
-            }
+    public bool ApplyDamage(int amount) => _health.ApplyDamage(amount);
 
-            var sprite = GetNode<Sprite2D>(nameof(Sprite2D));
-            sprite.Texture = DestroyedTexture;
-            sprite.ZIndex = -1;
-        }
+    internal void DisableCollisions()
+    {
+        CollisionLayer = 0;
+        DisableColliders();
+    }
+
+    internal void BreakIntoDebris()
+    {
+        DisableCollisions();
+        var sprite = GetNode<Sprite2D>(nameof(Sprite2D));
+        sprite.Texture = DestroyedTexture;
+        sprite.ZIndex = -1;
     }
 
     private void DisableColliders()

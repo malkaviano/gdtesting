@@ -4,6 +4,7 @@ using GdTesting.Scenes.Combat;
 using GdTesting.Scenes.Equipment;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Scenes.Props;
+using GdTesting.Scenes.World;
 using GdTesting.Simulation.Combat;
 using GdTesting.Simulation.Weapons;
 using static GdUnit4.Assertions;
@@ -32,8 +33,8 @@ public sealed class DestructiblePropSpec
         var sprite = barrel.GetNode<Sprite2D>(nameof(Sprite2D));
         var collider = barrel.GetNode<CollisionShape2D>("GeometryCollider");
         var intact = sprite.Texture;
-        var hit = new HitInfo(1, Vector2.Zero, pawn);
-        barrel.ReceiveHit(hit);
+        var hit = new HitInfo(pawn, barrel, 1, Vector2.Zero);
+        GameMaster.Instance.ApplyHit(hit);
         AssertObject(sprite.Texture).IsEqual(intact);
         AssertBool(collider.Disabled).IsFalse();
 
@@ -43,7 +44,7 @@ public sealed class DestructiblePropSpec
         AssertObject(collision!.GetCollider()).IsEqual(barrel);
         AssertFloat(pawn.Position.X).IsLess(barrel.Position.X);
 
-        barrel.ReceiveHit(hit);
+        GameMaster.Instance.ApplyHit(hit);
         await runner.AwaitIdleFrame();
         AssertObject(sprite.Texture).IsEqual(barrel.DestroyedTexture!);
         AssertBool(collider.Disabled).IsTrue();

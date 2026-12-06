@@ -1,5 +1,7 @@
 using Godot;
 using GdTesting.Scenes.Combat;
+using GdTesting.Scenes.Pawns;
+using GdTesting.Scenes.World;
 using GdTesting.Simulation;
 using GdTesting.Simulation.Combat;
 
@@ -24,7 +26,7 @@ public partial class Projectile : AnimatedSprite2D
 
     private ProjectileFlight? _flight;
     private uint _targetMask;
-    private Node? _source;
+    private Pawn _attacker = null!;
 
     /// <summary>
     /// Launches the projectile along an arbitrary <paramref name="direction"/> using <paramref name="spriteFacing"/>
@@ -35,22 +37,17 @@ public partial class Projectile : AnimatedSprite2D
         FacingDirection spriteFacing,
         ProjectileSpec spec,
         uint targetMask,
-        Node? source = null)
+        Pawn attacker)
     {
+        ArgumentNullException.ThrowIfNull(attacker);
         _flight = new ProjectileFlight(direction, spec);
         _targetMask = targetMask;
-        _source = source;
+        _attacker = attacker;
         Play(AnimationNames.ForDirection(AnimationPrefix, spriteFacing));
         var frameDirection = spriteFacing.ToUnitVector();
         var spriteForward = new Vector2(frameDirection.X, frameDirection.Y);
         GlobalRotation = spriteForward.AngleTo(new Vector2(_flight.Direction.X, _flight.Direction.Y));
     }
-
-    /// <summary>
-    /// Launches the projectile along cardinal <paramref name="facing"/> against <paramref name="targetMask"/>.
-    /// </summary>
-    public void Launch(FacingDirection facing, ProjectileSpec spec, uint targetMask, Node? source = null) =>
-        Launch(facing.ToUnitVector(), facing, spec, targetMask, source);
 
     public override void _PhysicsProcess(double delta)
     {
@@ -64,28 +61,24 @@ public partial class Projectile : AnimatedSprite2D
 
         using var ray = PhysicsRayQueryParameters2D.Create(GlobalPosition, end, _targetMask);
         ray.HitFromInside = true;
-        Node? source = IsInstanceValid(_source) ? _source : null;
         ray.CollideWithAreas = true;
         ray.CollideWithBodies = false;
 
         var hit = GetWorld2D().DirectSpaceState.IntersectRay(ray);
-        if (CombatQueries.FindDamageReceiver(hit) is { } target && !ReferenceEquals(target, source))
+        if (CombatQueries.FindDamageReceiver(hit) is { } target
+            && !(IsInstanceValid(_attacker) && ReferenceEquals(target, _attacker)))
         {
             System.Numerics.Vector2 dir = _flight.Direction;
             Vector2 knockback = new Vector2(dir.X, dir.Y) * _flight.Spec.Knockback;
             Vector2 impactPosition = hit["position"].AsVector2();
-            target.ReceiveHit(new HitInfo(
+            GameMaster.Instance.ApplyHit(new HitInfo(
+                _attacker,
+                target,
                 _flight.Spec.Damage,
                 knockback,
-                source,
                 ImpactPosition: impactPosition,
-                CausesBloodSplash: CausesBloodSplash));
-            if (ImpactScene is not null)
-            {
-                var impact = ImpactScene.Instantiate<Node2D>();
-                AddSibling(impact);
-                impact.GlobalPosition = impactPosition;
-            }
+                CausesBloodSplash: CausesBloodSplash,
+                ImpactScene: ImpactScene));
             FinishFlight();
             return;
         }

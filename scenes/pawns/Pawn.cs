@@ -13,10 +13,10 @@ using GdTesting.Simulation.Weapons;
 namespace GdTesting.Scenes.Pawns;
 
 /// <summary>
-/// Combat body that applies movement, announces simulation effects, receives hits, and plays animations.
+/// Combat body that applies movement, announces simulation effects, exposes damage primitives to <see cref="GameMaster"/>, and plays animations.
 /// </summary>
 [Tool]
-public partial class Pawn : CharacterBody2D, IDamageable, IIdentifiable
+public partial class Pawn : CharacterBody2D, IDamageable, IKnockbackable, IHoldable, IIdentifiable
 {
     public const string GroupName = "pawns";
     private const double HitFlashDuration = 0.16;
@@ -55,7 +55,6 @@ public partial class Pawn : CharacterBody2D, IDamageable, IIdentifiable
     private EquipmentManager? _equipment;
     private FacingDirection _appliedFacing = PawnState.DefaultFacing;
     private double _flashTime;
-    private readonly HoldLink _holdLink = new();
 
     public Guid Id { get; private set; } = ValueGenerator.NewUuid();
     public PawnState Simulation { get; private set; } = new();
@@ -77,6 +76,7 @@ public partial class Pawn : CharacterBody2D, IDamageable, IIdentifiable
     public IHurtbox Hurtbox => TryResolveHurtbox()
         ?? throw new InvalidOperationException($"Pawn '{Name}' requires a child node implementing {nameof(IHurtbox)}.");
     internal event Action<AttackEffectNotification>? EffectTriggered;
+    internal AnimatedSprite2D? Sprite => _anim;
     internal Vector2 LocalBodyCenter => Hurtbox.LocalCenter;
     public Vector2 BodyCenter => Hurtbox.WorldCenter;
 
@@ -225,7 +225,6 @@ public partial class Pawn : CharacterBody2D, IDamageable, IIdentifiable
 
     public override void _ExitTree()
     {
-        _holdLink.Clear();
         UnbindEquipment(_equipment);
     }
 
@@ -245,11 +244,6 @@ public partial class Pawn : CharacterBody2D, IDamageable, IIdentifiable
             }
         }
 
-        if (!Simulation.IsHeld)
-        {
-            _holdLink.Clear();
-        }
-
         if (Simulation.Facing != _appliedFacing)
         {
             ApplyHurtboxFacing(Simulation.Facing);
@@ -261,11 +255,6 @@ public partial class Pawn : CharacterBody2D, IDamageable, IIdentifiable
         {
             ApplyHurtboxFacing(step.Facing);
         }
-        if (!Simulation.IsHeld)
-        {
-            _holdLink.Clear();
-        }
-
         Vector2 previousPosition = GlobalPosition;
         Velocity = new Vector2(step.Velocity.X, step.Velocity.Y);
         MoveAndSlide();
@@ -374,7 +363,6 @@ public partial class Pawn : CharacterBody2D, IDamageable, IIdentifiable
         Id = snapshot.Id;
         Controller?.RestoreState(snapshot.Controller);
 
-        _holdLink.Clear();
         _flashTime = 0.0;
         _anim.SelfModulate = Colors.White;
 
@@ -397,45 +385,33 @@ public partial class Pawn : CharacterBody2D, IDamageable, IIdentifiable
     }
 
     /// <summary>
-    /// Applies incoming combat damage, knockback, hit flash, and removal on death.
+    /// Applies damage to the pawn simulation and triggers the hit flash when alive.
     /// </summary>
-    public void ReceiveHit(HitInfo hit)
+    public bool ApplyDamage(int amount)
     {
-        if (!Simulation.IsAlive)
+        if (!Simulation.IsAlive || !Simulation.TakeDamage(amount))
+        {
+            return false;
+        }
+
+        _flashTime = HitFlashDuration;
+        _anim.SelfModulate = new Color(1.0f, 0.5f, 0.5f);
+        return true;
+    }
+
+    public void ApplyHold(double durationSeconds)
+    {
+        if (!Simulation.IsAlive || durationSeconds <= 0.0)
         {
             return;
         }
 
-        if (hit.Damage > 0 && Simulation.TakeDamage(hit.Damage))
-        {
-            _flashTime = HitFlashDuration;
-            _anim.SelfModulate = new Color(1.0f, 0.5f, 0.5f);
-            if (ShowBloodSplash && hit.CausesBloodSplash && BloodSplashScene is not null)
-            {
-                var splash = BloodSplashScene.Instantiate<Node2D>();
-                AddSibling(splash);
-                splash.GlobalPosition = hit.ImpactPosition ?? BodyCenter;
-            }
-        }
-
-        if (hit.HoldDurationSeconds > 0.0 && Simulation.IsAlive)
-        {
-            Simulation.ApplyHold(hit.HoldDurationSeconds);
-            _holdLink.Bind(hit.Source, Simulation.ClearHold);
-        }
-
-        if (hit.Knockback != Vector2.Zero && !Simulation.IsHeld)
-        {
-            MoveAndCollide(hit.Knockback);
-        }
-
-        if (!Simulation.IsAlive)
-        {
-            _holdLink.Clear();
-            Corpse.SpawnFrom(this, _anim, Simulation.Facing);
-            QueueFree();
-        }
+        Simulation.ApplyHold(durationSeconds);
     }
+
+    public void ClearHold() => Simulation.ClearHold();
+
+    public void ApplyKnockback(Vector2 knockback) => MoveAndCollide(knockback);
 
     private void ApplyHurtboxFacing(FacingDirection facing)
     {

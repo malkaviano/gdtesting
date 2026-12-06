@@ -50,7 +50,7 @@ public sealed class SceneTransitionSpec
         await sourceRunner.AwaitIdleFrame();
         AssertThat(sourcePlayer.Facing).IsEqual(FacingDirection.Left);
 
-        sourcePlayer.ReceiveHit(new HitInfo(7, Vector2.Zero, sourcePlayer));
+        GameMaster.Instance.ApplyHit(new HitInfo(sourcePlayer, sourcePlayer, 7, Vector2.Zero));
         int expectedHealth = sourcePlayer.Health;
 
         await sourceRunner.SimulateMouseButtonPressed(MouseButton.Left).AwaitInputProcessed();
@@ -104,7 +104,7 @@ public sealed class SceneTransitionSpec
         sourceWolf.SetPhysicsProcess(false);
         sourceWolf.Simulation.SetFacing(FacingDirection.Up);
         sourceWolf.Hurtbox.SetFacing(FacingDirection.Up);
-        sourceWolf.ReceiveHit(new HitInfo(1, Vector2.Zero, sourceWolf));
+        GameMaster.Instance.ApplyHit(new HitInfo(sourceWolf, sourceWolf, 1, Vector2.Zero));
 
         string json = PawnSnapshotSerializer.Serialize(sourceWolf.CaptureSnapshot());
         PawnSnapshot restored = PawnSnapshotSerializer.Deserialize(json);
@@ -190,7 +190,7 @@ public sealed class SceneTransitionSpec
 
         // Take damage, equip crossbow, leave an active bolt in flight + active cooldown, and step onto ReturnPad.
         arena.GetNode<Pawn>(SceneNodeNames.Wolf).SetPhysicsProcess(false);
-        arenaPlayer.ReceiveHit(new HitInfo(9, Vector2.Zero, arenaPlayer));
+        GameMaster.Instance.ApplyHit(new HitInfo(arenaPlayer, arenaPlayer, 9, Vector2.Zero));
         int departedHealth = arenaPlayer.Health;
 
         await arenaRunner.SimulateKeyPressed(Key.Key3).AwaitInputProcessed();

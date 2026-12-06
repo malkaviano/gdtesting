@@ -6,6 +6,7 @@ using GdTesting.Scenes.Enemies;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Scenes.Player;
 using GdTesting.Scenes.Projectiles;
+using GdTesting.Scenes.World;
 using GdTesting.Simulation;
 using GdTesting.Simulation.Weapons;
 using static GdUnit4.Assertions;
@@ -164,8 +165,9 @@ public sealed class SkeletonSceneSpec
         ISceneRunner wolfRunner = ISceneRunner.Load(SpecScenes.WolfArena, autoFree: true);
         await wolfRunner.AwaitIdleFrame();
         var world = wolfRunner.Scene();
+        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
         var wolf = world.GetNode<Pawn>(SceneNodeNames.Wolf);
-        wolf.ReceiveHit(new GdTesting.Scenes.Combat.HitInfo(wolf.Health, Vector2.Zero));
+        GameMaster.Instance.ApplyHit(new GdTesting.Scenes.Combat.HitInfo(player, wolf, wolf.Health, Vector2.Zero));
         await wolfRunner.AwaitIdleFrame();
 
         AssertInt(world.GetChildren().OfType<Corpse>().Count()).IsEqual(0);
