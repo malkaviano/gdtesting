@@ -7,13 +7,13 @@ namespace GdTesting.Simulation.Tests;
 public sealed class ArmorCatalogTests
 {
     [Fact]
-    public void CatalogDefinesHelmetsCuirassesAndPantsWithValidPaths()
+    public void CatalogDefinesHelmetsCuirassesPantsAndBootsWithValidPaths()
     {
-        Assert.Equal(7, ArmorCatalog.All.Count);
+        Assert.Equal(9, ArmorCatalog.All.Count);
         Assert.Equal(3, ArmorCatalog.ForPosition(ArmorPosition.HELMET).Count);
         Assert.Equal(2, ArmorCatalog.ForPosition(ArmorPosition.CUIRASS).Count);
         Assert.Equal(2, ArmorCatalog.ForPosition(ArmorPosition.GREAVES).Count);
-        Assert.Empty(ArmorCatalog.ForPosition(ArmorPosition.BOOTS));
+        Assert.Equal(2, ArmorCatalog.ForPosition(ArmorPosition.BOOTS).Count);
 
         Assert.Equal("Cloth Hood", ArmorCatalog.Get(ArmorId.Hood).Name);
         Assert.Equal("res://assets/sprites/helmet_hood_32x32.png", ArmorCatalog.Get(ArmorId.Hood).OverlayTexturePath);
@@ -43,6 +43,16 @@ public sealed class ArmorCatalogTests
         Assert.Equal("res://assets/sprites/pants_plate_lut.png", platePants.OverlayTexturePath);
         Assert.Null(platePants.PaletteTexturePath);
 
+        ArmorDefinition ironBoots = ArmorCatalog.Get(ArmorId.IronBoots);
+        Assert.Equal("Iron Boots", ironBoots.Name);
+        Assert.Equal("res://assets/sprites/boots_iron_lut.png", ironBoots.OverlayTexturePath);
+        Assert.Null(ironBoots.PaletteTexturePath);
+
+        ArmorDefinition rangerBoots = ArmorCatalog.Get(ArmorId.RangerBoots);
+        Assert.Equal("Ranger Boots", rangerBoots.Name);
+        Assert.Equal("res://assets/sprites/boots_ranger_lut.png", rangerBoots.OverlayTexturePath);
+        Assert.Null(rangerBoots.PaletteTexturePath);
+
         Assert.False(ArmorCatalog.TryGet(ArmorId.None, out ArmorDefinition? missing));
         Assert.Null(missing);
         Assert.Throws<ArgumentOutOfRangeException>(() => ArmorCatalog.Get(ArmorId.None));
@@ -55,11 +65,12 @@ public sealed class ArmorCatalogTests
         ArmorLoadout loadout = ArmorLoadout.Empty
             .With(ArmorPosition.HELMET, ArmorId.FullHelm)
             .With(ArmorPosition.CUIRASS, ArmorId.PlateArmor)
-            .With(ArmorPosition.GREAVES, ArmorId.LeatherPants);
+            .With(ArmorPosition.GREAVES, ArmorId.LeatherPants)
+            .With(ArmorPosition.BOOTS, ArmorId.IronBoots);
         Assert.Equal(ArmorId.FullHelm, loadout.Get(ArmorPosition.HELMET));
         Assert.Equal(ArmorId.PlateArmor, loadout.Get(ArmorPosition.CUIRASS));
         Assert.Equal(ArmorId.LeatherPants, loadout.Get(ArmorPosition.GREAVES));
-        Assert.Equal(ArmorId.None, loadout.Get(ArmorPosition.BOOTS));
+        Assert.Equal(ArmorId.IronBoots, loadout.Get(ArmorPosition.BOOTS));
         Assert.Equal(ArmorId.None, ArmorLoadout.Empty.Helmet);
     }
 

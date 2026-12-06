@@ -21,6 +21,8 @@ public sealed class BodyArmorSpec
     [TestCase(ArmorId.PlateArmor, 128, 32, 7, 1)]
     [TestCase(ArmorId.LeatherPants, 4, 5, 0, 0)]
     [TestCase(ArmorId.PlatePants, 4, 5, 0, 0)]
+    [TestCase(ArmorId.IronBoots, 5, 6, 0, 0)]
+    [TestCase(ArmorId.RangerBoots, 5, 6, 0, 0)]
     public void RegisteredBodyArmorTexturesMatchExpectedDimensions(
         ArmorId armorId,
         int expectedWidth,
@@ -62,23 +64,28 @@ public sealed class BodyArmorSpec
 
         AssertThat(equipment.CuirassId).IsEqual(ArmorId.None);
         AssertThat(equipment.GreavesId).IsEqual(ArmorId.None);
+        AssertThat(equipment.BootsId).IsEqual(ArmorId.None);
         AssertBool(bodyOverlay.HasBodyArmor).IsFalse();
         AssertObject(anim.Material).IsNull();
 
-        // Equip Cap (H x2) + LeatherArmor (C x1) + PlatePants (P x2) as an arbitrary permutation.
+        // Equip Cap (H x2) + LeatherArmor (C x1) + PlatePants (P x2) + IronBoots (B x1).
         await runner.SimulateKeyPressed(Key.H).AwaitInputProcessed();
         await runner.SimulateKeyPressed(Key.H).AwaitInputProcessed();
         await runner.SimulateKeyPressed(Key.C).AwaitInputProcessed();
         await runner.SimulateKeyPressed(Key.P).AwaitInputProcessed();
         await runner.SimulateKeyPressed(Key.P).AwaitInputProcessed();
+        await runner.SimulateKeyPressed(Key.B).AwaitInputProcessed();
 
         EquippedArmor leatherArmorNode = equipment.CuirassItem!;
         EquippedArmor platePantsNode = equipment.GreavesItem!;
+        EquippedArmor ironBootsNode = equipment.BootsItem!;
         AssertThat(equipment.HelmetId).IsEqual(ArmorId.Cap);
         AssertThat(equipment.CuirassId).IsEqual(ArmorId.LeatherArmor);
         AssertThat(equipment.GreavesId).IsEqual(ArmorId.PlatePants);
+        AssertThat(equipment.BootsId).IsEqual(ArmorId.IronBoots);
         AssertObject(leatherArmorNode.GetParent()).IsEqual(equipment.Cuirass!);
         AssertObject(platePantsNode.GetParent()).IsEqual(equipment.Greaves!);
+        AssertObject(ironBootsNode.GetParent()).IsEqual(equipment.Boots!);
         AssertBool(helmetOverlay.Visible).IsTrue();
         AssertBool(bodyOverlay.HasBodyArmor).IsTrue();
 
@@ -87,33 +94,42 @@ public sealed class BodyArmorSpec
         AssertBool(mat!.GetShaderParameter("cuirass_enabled").AsBool()).IsTrue();
         AssertBool(mat.GetShaderParameter("sleeve_lut_enabled").AsBool()).IsTrue();
         AssertBool(mat.GetShaderParameter("pants_enabled").AsBool()).IsTrue();
+        AssertBool(mat.GetShaderParameter("boots_enabled").AsBool()).IsTrue();
 
-        // Cycle C -> PlateArmor and verify previous node retired cleanly without altering Helmet or Greaves.
+        // Cycle C -> PlateArmor and B -> RangerBoots without altering Helmet or Greaves.
         await runner.SimulateKeyPressed(Key.C).AwaitInputProcessed();
+        await runner.SimulateKeyPressed(Key.B).AwaitInputProcessed();
         AssertThat(equipment.CuirassId).IsEqual(ArmorId.PlateArmor);
+        AssertThat(equipment.BootsId).IsEqual(ArmorId.RangerBoots);
         AssertThat(equipment.HelmetId).IsEqual(ArmorId.Cap);
         AssertThat(equipment.GreavesId).IsEqual(ArmorId.PlatePants);
         await runner.AwaitIdleFrame();
         AssertBool(GodotObject.IsInstanceValid(leatherArmorNode)).IsFalse();
+        AssertBool(GodotObject.IsInstanceValid(ironBootsNode)).IsFalse();
 
-        // Cooldown lock prevents C and P armor swaps while attacking or recovering.
+        // Cooldown lock prevents C, P, and B armor swaps while attacking or recovering.
         AssertBool(player.TryTriggerAttack()).IsTrue();
         await runner.SimulateKeyPressed(Key.C).AwaitInputProcessed();
         await runner.SimulateKeyPressed(Key.P).AwaitInputProcessed();
+        await runner.SimulateKeyPressed(Key.B).AwaitInputProcessed();
         AssertThat(equipment.CuirassId).IsEqual(ArmorId.PlateArmor);
         AssertThat(equipment.GreavesId).IsEqual(ArmorId.PlatePants);
+        AssertThat(equipment.BootsId).IsEqual(ArmorId.RangerBoots);
 
         await runner.AwaitMillis(550);
         AssertBool(player.CanChangeWeapon).IsTrue();
 
-        // Unequip both C and P via cycling back to None -> ShaderMaterial clears off AnimatedSprite2D.
+        // Unequip C, P, and B back to None -> ShaderMaterial clears off AnimatedSprite2D.
         await runner.SimulateKeyPressed(Key.C).AwaitInputProcessed();
         await runner.SimulateKeyPressed(Key.P).AwaitInputProcessed();
+        await runner.SimulateKeyPressed(Key.B).AwaitInputProcessed();
         AssertThat(equipment.CuirassId).IsEqual(ArmorId.None);
         AssertThat(equipment.GreavesId).IsEqual(ArmorId.None);
+        AssertThat(equipment.BootsId).IsEqual(ArmorId.None);
         AssertThat(equipment.HelmetId).IsEqual(ArmorId.Cap);
         AssertObject(equipment.CuirassItem).IsNull();
         AssertObject(equipment.GreavesItem).IsNull();
+        AssertObject(equipment.BootsItem).IsNull();
         AssertBool(bodyOverlay.HasBodyArmor).IsFalse();
         AssertObject(anim.Material).IsNull();
     }
@@ -169,13 +185,15 @@ public sealed class BodyArmorSpec
         var source = (Pawn)runner.Scene();
         var sourceEquipment = (HumanEquipment)source.Equipment;
         AssertBool(sourceEquipment.EquipArmor(ArmorId.FullHelm)).IsTrue();
-        AssertBool(sourceEquipment.EquipArmor(ArmorId.LeatherArmor)).IsTrue();
+        AssertBool(sourceEquipment.EquipArmor(ArmorId.PlateArmor)).IsTrue();
         AssertBool(sourceEquipment.EquipArmor(ArmorId.PlatePants)).IsTrue();
+        AssertBool(sourceEquipment.EquipArmor(ArmorId.IronBoots)).IsTrue();
 
         PawnSnapshot saved = PawnSnapshotSerializer.Deserialize(PawnSnapshotSerializer.Serialize(source.CaptureSnapshot()));
         AssertThat(saved.Equipment!.Helmet).IsEqual(ArmorId.FullHelm);
-        AssertThat(saved.Equipment.Cuirass).IsEqual(ArmorId.LeatherArmor);
+        AssertThat(saved.Equipment.Cuirass).IsEqual(ArmorId.PlateArmor);
         AssertThat(saved.Equipment.Greaves).IsEqual(ArmorId.PlatePants);
+        AssertThat(saved.Equipment.Boots).IsEqual(ArmorId.IronBoots);
 
         ISceneRunner destRunner = ISceneRunner.Load(SpecScenes.Player, autoFree: true);
         await destRunner.AwaitIdleFrame();
@@ -186,10 +204,12 @@ public sealed class BodyArmorSpec
 
         dest.ApplySnapshot(saved);
         AssertThat(destEquipment.HelmetId).IsEqual(ArmorId.FullHelm);
-        AssertThat(destEquipment.CuirassId).IsEqual(ArmorId.LeatherArmor);
+        AssertThat(destEquipment.CuirassId).IsEqual(ArmorId.PlateArmor);
         AssertThat(destEquipment.GreavesId).IsEqual(ArmorId.PlatePants);
-        AssertThat(destBodyOverlay.CuirassId).IsEqual(ArmorId.LeatherArmor);
+        AssertThat(destEquipment.BootsId).IsEqual(ArmorId.IronBoots);
+        AssertThat(destBodyOverlay.CuirassId).IsEqual(ArmorId.PlateArmor);
         AssertThat(destBodyOverlay.GreavesId).IsEqual(ArmorId.PlatePants);
+        AssertThat(destBodyOverlay.BootsId).IsEqual(ArmorId.IronBoots);
         AssertObject(destAnim.Material).IsNotNull();
 
         ISceneRunner wolfRunner = ISceneRunner.Load(SpecScenes.Wolf, autoFree: true);
@@ -201,7 +221,7 @@ public sealed class BodyArmorSpec
             new HealthSnapshot(wolf.MaxHealth, wolf.MaxHealth),
             FacingDirection.Right,
             0.0,
-            new EquipmentSnapshot(WeaponId.WolfBite, WeaponId.None, ArmorId.None, ArmorId.LeatherArmor, ArmorId.None));
+            new EquipmentSnapshot(WeaponId.WolfBite, WeaponId.None, ArmorId.None, ArmorId.None, ArmorId.None, ArmorId.IronBoots));
         AssertThrown(() => wolf.Equipment.RestoreSnapshot(wolfSnapshot.Equipment)).IsInstanceOf<InvalidOperationException>();
     }
 
@@ -219,14 +239,17 @@ public sealed class BodyArmorSpec
 
         equipment.Cuirass!.InitialArmor = ArmorId.PlateArmor;
         equipment.Greaves!.InitialArmor = ArmorId.LeatherPants;
+        equipment.Boots!.InitialArmor = ArmorId.RangerBoots;
         AssertBool(preview.SyncFromPawn()).IsTrue();
         AssertBool(bodyOverlay.HasBodyArmor).IsTrue();
         AssertThat(bodyOverlay.CuirassId).IsEqual(ArmorId.PlateArmor);
         AssertThat(bodyOverlay.GreavesId).IsEqual(ArmorId.LeatherPants);
+        AssertThat(bodyOverlay.BootsId).IsEqual(ArmorId.RangerBoots);
         AssertObject(anim.Material).IsNotNull();
 
         equipment.Cuirass.InitialArmor = ArmorId.None;
         equipment.Greaves.InitialArmor = ArmorId.None;
+        equipment.Boots.InitialArmor = ArmorId.None;
         AssertBool(preview.SyncFromPawn()).IsTrue();
         AssertBool(bodyOverlay.HasBodyArmor).IsFalse();
         AssertObject(anim.Material).IsNull();

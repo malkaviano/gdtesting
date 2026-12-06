@@ -13,4 +13,6 @@ public enum ArmorId
     PlateArmor = 5,
     LeatherPants = 6,
     PlatePants = 7,
+    IronBoots = 8,
+    RangerBoots = 9,
 }

@@ -72,7 +72,8 @@ public partial class MainWeaponEquipment : EquipmentManager
         if (snapshot is { OffHandWeapon: not WeaponId.None }
             || snapshot is { Helmet: not ArmorId.None }
             || snapshot is { Cuirass: not ArmorId.None }
-            || snapshot is { Greaves: not ArmorId.None })
+            || snapshot is { Greaves: not ArmorId.None }
+            || snapshot is { Boots: not ArmorId.None })
         {
             throw new InvalidOperationException("Humanoid off-hand or armor equipment cannot be restored into MainWeaponEquipment.");
         }

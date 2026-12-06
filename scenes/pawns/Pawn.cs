@@ -340,7 +340,7 @@ public partial class Pawn : CharacterBody2D, IDamageable, IKnockbackable, IHolda
 
         if (_anim.GetNodeOrNull<BodyArmorOverlay>(nameof(BodyArmorOverlay)) is { } bodyArmorOverlay)
         {
-            bodyArmorOverlay.SetBodyArmor(armor.Cuirass, armor.Greaves);
+            bodyArmorOverlay.SetBodyArmor(armor.Cuirass, armor.Greaves, armor.Boots);
             bodyArmorOverlay.SyncPose(Simulation.Facing, WeaponKind);
         }
     }

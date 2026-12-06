@@ -51,6 +51,8 @@ public static class ArmorCatalog
             new ArmorDefinition(ArmorId.PlateArmor, "Plate Armor", ArmorPosition.CUIRASS, "res://assets/sprites/cuirass_plate_32x32.png", "res://assets/sprites/cuirass_plate_sleeves.png"),
             new ArmorDefinition(ArmorId.LeatherPants, "Leather Pants", ArmorPosition.GREAVES, "res://assets/sprites/pants_leather_lut.png"),
             new ArmorDefinition(ArmorId.PlatePants, "Plate Pants", ArmorPosition.GREAVES, "res://assets/sprites/pants_plate_lut.png"),
+            new ArmorDefinition(ArmorId.IronBoots, "Iron Boots", ArmorPosition.BOOTS, "res://assets/sprites/boots_iron_lut.png"),
+            new ArmorDefinition(ArmorId.RangerBoots, "Ranger Boots", ArmorPosition.BOOTS, "res://assets/sprites/boots_ranger_lut.png"),
         ];
 
         var map = new Dictionary<ArmorId, ArmorDefinition>(definitions.Length);

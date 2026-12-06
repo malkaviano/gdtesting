@@ -6,7 +6,7 @@ using GdTesting.Simulation.Weapons;
 namespace GdTesting.Scenes.Pawns;
 
 /// <summary>
-/// Shader-driven cuirass, sleeve, and greaves/pants layer synchronized frame-for-frame with its parent <see cref="AnimatedSprite2D"/> and <see cref="Pawn"/>.
+/// Shader-driven cuirass, sleeve, greaves/pants, and boots layer synchronized frame-for-frame with its parent <see cref="AnimatedSprite2D"/> and <see cref="Pawn"/>.
 /// </summary>
 [Tool]
 public partial class BodyArmorOverlay : Node
@@ -19,6 +19,8 @@ public partial class BodyArmorOverlay : Node
     private static readonly StringName ParamSleeveLut = "sleeve_lut";
     private static readonly StringName ParamPantsEnabled = "pants_enabled";
     private static readonly StringName ParamPantsLut = "pants_lut";
+    private static readonly StringName ParamBootsEnabled = "boots_enabled";
+    private static readonly StringName ParamBootsLut = "boots_lut";
     private static readonly StringName ParamFrameRegion = "frame_region";
     private static readonly StringName ParamTorsoFacing = "torso_facing";
     private static readonly StringName ParamTorsoOffset = "torso_offset";
@@ -28,10 +30,12 @@ public partial class BodyArmorOverlay : Node
     private ShaderMaterial? _material;
     private ArmorId _cuirassId = ArmorId.None;
     private ArmorId _greavesId = ArmorId.None;
+    private ArmorId _bootsId = ArmorId.None;
 
     public ArmorId CuirassId => _cuirassId;
     public ArmorId GreavesId => _greavesId;
-    public bool HasBodyArmor => _cuirassId != ArmorId.None || _greavesId != ArmorId.None;
+    public ArmorId BootsId => _bootsId;
+    public bool HasBodyArmor => _cuirassId != ArmorId.None || _greavesId != ArmorId.None || _bootsId != ArmorId.None;
     public ShaderMaterial? ActiveMaterial => HasBodyArmor ? _material : null;
 
     public override void _EnterTree()
@@ -84,15 +88,17 @@ public partial class BodyArmorOverlay : Node
     }
 
     /// <summary>
-    /// Applies or clears the cuirass and greaves/pants shader overlays.
+    /// Applies or clears the cuirass, greaves/pants, and boots shader overlays.
     /// </summary>
-    public void SetBodyArmor(ArmorId cuirassId, ArmorId greavesId)
+    public void SetBodyArmor(ArmorId cuirassId, ArmorId greavesId, ArmorId bootsId = ArmorId.None)
     {
         ArmorDefinition? cuirassDef = ResolveSlotDefinition(cuirassId, ArmorPosition.CUIRASS);
         ArmorDefinition? greavesDef = ResolveSlotDefinition(greavesId, ArmorPosition.GREAVES);
+        ArmorDefinition? bootsDef = ResolveSlotDefinition(bootsId, ArmorPosition.BOOTS);
 
         _cuirassId = cuirassId;
         _greavesId = greavesId;
+        _bootsId = bootsId;
 
         if (!HasBodyArmor)
         {
@@ -101,6 +107,7 @@ public partial class BodyArmorOverlay : Node
                 _material.SetShaderParameter(ParamCuirassEnabled, false);
                 _material.SetShaderParameter(ParamSleeveLutEnabled, false);
                 _material.SetShaderParameter(ParamPantsEnabled, false);
+                _material.SetShaderParameter(ParamBootsEnabled, false);
             }
 
             if (_anim is not null && ReferenceEquals(_anim.Material, _material))
@@ -144,6 +151,17 @@ public partial class BodyArmorOverlay : Node
         else
         {
             material.SetShaderParameter(ParamPantsEnabled, false);
+        }
+
+        if (bootsDef is not null)
+        {
+            Texture2D bootsTex = LoadRequiredTexture(bootsDef.OverlayTexturePath, bootsId);
+            material.SetShaderParameter(ParamBootsEnabled, true);
+            material.SetShaderParameter(ParamBootsLut, bootsTex);
+        }
+        else
+        {
+            material.SetShaderParameter(ParamBootsEnabled, false);
         }
 
         if (_anim is not null && !ReferenceEquals(_anim.Material, material))

@@ -160,7 +160,7 @@ public partial class PawnPreview : Node
 
         if (anim.GetNodeOrNull<BodyArmorOverlay>(nameof(BodyArmorOverlay)) is { } bodyArmorOverlay)
         {
-            bodyArmorOverlay.SetBodyArmor(initialArmor.Cuirass, initialArmor.Greaves);
+            bodyArmorOverlay.SetBodyArmor(initialArmor.Cuirass, initialArmor.Greaves, initialArmor.Boots);
             bodyArmorOverlay.SyncPose(facing, weaponKind);
         }
         return true;

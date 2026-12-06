@@ -1,4 +1,4 @@
-"""Draw 4-direction 32x32 cuirass strips, sleeve LUTs, and 4x5 pants LUTs for Leather Armor and Plate Armor."""
+"""Draw 4-direction 32x32 cuirass strips, sleeve LUTs, 4x5 pants LUTs, and 5x6 boots LUTs."""
 from pathlib import Path
 from PIL import Image
 
@@ -78,6 +78,25 @@ PLATE_PANTS_LUT = (
     (_rgba("#212633"), _rgba("#7483a1"), _rgba("#a8b7d4"), _rgba("#e6eefc")),  # y=24 knee-cop
     (_rgba("#212633"), _rgba("#434c61"), _rgba("#63708a"), _rgba("#94a3c2")),  # y=25 knee crease
     (_rgba("#212633"), _rgba("#63708a"), _rgba("#8c9bb8"), _rgba("#c5d2e8")),  # y=26 lower greave
+)
+
+# Rows correspond to local_y = 25..30; cols correspond to [out_boot, sole, boot_shd, boot_mid, boot_hi].
+IRON_BOOTS_LUT = (
+    (_rgba("#212633"), _rgba("#2d3345"), _rgba("#58647d"), _rgba("#8c9bb8"), _rgba("#d6a64f")),  # y=25
+    (_rgba("#212633"), _rgba("#2d3345"), _rgba("#58647d"), _rgba("#8c9bb8"), _rgba("#d6a64f")),  # y=26
+    (_rgba("#212633"), _rgba("#2d3345"), _rgba("#63708a"), _rgba("#9aa8c4"), _rgba("#d6a64f")),  # y=27 ankle trim
+    (_rgba("#212633"), _rgba("#2d3345"), _rgba("#58647d"), _rgba("#8c9bb8"), _rgba("#e6eefc")),  # y=28 steel toe
+    (_rgba("#212633"), _rgba("#282e3d"), _rgba("#434c61"), _rgba("#63708a"), _rgba("#8c9bb8")),  # y=29 iron sole
+    (_rgba("#212633"), _rgba("#212633"), _rgba("#212633"), _rgba("#212633"), _rgba("#212633")),  # y=30
+)
+
+RANGER_BOOTS_LUT = (
+    (_rgba("#1c2b22"), _rgba("#2e2018"), _rgba("#355842"), _rgba("#4a7859"), _rgba("#c9a267")),  # y=25
+    (_rgba("#1c2b22"), _rgba("#2e2018"), _rgba("#355842"), _rgba("#4a7859"), _rgba("#c9a267")),  # y=26
+    (_rgba("#1c2b22"), _rgba("#2e2018"), _rgba("#355842"), _rgba("#4a7859"), _rgba("#c9a267")),  # y=27 tan cuff
+    (_rgba("#1c2b22"), _rgba("#2e2018"), _rgba("#355842"), _rgba("#4a7859"), _rgba("#689e75")),  # y=28 green leather
+    (_rgba("#1c2b22"), _rgba("#261913"), _rgba("#3d2a1f"), _rgba("#573d2d"), _rgba("#75553e")),  # y=29 dark trail sole
+    (_rgba("#1c2b22"), _rgba("#1c2b22"), _rgba("#1c2b22"), _rgba("#1c2b22"), _rgba("#1c2b22")),  # y=30
 )
 
 
@@ -399,6 +418,8 @@ def main() -> None:
     _save_lut_1d("cuirass_plate_sleeves.png", PLATE_SLEEVE_LUT)
     _save_lut_2d("pants_leather_lut.png", LEATHER_PANTS_LUT)
     _save_lut_2d("pants_plate_lut.png", PLATE_PANTS_LUT)
+    _save_lut_2d("boots_iron_lut.png", IRON_BOOTS_LUT)
+    _save_lut_2d("boots_ranger_lut.png", RANGER_BOOTS_LUT)
 
 
 if __name__ == "__main__":

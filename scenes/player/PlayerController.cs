@@ -38,6 +38,9 @@ public partial class PlayerController : PawnController
     public Godot.Collections.Array<ArmorId> GreavesCycle { get; set; } = [];
 
     [Export]
+    public Godot.Collections.Array<ArmorId> BootsCycle { get; set; } = [];
+
+    [Export]
     public int InitialSlot { get; set; } = 0;
 
     public int ActiveSlot { get; private set; } = -1;
@@ -99,6 +102,9 @@ public partial class PlayerController : PawnController
                     break;
                 case Key.P:
                     CycleArmorSlot(ArmorPosition.GREAVES, GreavesCycle);
+                    break;
+                case Key.B:
+                    CycleArmorSlot(ArmorPosition.BOOTS, BootsCycle);
                     break;
                 case Key.Space:
                 case Key.J:

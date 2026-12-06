@@ -6,6 +6,8 @@ uniform bool sleeve_lut_enabled = false;
 uniform sampler2D sleeve_lut : filter_nearest, repeat_disable;
 uniform bool pants_enabled = false;
 uniform sampler2D pants_lut : filter_nearest, repeat_disable;
+uniform bool boots_enabled = false;
+uniform sampler2D boots_lut : filter_nearest, repeat_disable;
 uniform vec4 frame_region = vec4(0.0, 0.0, 32.0, 32.0);
 uniform int torso_facing = 0;
 uniform vec2 torso_offset = vec2(0.0, 0.0);
@@ -37,6 +39,29 @@ bool is_pant_fill(vec4 sample_col) {
 
 bool is_out_dark(vec3 rgb) {
     return col_eq(rgb, vec3(22.0, 24.0, 38.0) / 255.0);
+}
+
+int match_boot_slot(vec3 rgb) {
+    if (col_eq(rgb, vec3(38.0, 22.0, 20.0) / 255.0)) {
+        return 0; // out_boot
+    }
+    if (col_eq(rgb, vec3(48.0, 30.0, 26.0) / 255.0)) {
+        return 1; // sole
+    }
+    if (col_eq(rgb, vec3(82.0, 46.0, 32.0) / 255.0)) {
+        return 2; // boot_shd
+    }
+    if (col_eq(rgb, vec3(122.0, 72.0, 44.0) / 255.0)) {
+        return 3; // boot_mid
+    }
+    if (col_eq(rgb, vec3(164.0, 104.0, 66.0) / 255.0)) {
+        return 4; // boot_hi
+    }
+    return -1;
+}
+
+bool is_boot_fill(vec4 sample_col) {
+    return sample_col.a > 0.5 && match_boot_slot(sample_col.rgb) >= 1;
 }
 
 int match_tunic_slot(vec3 rgb) {
@@ -101,6 +126,13 @@ bool has_cardinal_pant_neighbor(sampler2D tex, vec2 uv, vec2 px_size) {
         || is_pant_fill(texture(tex, uv + vec2(0.0, -px_size.y)));
 }
 
+bool has_cardinal_boot_neighbor(sampler2D tex, vec2 uv, vec2 px_size) {
+    return is_boot_fill(texture(tex, uv + vec2(px_size.x, 0.0)))
+        || is_boot_fill(texture(tex, uv + vec2(-px_size.x, 0.0)))
+        || is_boot_fill(texture(tex, uv + vec2(0.0, px_size.y)))
+        || is_boot_fill(texture(tex, uv + vec2(0.0, -px_size.y)));
+}
+
 bool has_tunic_neighbor(sampler2D tex, vec2 uv, vec2 px_size) {
     return is_tunic_cloth(texture(tex, uv + vec2(px_size.x, 0.0)))
         || is_tunic_cloth(texture(tex, uv + vec2(-px_size.x, 0.0)))
@@ -141,6 +173,7 @@ void fragment() {
         vec2 sheet_px = floor(UV / TEXTURE_PIXEL_SIZE);
         vec2 local_px = (sheet_px - frame_region.xy) - (frame_region.zw - vec2(32.0)) * 0.5;
 
+        bool pant_claimed = false;
         if (pants_enabled) {
             int pant_slot = match_pant_slot(base.rgb);
             if (pant_slot < 0 && local_px.y <= 26.5 && is_out_dark(base.rgb)
@@ -148,9 +181,23 @@ void fragment() {
                 pant_slot = 0;
             }
             if (pant_slot >= 0) {
+                pant_claimed = true;
                 float u = (float(pant_slot) + 0.5) / 4.0;
                 float v = (clamp(local_px.y - 22.0, 0.0, 4.0) + 0.5) / 5.0;
                 result.rgb = texture(pants_lut, vec2(u, v)).rgb;
+            }
+        }
+
+        if (boots_enabled && !pant_claimed) {
+            int boot_slot = match_boot_slot(base.rgb);
+            if (boot_slot < 0 && local_px.y >= 24.5 && is_out_dark(base.rgb)
+                && has_cardinal_boot_neighbor(TEXTURE, UV, TEXTURE_PIXEL_SIZE)) {
+                boot_slot = 0;
+            }
+            if (boot_slot >= 0) {
+                float u = (float(boot_slot) + 0.5) / 5.0;
+                float v = (clamp(local_px.y - 25.0, 0.0, 5.0) + 0.5) / 6.0;
+                result.rgb = texture(boots_lut, vec2(u, v)).rgb;
             }
         }
 

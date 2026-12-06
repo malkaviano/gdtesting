@@ -38,6 +38,8 @@ public partial class HumanEquipment : EquipmentManager
     public EquippedArmor? CuirassItem => Cuirass?.Item;
     public ArmorId GreavesId => ActiveArmor.Greaves;
     public EquippedArmor? GreavesItem => Greaves?.Item;
+    public ArmorId BootsId => ActiveArmor.Boots;
+    public EquippedArmor? BootsItem => Boots?.Item;
 
     public override IReadOnlyList<EquipmentSlot> Slots
     {
@@ -124,7 +126,8 @@ public partial class HumanEquipment : EquipmentManager
 
         ApplyArmorSlot(ArmorPosition.HELMET, initial.Helmet, forceRespawn: false, notify: false);
         ApplyArmorSlot(ArmorPosition.CUIRASS, initial.Cuirass, forceRespawn: false, notify: false);
-        ApplyArmorSlot(ArmorPosition.GREAVES, initial.Greaves, forceRespawn: false, notify: true);
+        ApplyArmorSlot(ArmorPosition.GREAVES, initial.Greaves, forceRespawn: false, notify: false);
+        ApplyArmorSlot(ArmorPosition.BOOTS, initial.Boots, forceRespawn: false, notify: true);
         return true;
     }
 
@@ -206,7 +209,7 @@ public partial class HumanEquipment : EquipmentManager
     }
 
     public override EquipmentSnapshot CaptureSnapshot() =>
-        new(MainWeaponId, OffHandWeaponId, HelmetId, CuirassId, GreavesId);
+        new(MainWeaponId, OffHandWeaponId, HelmetId, CuirassId, GreavesId, BootsId);
 
     public override Weapon RestoreSnapshot(EquipmentSnapshot? snapshot)
     {
@@ -216,6 +219,7 @@ public partial class HumanEquipment : EquipmentManager
         ArmorId helmetId = snapshot?.Helmet ?? ArmorId.None;
         ArmorId cuirassId = snapshot?.Cuirass ?? ArmorId.None;
         ArmorId greavesId = snapshot?.Greaves ?? ArmorId.None;
+        ArmorId bootsId = snapshot?.Boots ?? ArmorId.None;
         WeaponDefinition? main = mainId == WeaponId.None ? null : WeaponCatalog.Get(mainId);
         WeaponDefinition? off = offId == WeaponId.None ? null : WeaponCatalog.Get(offId);
 
@@ -223,6 +227,7 @@ public partial class HumanEquipment : EquipmentManager
         ApplyArmorSlot(ArmorPosition.HELMET, helmetId, forceRespawn: true, notify: false);
         ApplyArmorSlot(ArmorPosition.CUIRASS, cuirassId, forceRespawn: true, notify: false);
         ApplyArmorSlot(ArmorPosition.GREAVES, greavesId, forceRespawn: true, notify: false);
+        ApplyArmorSlot(ArmorPosition.BOOTS, bootsId, forceRespawn: true, notify: false);
         return ActiveWeapon;
     }
 
@@ -409,14 +414,15 @@ public partial class HumanEquipment : EquipmentManager
         ArmorPosition.HELMET => RequireArmorSlot(Helmet, nameof(Helmet), ArmorPosition.HELMET),
         ArmorPosition.CUIRASS => RequireArmorSlot(Cuirass, nameof(Cuirass), ArmorPosition.CUIRASS),
         ArmorPosition.GREAVES => RequireArmorSlot(Greaves, nameof(Greaves), ArmorPosition.GREAVES),
-        _ => throw new NotSupportedException($"Armor position '{position}' is not yet supported."),
+        ArmorPosition.BOOTS => RequireArmorSlot(Boots, nameof(Boots), ArmorPosition.BOOTS),
+        _ => throw new NotSupportedException($"Armor position '{position}' is not supported."),
     };
 
     private static void EnsureSupportedArmorPosition(ArmorPosition position)
     {
-        if (position is not (ArmorPosition.HELMET or ArmorPosition.CUIRASS or ArmorPosition.GREAVES))
+        if (!Enum.IsDefined(position))
         {
-            throw new NotSupportedException($"Armor position '{position}' is not yet supported.");
+            throw new NotSupportedException($"Armor position '{position}' is not supported.");
         }
     }
 

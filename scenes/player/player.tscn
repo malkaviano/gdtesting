@@ -63,6 +63,7 @@ ShieldCycle = Array[int]([0, 7, 8])
 HelmetCycle = Array[int]([0, 1, 2, 3])
 CuirassCycle = Array[int]([0, 4, 5])
 GreavesCycle = Array[int]([0, 6, 7])
+BootsCycle = Array[int]([0, 8, 9])
 
 [node name="CombatGizmos" type="Node2D" parent="." unique_id=1192791896]
 show_behind_parent = true

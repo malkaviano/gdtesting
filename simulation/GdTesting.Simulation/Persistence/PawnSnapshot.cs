@@ -45,7 +45,8 @@ public sealed record EquipmentSnapshot(
     WeaponId OffHandWeapon = WeaponId.None,
     ArmorId Helmet = ArmorId.None,
     ArmorId Cuirass = ArmorId.None,
-    ArmorId Greaves = ArmorId.None)
+    ArmorId Greaves = ArmorId.None,
+    ArmorId Boots = ArmorId.None)
 {
     /// <summary>
     /// Validates equipment snapshot invariants before serialization or hydration.
@@ -80,6 +81,12 @@ public sealed record EquipmentSnapshot(
         {
             throw new InvalidOperationException(
                 $"Invalid {nameof(Greaves)} value {Greaves} in {nameof(EquipmentSnapshot)}.");
+        }
+
+        if (!Enum.IsDefined(Boots))
+        {
+            throw new InvalidOperationException(
+                $"Invalid {nameof(Boots)} value {Boots} in {nameof(EquipmentSnapshot)}.");
         }
 
         if (MainWeapon != WeaponId.None)
@@ -120,6 +127,12 @@ public sealed record EquipmentSnapshot(
         {
             throw new InvalidOperationException(
                 $"Item '{Greaves}' cannot occupy {nameof(Greaves)} in {nameof(EquipmentSnapshot)}.");
+        }
+
+        if (Boots != ArmorId.None && ArmorCatalog.Get(Boots).Position != ArmorPosition.BOOTS)
+        {
+            throw new InvalidOperationException(
+                $"Item '{Boots}' cannot occupy {nameof(Boots)} in {nameof(EquipmentSnapshot)}.");
         }
     }
 }
