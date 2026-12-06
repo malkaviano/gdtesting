@@ -1,12 +1,22 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scenes/equipment/EquipmentManager.cs" id="EquipmentManager"]
+[ext_resource type="Script" path="res://scenes/equipment/HumanEquipment.cs" id="HumanEquipment"]
 [ext_resource type="Script" path="res://scenes/equipment/WeaponSlot.cs" id="WeaponSlot"]
 [ext_resource type="Script" path="res://scenes/equipment/ArmorSlot.cs" id="ArmorSlot"]
 [ext_resource type="Script" path="res://scenes/equipment/AccessorySlot.cs" id="AccessorySlot"]
 
-[node name="EquipmentManager" type="Node"]
-script = ExtResource("EquipmentManager")
+[node name="EquipmentManager" type="Node" node_paths=PackedStringArray("Main", "Off", "Helmet", "Cuirass", "Greaves", "Boots", "Necklace", "Bracelet", "Ring1", "Ring2")]
+script = ExtResource("HumanEquipment")
+Main = NodePath("Main")
+Off = NodePath("Off")
+Helmet = NodePath("Helmet")
+Cuirass = NodePath("Cuirass")
+Greaves = NodePath("Greaves")
+Boots = NodePath("Boots")
+Necklace = NodePath("Necklace")
+Bracelet = NodePath("Bracelet")
+Ring1 = NodePath("Ring1")
+Ring2 = NodePath("Ring2")
 
 [node name="Main" type="Node" parent="."]
 script = ExtResource("WeaponSlot")

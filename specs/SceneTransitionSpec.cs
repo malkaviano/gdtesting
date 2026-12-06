@@ -4,6 +4,7 @@ using GdUnit4;
 using Godot;
 using GdTesting.Scenes.Combat;
 using GdTesting.Scenes.Enemies;
+using GdTesting.Scenes.Equipment;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Scenes.Player;
 using GdTesting.Scenes.Projectiles;
@@ -35,10 +36,13 @@ public sealed class SceneTransitionSpec
         await sourceRunner.AwaitIdleFrame();
 
         var sourcePlayer = (Pawn)sourceRunner.Scene();
+        var sourceEquipment = (HumanEquipment)sourcePlayer.Equipment;
 
+        AssertBool(((PlayerController)sourcePlayer.Controller!).SelectSlot(0)).IsTrue();
         await sourceRunner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
         await sourceRunner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
-        AssertThat(sourcePlayer.EquippedWeaponId).IsEqual(WeaponId.LongswordOakShield);
+        AssertThat(sourceEquipment.MainWeaponId).IsEqual(WeaponId.Longsword);
+        AssertThat(sourceEquipment.OffHandWeaponId).IsEqual(WeaponId.OakShield);
 
         sourceRunner.SimulateKeyPress(Key.Left);
         await sourceRunner.AwaitMillis(50);
@@ -63,6 +67,7 @@ public sealed class SceneTransitionSpec
         await destRunner.AwaitIdleFrame();
 
         var destPlayer = (Pawn)destRunner.Scene();
+        var destEquipment = (HumanEquipment)destPlayer.Equipment;
         var destController = (PlayerController)destPlayer.Controller!;
         var destSprite = destPlayer.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
 
@@ -75,16 +80,18 @@ public sealed class SceneTransitionSpec
         AssertInt(destPlayer.MaxHealth).IsEqual(sourcePlayer.MaxHealth);
         AssertThat(destPlayer.Facing).IsEqual(FacingDirection.Left);
         AssertInt(destController.ActiveSlot).IsEqual(1);
-        AssertThat(destPlayer.EquippedWeaponId).IsEqual(WeaponId.LongswordOakShield);
+        AssertThat(destEquipment.MainWeaponId).IsEqual(WeaponId.Longsword);
+        AssertThat(destEquipment.OffHandWeaponId).IsEqual(WeaponId.OakShield);
         AssertString(destSprite.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_longsword_oak_shield_frames.tres");
         AssertBool(destPlayer.IsOnCooldown).IsTrue();
         AssertBool(destPlayer.CanChangeWeapon).IsFalse();
 
-        // Once cooldown expires, NextVariant lookup still resolves cleanly by WeaponId.
+        // Once cooldown expires, ShieldCycle lookup still advances cleanly by OffHandWeaponId.
         await destRunner.AwaitMillis(200);
         AssertBool(destPlayer.CanChangeWeapon).IsTrue();
         await destRunner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
-        AssertThat(destPlayer.EquippedWeaponId).IsEqual(WeaponId.LongswordKiteShield);
+        AssertThat(destEquipment.MainWeaponId).IsEqual(WeaponId.Longsword);
+        AssertThat(destEquipment.OffHandWeaponId).IsEqual(WeaponId.KiteShield);
     }
 
     [TestCase]
@@ -115,7 +122,7 @@ public sealed class SceneTransitionSpec
         AssertInt(destWolf.Health).IsEqual(sourceWolf.Health);
         AssertThat(destWolf.Facing).IsEqual(FacingDirection.Up);
         AssertThat(destWolf.Hurtbox.ActiveFacing).IsEqual(FacingDirection.Up);
-        AssertThat(destWolf.EquippedWeaponId).IsEqual(WeaponId.WolfBite);
+        AssertThat(((MainWeaponEquipment)destWolf.Equipment).MainWeaponId).IsEqual(WeaponId.WolfBite);
         AssertObject(destWolf.Controller).IsInstanceOf<MeleeChaseController>();
     }
 
@@ -131,14 +138,17 @@ public sealed class SceneTransitionSpec
         store.Clear();
 
         var hubPlayer = hub.GetNode<Pawn>(SceneNodeNames.Player);
+        var hubEquipment = (HumanEquipment)hubPlayer.Equipment;
         ulong hubPlayerId = hubPlayer.GetInstanceId();
         Guid hubPlayerUuid = hubPlayer.Id;
         AssertBool(hubPlayerUuid != Guid.Empty).IsTrue();
         var wolfPad = hub.GetNode<TeleportPad>("WolfPad");
 
+        AssertBool(((PlayerController)hubPlayer.Controller!).SelectSlot(0)).IsTrue();
         await hubRunner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
         await hubRunner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
-        AssertThat(hubPlayer.EquippedWeaponId).IsEqual(WeaponId.LongswordOakShield);
+        AssertThat(hubEquipment.MainWeaponId).IsEqual(WeaponId.Longsword);
+        AssertThat(hubEquipment.OffHandWeaponId).IsEqual(WeaponId.OakShield);
 
         string? requestedArena = null;
         wolfPad.SceneChanger = path =>
@@ -173,8 +183,10 @@ public sealed class SceneTransitionSpec
         AssertBool(arenaWolf.Id != hubPlayerUuid).IsTrue();
 
         var arenaController = (PlayerController)arenaPlayer.Controller!;
+        var arenaEquipment = (HumanEquipment)arenaPlayer.Equipment;
         AssertInt(arenaController.ActiveSlot).IsEqual(1);
-        AssertThat(arenaPlayer.EquippedWeaponId).IsEqual(WeaponId.LongswordOakShield);
+        AssertThat(arenaEquipment.MainWeaponId).IsEqual(WeaponId.Longsword);
+        AssertThat(arenaEquipment.OffHandWeaponId).IsEqual(WeaponId.OakShield);
 
         // Take damage, equip crossbow, leave an active bolt in flight + active cooldown, and step onto ReturnPad.
         arena.GetNode<Pawn>(SceneNodeNames.Wolf).SetPhysicsProcess(false);
@@ -216,11 +228,13 @@ public sealed class SceneTransitionSpec
         AssertThat(returnedPlayer.Id).IsEqual(hubPlayerUuid);
 
         var returnedController = (PlayerController)returnedPlayer.Controller!;
+        var returnedEquipment = (HumanEquipment)returnedPlayer.Equipment;
         var returnedSprite = returnedPlayer.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
 
         AssertInt(returnedPlayer.Health).IsEqual(departedHealth);
         AssertInt(returnedController.ActiveSlot).IsEqual(2);
-        AssertThat(returnedPlayer.EquippedWeaponId).IsEqual(WeaponId.Crossbow);
+        AssertThat(returnedEquipment.MainWeaponId).IsEqual(WeaponId.Crossbow);
+        AssertThat(returnedEquipment.OffHandWeaponId).IsEqual(WeaponId.None);
         AssertString(returnedSprite.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_xbow_frames.tres");
         AssertBool(returnedPlayer.IsOnCooldown).IsTrue();
         AssertBool(returnedPlayer.CanChangeWeapon).IsFalse();

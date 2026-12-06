@@ -33,8 +33,8 @@ public sealed class SpiderSceneSpec
         AssertInt(spider.MaxHealth).IsEqual(2);
         AssertInt(spider.Health).IsEqual(2);
         AssertFloat(spider.MoveSpeed).IsEqual(42.0f);
-        AssertThat(spider.EquippedWeaponId).IsEqual(WeaponId.SpiderVenom);
-        WeaponDefinition spiderDef = spider.EquippedDefinition!;
+        AssertThat(spider.Equipment.ActiveLoadout.MainId).IsEqual(WeaponId.SpiderVenom);
+        WeaponDefinition spiderDef = spider.Equipment.ActiveLoadout.Main!;
         AssertFloat(spider.EquippedWeapon.EngagementRange).IsEqual(spiderDef.EngagementRange);
         AssertFloat(spider.EquippedWeapon.EngagementRange).IsGreater(50.0f);
         AssertThat(anim.Offset).IsEqual(new Vector2(0, -10));
@@ -55,7 +55,7 @@ public sealed class SpiderSceneSpec
         var player = world.GetNode<Pawn>(SceneNodeNames.Player);
         var spider = world.GetNode<Pawn>(SceneNodeNames.Spider);
         spider.Position = player.Position + new Vector2(offsetX, offsetY);
-        spider.EquipWeapon(WeaponId.SpiderVenom);
+        spider.Equipment.Equip(WeaponId.SpiderVenom);
 
         await runner.AwaitMillis(1100);
 
@@ -72,7 +72,7 @@ public sealed class SpiderSceneSpec
         var arena = (Node2D)runner.Scene();
         arena.Rotation = 0.3f;
         var spider = arena.GetNode<Pawn>(SceneNodeNames.Spider);
-        WeaponDefinition weapon = spider.EquippedDefinition!;
+        WeaponDefinition weapon = spider.Equipment.ActiveLoadout.Main!;
         var aim = new System.Numerics.Vector2(-3, -4);
         ProjectileLauncher.Fire(weapon.ProjectileEmitter!, spider, spider.BodyCenter, FacingDirection.Up, aim, new ProjectileSpec(135, 2), 0);
 
@@ -92,7 +92,7 @@ public sealed class SpiderSceneSpec
         var player = world.GetNode<Pawn>(SceneNodeNames.Player);
         var spider = world.GetNode<Pawn>(SceneNodeNames.Spider);
         spider.Position = player.Position + new Vector2(130, 0);
-        spider.EquipWeapon(WeaponId.SpiderVenom);
+        spider.Equipment.Equip(WeaponId.SpiderVenom);
 
         await runner.AwaitMillis(1850);
 

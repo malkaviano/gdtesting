@@ -2,8 +2,9 @@
 
 [ext_resource type="Script" uid="uid://722um2qibq5w" path="res://scenes/pawns/Pawn.cs" id="1_pawn"]
 [ext_resource type="Script" uid="uid://bjtfr66uqpfvx" path="res://scenes/player/PlayerController.cs" id="2_controller"]
+[ext_resource type="SpriteFrames" uid="uid://baj0khajmej3" path="res://assets/sprites/character_1h_longsword_dagger_frames.tres" id="4_h17s1"]
 [ext_resource type="PackedScene" path="res://scenes/effects/blood_splash.tscn" id="blood_splash"]
-[ext_resource type="PackedScene" path="res://scenes/equipment/player_equipment.tscn" id="equipment"]
+[ext_resource type="PackedScene" path="res://scenes/equipment/human_equipment.tscn" id="equipment"]
 [ext_resource type="Script" uid="uid://br6f2c7gg3uj4" path="res://scenes/debug/CombatGizmos.cs" id="gizmos"]
 [ext_resource type="Script" uid="uid://c15ipui1nvhwb" path="res://scenes/combat/SimpleHurtbox.cs" id="hurtbox"]
 [ext_resource type="Script" uid="uid://ggm0yq3l6f0a" path="res://scenes/debug/PawnPreview.cs" id="pawn_preview"]
@@ -30,7 +31,7 @@ UnarmedFrames = ExtResource("unarmed_frames")
 MeleeImpactScene = ExtResource("blood_splash")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=499818717]
-sprite_frames = ExtResource("unarmed_frames")
+sprite_frames = ExtResource("4_h17s1")
 animation = &"idle_right"
 autoplay = "idle_right"
 offset = Vector2(0, -14)
@@ -45,18 +46,9 @@ Collider = NodePath("../HurtboxArea/HurtboxCollider")
 
 [node name="Controller" type="Node" parent="." unique_id=2058723628]
 script = ExtResource("2_controller")
-Loadout = Array[int]([0, 1, 12, 13, 6, 4, 5, 9, 14])
-NextVariant = Dictionary[int, int]({
-1: 2,
-2: 3,
-3: 1,
-6: 7,
-7: 8,
-8: 6,
-9: 10,
-10: 11,
-11: 9
-})
+Loadout = Array[int]([0, 1, 4, 5, 2, 1, 1, 3, 6])
+OffHandLoadout = Array[int]([0, 0, 0, 0, 0, 9, 10, 0, 0])
+ShieldCycle = Array[int]([0, 7, 8])
 
 [node name="CombatGizmos" type="Node2D" parent="." unique_id=1192791896]
 show_behind_parent = true
@@ -78,5 +70,11 @@ position = Vector2(0, -12)
 shape = SubResource("CapsuleShape2D_wdfsr")
 
 [node name="EquipmentManager" parent="." unique_id=1779665823 instance=ExtResource("equipment")]
+
+[node name="Main" parent="EquipmentManager" index="0"]
+InitialWeapon = 1
+
+[node name="Off" parent="EquipmentManager" index="1"]
+InitialWeapon = 9
 
 [editable path="EquipmentManager"]

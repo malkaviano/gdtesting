@@ -18,12 +18,13 @@ public sealed class PersistenceTests
             new HealthSnapshot(Current: 17, Max: 50),
             FacingDirection.Left,
             AttackCooldownRemainingSeconds: 1.25,
-            Equipment: new EquipmentSnapshot(WeaponId.LongswordOakShield),
+            Equipment: new EquipmentSnapshot(WeaponId.Longsword, WeaponId.OakShield),
             Controller: new PlayerControllerSnapshot(ActiveSlot: 1));
 
         string json = PawnSnapshotSerializer.Serialize(original);
         Assert.Contains("\"kind\": \"player\"", json);
-        Assert.Contains("\"WeaponId\": \"LongswordOakShield\"", json);
+        Assert.Contains("\"MainWeapon\": \"Longsword\"", json);
+        Assert.Contains("\"OffHandWeapon\": \"OakShield\"", json);
         Assert.Contains(expectedId.ToString(), json);
 
         PawnSnapshot restored = PawnSnapshotSerializer.Deserialize(json);
@@ -32,7 +33,8 @@ public sealed class PersistenceTests
         var playerController = Assert.IsType<PlayerControllerSnapshot>(restored.Controller);
         Assert.Equal(1, playerController.ActiveSlot);
 
-        PawnState hydrated = PawnState.FromSnapshot(restored, WeaponCatalog.CreateWeapon(restored.Equipment!.WeaponId));
+        WeaponLoadout loadout = WeaponCatalog.ResolveLoadout(restored.Equipment!.MainWeapon, restored.Equipment.OffHandWeapon);
+        PawnState hydrated = PawnState.FromSnapshot(restored, loadout.Weapon);
         Assert.Equal(17, hydrated.Health.Current);
         Assert.Equal(50, hydrated.Health.MaxHealth);
         Assert.Equal(FacingDirection.Left, hydrated.Facing);
@@ -63,7 +65,8 @@ public sealed class PersistenceTests
         PawnSnapshot restored = PawnSnapshotSerializer.Deserialize(json);
         Assert.Equal(original, restored);
         Assert.Null(restored.Controller);
-        Assert.Equal(WeaponId.None, restored.Equipment?.WeaponId);
+        Assert.Equal(WeaponId.None, restored.Equipment?.MainWeapon);
+        Assert.Equal(WeaponId.None, restored.Equipment?.OffHandWeapon);
 
         PawnState hydrated = PawnState.FromSnapshot(restored, WeaponCatalog.CreateWeapon(WeaponId.WolfBite), moveSpeed: 52.0f);
         Assert.Equal(2, hydrated.Health.Current);
@@ -106,7 +109,8 @@ public sealed class PersistenceTests
         Assert.Equal(20, snapshot.Health.Max);
         Assert.Equal(FacingDirection.Up, snapshot.Facing);
         Assert.Equal(2.0, snapshot.AttackCooldownRemainingSeconds, precision: 3);
-        Assert.Equal(WeaponId.Greatsword, snapshot.Equipment?.WeaponId);
+        Assert.Equal(WeaponId.Greatsword, snapshot.Equipment?.MainWeapon);
+        Assert.Equal(WeaponId.None, snapshot.Equipment?.OffHandWeapon);
 
         // Capturing stays read-only on the departing simulation instance.
         Assert.True(departing.IsAttacking);
@@ -174,6 +178,33 @@ public sealed class PersistenceTests
             0.0,
             new EquipmentSnapshot((WeaponId)999));
         Assert.Throws<InvalidOperationException>(() => PawnSnapshotSerializer.Serialize(undefinedWeapon));
+
+        var twoHandedWithOffHand = new PawnSnapshot(
+            PawnSnapshot.CurrentSchemaVersion,
+            validId,
+            new HealthSnapshot(Current: 5, Max: 10),
+            FacingDirection.Right,
+            0.0,
+            new EquipmentSnapshot(WeaponId.Greatsword, WeaponId.OakShield));
+        Assert.Throws<InvalidOperationException>(() => PawnSnapshotSerializer.Serialize(twoHandedWithOffHand));
+
+        var offHandInMain = new PawnSnapshot(
+            PawnSnapshot.CurrentSchemaVersion,
+            validId,
+            new HealthSnapshot(Current: 5, Max: 10),
+            FacingDirection.Right,
+            0.0,
+            new EquipmentSnapshot(WeaponId.OakShield, WeaponId.None));
+        Assert.Throws<InvalidOperationException>(() => PawnSnapshotSerializer.Serialize(offHandInMain));
+
+        var mainInOffHand = new PawnSnapshot(
+            PawnSnapshot.CurrentSchemaVersion,
+            validId,
+            new HealthSnapshot(Current: 5, Max: 10),
+            FacingDirection.Right,
+            0.0,
+            new EquipmentSnapshot(WeaponId.Longsword, WeaponId.Axe));
+        Assert.Throws<InvalidOperationException>(() => PawnSnapshotSerializer.Serialize(mainInOffHand));
 
         string undefinedWeaponJson = PawnSnapshotSerializer.Serialize(new PawnSnapshot(
             PawnSnapshot.CurrentSchemaVersion,

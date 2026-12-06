@@ -36,8 +36,8 @@ Follow this workflow to add a new enemy without creating duplicate `CharacterBod
 5. **Write Simulation Tests & GdUnit4 Scene Specs**
    - Add xUnit simulation tests in `tests/GdTesting.Simulation.Tests/WeaponTests.cs` and `PawnStateTests.cs`.
    - Create `specs/<Name>SceneSpec.cs` verifying:
-     - Default `Faction`, `WeaponKind`, `EquippedWeaponId`, `MeleeChaseController`/`RangedChaseController`, `EquippedDefinition` (`EngagementRange`), `MaxHealth`, `MoveSpeed`, and `AnimatedSprite2D` offset.
-     - Approaching from outside colliders and hitting the player across all 4 cardinal directions (plus diagonals for aimed projectiles). Call `EquipWeapon(WeaponId.<Weapon>)` right after repositioning if spawning inside `EngagementRange`.
+     - Default `Faction`, `WeaponKind`, `Equipment.ActiveLoadout.MainId`, `MeleeChaseController`/`RangedChaseController`, `Equipment.ActiveLoadout.Main` (`EngagementRange`), `MaxHealth`, `MoveSpeed`, and `AnimatedSprite2D` offset.
+     - Approaching from outside colliders and hitting the player across all 4 cardinal directions (plus diagonals for aimed projectiles). Call `Equipment.Equip(WeaponId.<Weapon>)` right after repositioning if spawning inside `EngagementRange`.
      - Defeating the enemy in the expected number of hits.
 
 6. **Update Docs & Validate**

@@ -26,7 +26,7 @@ public partial class RangedChaseController : EnemyController
 
         if (RangedCombat.HasClearLineOfSight(pawn, target))
         {
-            if (pawn.EquippedDefinition?.CastTipOffsets is { } tipOffsets)
+            if (pawn.Equipment.ActiveLoadout.CastTipOffsets is { } tipOffsets)
             {
                 System.Numerics.Vector2 localTip = tipOffsets.For(intent.DesiredFacing ?? pawn.Facing);
                 Godot.Vector2 worldTip = pawn.ToGlobal(new Godot.Vector2(localTip.X, localTip.Y));

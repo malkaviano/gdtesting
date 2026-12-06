@@ -32,8 +32,8 @@ public sealed class ZombieSceneSpec
         AssertInt(zombie.MaxHealth).IsEqual(3);
         AssertInt(zombie.Health).IsEqual(3);
         AssertFloat(zombie.MoveSpeed).IsEqual(24.0f);
-        AssertThat(zombie.EquippedWeaponId).IsEqual(WeaponId.ZombieBite);
-        WeaponDefinition zombieDef = zombie.EquippedDefinition!;
+        AssertThat(zombie.Equipment.ActiveLoadout.MainId).IsEqual(WeaponId.ZombieBite);
+        WeaponDefinition zombieDef = zombie.Equipment.ActiveLoadout.Main!;
         AssertFloat(zombie.EquippedWeapon.EngagementRange).IsEqual(zombieDef.EngagementRange);
         AssertFloat(zombie.EquippedWeapon.EngagementRange).IsGreater(0.0f);
         var bite = (GrabMeleeEffect)zombie.EquippedWeapon.PrimaryAttack!.Effect!;

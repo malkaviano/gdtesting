@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using GdTesting.Scenes.Combat;
+using GdTesting.Scenes.Equipment;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Scenes.Weapons;
 using GdTesting.Simulation;
@@ -189,15 +190,17 @@ public partial class CombatGizmos : Node2D
     {
         if (Engine.IsEditorHint())
         {
-            if (_pawn.InitialWeaponDefinition is not { } initial)
+            WeaponLoadout initial = _pawn.GetChildren().OfType<EquipmentManager>().FirstOrDefault()?.TryResolveInitialLoadout()
+                ?? WeaponLoadout.Empty;
+            if (initial.IsEmpty || !initial.Weapon.CanAttack)
             {
                 return null;
             }
 
             return new GizmoWeaponView(
-                initial.EngagementRange,
-                initial.PrimaryMoves,
-                initial.SecondaryMoves,
+                initial.Weapon.EngagementRange,
+                initial.Weapon.GetPrimaryMoves(),
+                initial.Weapon.GetSecondaryMoves(),
                 initial.ProjectileEmitter);
         }
 
@@ -206,7 +209,7 @@ public partial class CombatGizmos : Node2D
             equipped.EngagementRange,
             equipped.GetPrimaryMoves(),
             equipped.GetSecondaryMoves(),
-            _pawn.EquippedDefinition?.ProjectileEmitter);
+            _pawn.Equipment.ActiveLoadout.ProjectileEmitter);
     }
 
     private void DrawDirectionGizmos(

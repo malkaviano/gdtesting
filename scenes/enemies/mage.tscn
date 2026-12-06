@@ -3,7 +3,7 @@
 [ext_resource type="PackedScene" path="res://scenes/effects/blood_splash.tscn" id="blood"]
 [ext_resource type="Script" uid="uid://c1eopdrx82v6r" path="res://scenes/weapons/SpellCaster.cs" id="caster"]
 [ext_resource type="Script" uid="uid://bgis8fer46bsu" path="res://scenes/enemies/RangedChaseController.cs" id="controller"]
-[ext_resource type="PackedScene" path="res://scenes/equipment/main_weapon_equipment.tscn" id="equipment"]
+[ext_resource type="PackedScene" path="res://scenes/equipment/human_equipment.tscn" id="equipment"]
 [ext_resource type="PackedScene" path="res://scenes/spells/firebolt.tscn" id="firebolt"]
 [ext_resource type="SpriteFrames" uid="uid://bcbwvb7eygj7i" path="res://assets/sprites/mage_frames.tres" id="frames"]
 [ext_resource type="Script" uid="uid://c15ipui1nvhwb" path="res://scenes/combat/SimpleHurtbox.cs" id="hurtbox"]
@@ -57,7 +57,7 @@ script = ExtResource("caster")
 
 [node name="EquipmentManager" parent="." unique_id=1845662208 instance=ExtResource("equipment")]
 
-[node name="MainWeapon" parent="EquipmentManager" index="0"]
+[node name="Main" parent="EquipmentManager" index="0"]
 InitialWeapon = 21
 
 [connection signal="CastReleased" from="SpellCaster" to="Firebolt" method="Cast"]

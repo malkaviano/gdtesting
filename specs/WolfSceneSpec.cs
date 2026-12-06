@@ -31,8 +31,8 @@ public sealed class WolfSceneSpec
         AssertInt(wolf.MaxHealth).IsEqual(2);
         AssertInt(wolf.Health).IsEqual(2);
         AssertFloat(wolf.MoveSpeed).IsEqual(52.0f);
-        AssertThat(wolf.EquippedWeaponId).IsEqual(WeaponId.WolfBite);
-        WeaponDefinition wolfDef = wolf.EquippedDefinition!;
+        AssertThat(wolf.Equipment.ActiveLoadout.MainId).IsEqual(WeaponId.WolfBite);
+        WeaponDefinition wolfDef = wolf.Equipment.ActiveLoadout.Main!;
         AssertFloat(wolf.EquippedWeapon.EngagementRange).IsEqual(wolfDef.EngagementRange);
         AssertFloat(wolf.EquippedWeapon.EngagementRange).IsGreater(0.0f);
         AssertThat(anim.Offset).IsEqual(new Vector2(0, -13));
@@ -48,7 +48,7 @@ public sealed class WolfSceneSpec
         var wolf = (Pawn)runner.Scene();
         var anim = wolf.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
         Vector2 start = wolf.Position;
-        WeaponDefinition definition = wolf.EquippedDefinition!;
+        WeaponDefinition definition = wolf.Equipment.ActiveLoadout.Main!;
         float pounceDistance = definition.PrimaryMoves.Single().Motion.Distance;
         AssertFloat(pounceDistance).IsGreater(0.0f);
 

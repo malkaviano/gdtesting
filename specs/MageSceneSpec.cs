@@ -1,6 +1,7 @@
 using GdUnit4;
 using Godot;
 using GdTesting.Scenes.Enemies;
+using GdTesting.Scenes.Equipment;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Scenes.Projectiles;
 using GdTesting.Scenes.Weapons;
@@ -27,7 +28,7 @@ public sealed class MageSceneSpec
         var player = runner.Scene().GetNode<Pawn>("Player");
         var sprite = mage.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
         var caster = mage.GetNode<SpellCaster>(nameof(SpellCaster));
-        WeaponDefinition staff = mage.EquippedDefinition!;
+        WeaponDefinition staff = mage.Equipment.ActiveLoadout.Main!;
         string clip = $"cast_{facing.ToAnimationSuffix()}";
         var frames = sprite.SpriteFrames;
         double windup = (frames.GetFrameDuration(clip, 0) + frames.GetFrameDuration(clip, 1)) / frames.GetAnimationSpeed(clip);
@@ -102,7 +103,7 @@ public sealed class MageSceneSpec
         var player = arena.GetNode<Pawn>("Player");
         Vector2 start = mage.GlobalPosition;
         player.GlobalPosition = start + Vector2.Left * 22;
-        player.EquipWeapon(WeaponId.Mace);
+        ((HumanEquipment)player.Equipment).EquipLoadout(WeaponId.Mace);
         AssertBool(player.TryTriggerAttack()).IsTrue();
         await runner.AwaitMillis(230);
         AssertInt(mage.Health).IsEqual(mage.MaxHealth - 1);

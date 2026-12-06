@@ -5,7 +5,7 @@ using GdTesting.Simulation.Equipment;
 namespace GdTesting.Simulation.Weapons;
 
 /// <summary>
-/// Explicit, strongly-typed catalog of every weapon stance and combat archetype in the game.
+/// Explicit, strongly-typed catalog of every atomic weapon and off-hand item in the game.
 /// </summary>
 public static class WeaponCatalog
 {
@@ -61,16 +61,75 @@ public static class WeaponCatalog
     }
 
     /// <summary>
-    /// Resolves <paramref name="id"/> when it names an armed weapon; returns <see langword="false"/> for <see cref="WeaponId.None"/>.
+    /// Resolves <paramref name="id"/> when it names a catalog item; returns <see langword="false"/> for <see cref="WeaponId.None"/>.
     /// </summary>
     public static bool TryGet(WeaponId id, out WeaponDefinition? definition) =>
         All.TryGetValue(id, out definition);
 
     /// <summary>
-    /// Instantiates a runtime simulation <see cref="Weapon"/> for <paramref name="id"/> (<see cref="UnarmedWeapon"/> when <see cref="WeaponId.None"/>).
+    /// Instantiates a standalone simulation <see cref="Weapon"/> for <paramref name="id"/> (<see cref="UnarmedWeapon"/> when <see cref="WeaponId.None"/>).
     /// </summary>
     public static Weapon CreateWeapon(WeaponId id) =>
         id == WeaponId.None ? new UnarmedWeapon() : Get(id).CreateWeapon();
+
+    /// <summary>
+    /// Composes a combat <see cref="WeaponLoadout"/> from atomic <paramref name="mainId"/> and <paramref name="offId"/> catalog IDs.
+    /// </summary>
+    public static WeaponLoadout ResolveLoadout(WeaponId mainId, WeaponId offId = WeaponId.None)
+    {
+        WeaponDefinition? main = mainId == WeaponId.None ? null : Get(mainId);
+        WeaponDefinition? off = offId == WeaponId.None ? null : Get(offId);
+        return ResolveLoadout(main, off);
+    }
+
+    /// <summary>
+    /// Composes a combat <see cref="WeaponLoadout"/> and resolves sprite/emitter properties from <paramref name="main"/> and <paramref name="off"/>.
+    /// </summary>
+    public static WeaponLoadout ResolveLoadout(WeaponDefinition? main, WeaponDefinition? off = null)
+    {
+        if (main is { Position: WeaponPosition.OFF })
+        {
+            throw new InvalidOperationException($"Off-hand item '{main.Name}' ({main.Id}) cannot occupy the main slot.");
+        }
+
+        if (off is { Position: not WeaponPosition.OFF })
+        {
+            throw new InvalidOperationException($"Item '{off.Name}' ({off.Id}) has position {off.Position} and cannot occupy the off-hand slot.");
+        }
+
+        if (main is { Position: WeaponPosition.BOTH } && off is not null)
+        {
+            throw new InvalidOperationException($"Two-handed weapon '{main.Name}' ({main.Id}) cannot be combined with off-hand '{off.Name}'.");
+        }
+
+        if (main is null && off is null)
+        {
+            return WeaponLoadout.Empty;
+        }
+
+        if (main is null)
+        {
+            return new WeaponLoadout(null, off, new UnarmedWeapon(), WeaponSpriteCatalog.Resolve(WeaponId.None, off!.Id), null, null);
+        }
+
+        if (main.Position == WeaponPosition.BOTH)
+        {
+            return new WeaponLoadout(
+                main,
+                null,
+                main.CreateWeapon(),
+                WeaponSpriteCatalog.Resolve(main.Id, WeaponId.None, main.SpriteFramesPath),
+                main.ProjectileEmitter,
+                main.CastTipOffsets);
+        }
+
+        IReadOnlyList<AttackMove> secondary = off is { SecondaryMoves.Count: > 0 } ? off.SecondaryMoves : main.SecondaryMoves;
+        ProjectileEmitterSpec? emitter = off?.ProjectileEmitter ?? main.ProjectileEmitter;
+        CardinalOffsets? castTips = main.CastTipOffsets ?? off?.CastTipOffsets;
+        Weapon weapon = new ConfiguredWeapon(main.Kind, main.CooldownSeconds, main.PrimaryMoves, secondary, main.EngagementRange);
+        string? spriteFramesPath = WeaponSpriteCatalog.Resolve(main.Id, off?.Id ?? WeaponId.None, main.SpriteFramesPath);
+        return new WeaponLoadout(main, off, weapon, spriteFramesPath, emitter, castTips);
+    }
 
     private static IReadOnlyDictionary<WeaponId, WeaponDefinition> BuildCatalog()
     {
@@ -89,76 +148,6 @@ public static class WeaponCatalog
                 "res://assets/sprites/character_1h_longsword_frames.tres"),
 
             new(
-                WeaponId.LongswordOakShield,
-                name: "Longsword Oak Shield",
-                type: "Longsword",
-                WeaponKind.Longsword,
-                WeaponPosition.BOTH,
-                cooldownSeconds: 0.15,
-                engagementRange: 14.0f,
-                [LongswordSlash],
-                [LongswordThrust],
-                "res://assets/sprites/character_1h_longsword_oak_shield_frames.tres"),
-
-            new(
-                WeaponId.LongswordKiteShield,
-                name: "Longsword Kite Shield",
-                type: "Longsword",
-                WeaponKind.Longsword,
-                WeaponPosition.BOTH,
-                cooldownSeconds: 0.15,
-                engagementRange: 14.0f,
-                [LongswordSlash],
-                [LongswordThrust],
-                "res://assets/sprites/character_1h_longsword_kite_shield_frames.tres"),
-
-            new(
-                WeaponId.LongswordDagger,
-                name: "Longsword Dagger",
-                type: "Longsword",
-                WeaponKind.Longsword,
-                WeaponPosition.BOTH,
-                cooldownSeconds: 0.15,
-                engagementRange: 14.0f,
-                [LongswordSlash],
-                [
-                    new AttackMove(
-                        AnimationNames.SwipeThrow,
-                        0.50,
-                        new AttackMotion(0.075, 0.075, 4.0f),
-                        [
-                            new MeleeStrikeEffect(0.075, 5.0f, 15.0f, Damage: 1, Knockback: 6.0f),
-                            new ProjectileShotEffect(0.225, new ProjectileSpec(210.0f, 1.4, Damage: 1, Knockback: 4.0f)),
-                        ]),
-                ],
-                "res://assets/sprites/character_1h_longsword_dagger_frames.tres",
-                projectileEmitter: new CardinalMuzzleEmitterSpec(
-                    "res://scenes/projectiles/thrown_dagger.tscn",
-                    new CardinalOffsets(
-                        Down: new Vector2(6.0f, -5.0f),
-                        Left: new Vector2(-12.0f, -12.0f),
-                        Right: new Vector2(12.0f, -12.0f),
-                        Up: new Vector2(-6.0f, -24.0f)))),
-
-            new(
-                WeaponId.LongswordShortsword,
-                name: "Longsword Shortsword",
-                type: "Longsword",
-                WeaponKind.Longsword,
-                WeaponPosition.BOTH,
-                cooldownSeconds: 0.15,
-                engagementRange: 14.0f,
-                [LongswordSlash],
-                [
-                    new AttackMove(
-                        AnimationNames.PairedCut,
-                        0.40,
-                        new AttackMotion(0.10, 0.05, 5.0f),
-                        new MeleeStrikeEffect(0.15, 7.0f, 11.0f, Damage: 2, Knockback: 0.0f)),
-                ],
-                "res://assets/sprites/character_1h_longsword_shortsword_frames.tres"),
-
-            new(
                 WeaponId.Axe,
                 name: "Axe",
                 type: "Axe",
@@ -169,30 +158,6 @@ public static class WeaponCatalog
                 [AxeCut],
                 [AxeOverheadChop],
                 "res://assets/sprites/character_1h_axe_frames.tres"),
-
-            new(
-                WeaponId.AxeOakShield,
-                name: "Axe Oak Shield",
-                type: "Axe",
-                WeaponKind.Longsword,
-                WeaponPosition.BOTH,
-                cooldownSeconds: 0.18,
-                engagementRange: 14.0f,
-                [AxeCut],
-                [AxeOverheadChop],
-                "res://assets/sprites/character_1h_axe_oak_shield_frames.tres"),
-
-            new(
-                WeaponId.AxeKiteShield,
-                name: "Axe Kite Shield",
-                type: "Axe",
-                WeaponKind.Longsword,
-                WeaponPosition.BOTH,
-                cooldownSeconds: 0.18,
-                engagementRange: 14.0f,
-                [AxeCut],
-                [AxeOverheadChop],
-                "res://assets/sprites/character_1h_axe_kite_shield_frames.tres"),
 
             new(
                 WeaponId.Mace,
@@ -207,28 +172,74 @@ public static class WeaponCatalog
                 "res://assets/sprites/character_1h_mace_frames.tres"),
 
             new(
-                WeaponId.MaceOakShield,
-                name: "Mace Oak Shield",
-                type: "Mace",
-                WeaponKind.Longsword,
-                WeaponPosition.BOTH,
-                cooldownSeconds: 0.15,
-                engagementRange: 14.0f,
-                [MaceSwing],
-                [MaceOverheadSlam],
-                "res://assets/sprites/character_1h_mace_oak_shield_frames.tres"),
+                WeaponId.OakShield,
+                name: "Oak Shield",
+                type: "Shield",
+                WeaponKind.Unarmed,
+                WeaponPosition.OFF,
+                cooldownSeconds: 0.0,
+                engagementRange: 0.0f,
+                [],
+                null,
+                spriteFramesPath: null),
 
             new(
-                WeaponId.MaceKiteShield,
-                name: "Mace Kite Shield",
-                type: "Mace",
-                WeaponKind.Longsword,
-                WeaponPosition.BOTH,
-                cooldownSeconds: 0.15,
-                engagementRange: 14.0f,
-                [MaceSwing],
-                [MaceOverheadSlam],
-                "res://assets/sprites/character_1h_mace_kite_shield_frames.tres"),
+                WeaponId.KiteShield,
+                name: "Kite Shield",
+                type: "Shield",
+                WeaponKind.Unarmed,
+                WeaponPosition.OFF,
+                cooldownSeconds: 0.0,
+                engagementRange: 0.0f,
+                [],
+                null,
+                spriteFramesPath: null),
+
+            new(
+                WeaponId.Dagger,
+                name: "Dagger",
+                type: "Dagger",
+                WeaponKind.Unarmed,
+                WeaponPosition.OFF,
+                cooldownSeconds: 0.0,
+                engagementRange: 0.0f,
+                [],
+                [
+                    new AttackMove(
+                        AnimationNames.SwipeThrow,
+                        0.50,
+                        new AttackMotion(0.075, 0.075, 4.0f),
+                        [
+                            new MeleeStrikeEffect(0.075, 5.0f, 15.0f, Damage: 1, Knockback: 6.0f),
+                            new ProjectileShotEffect(0.225, new ProjectileSpec(210.0f, 1.4, Damage: 1, Knockback: 4.0f)),
+                        ]),
+                ],
+                spriteFramesPath: null,
+                projectileEmitter: new CardinalMuzzleEmitterSpec(
+                    "res://scenes/projectiles/thrown_dagger.tscn",
+                    new CardinalOffsets(
+                        Down: new Vector2(6.0f, -5.0f),
+                        Left: new Vector2(-12.0f, -12.0f),
+                        Right: new Vector2(12.0f, -12.0f),
+                        Up: new Vector2(-6.0f, -24.0f)))),
+
+            new(
+                WeaponId.Shortsword,
+                name: "Shortsword",
+                type: "Shortsword",
+                WeaponKind.Unarmed,
+                WeaponPosition.OFF,
+                cooldownSeconds: 0.0,
+                engagementRange: 0.0f,
+                [],
+                [
+                    new AttackMove(
+                        AnimationNames.PairedCut,
+                        0.40,
+                        new AttackMotion(0.10, 0.05, 5.0f),
+                        new MeleeStrikeEffect(0.15, 7.0f, 11.0f, Damage: 2, Knockback: 0.0f)),
+                ],
+                spriteFramesPath: null),
 
             new(
                 WeaponId.Crossbow,

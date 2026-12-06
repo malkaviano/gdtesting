@@ -36,12 +36,20 @@ public sealed class WeaponTests
             Assert.Equal(id, definition.Id);
             Assert.False(string.IsNullOrWhiteSpace(definition.Name));
             Assert.False(string.IsNullOrWhiteSpace(definition.Type));
-            Assert.False(string.IsNullOrWhiteSpace(definition.SpriteFramesPath));
             Assert.False(string.IsNullOrWhiteSpace(definition.ScenePath));
-            Assert.True(definition.CooldownSeconds > 0.0, $"{id} must declare a positive cooldown.");
-            Assert.True(definition.EngagementRange > 0.0f, $"{id} must declare a positive engagement range.");
 
             Weapon weapon = definition.CreateWeapon();
+            if (definition.Position == WeaponPosition.OFF)
+            {
+                Assert.Null(definition.SpriteFramesPath);
+                Assert.IsType<UnarmedWeapon>(weapon);
+                Assert.False(weapon.CanAttack);
+                continue;
+            }
+
+            Assert.False(string.IsNullOrWhiteSpace(definition.SpriteFramesPath));
+            Assert.True(definition.CooldownSeconds > 0.0, $"{id} must declare a positive cooldown.");
+            Assert.True(definition.EngagementRange > 0.0f, $"{id} must declare a positive engagement range.");
             Assert.IsType<ConfiguredWeapon>(weapon);
             Assert.True(weapon.CanAttack);
             Assert.Equal(definition.Kind, weapon.Kind);
@@ -51,7 +59,7 @@ public sealed class WeaponTests
     }
 
     [Fact]
-    public void LongswordAndShieldVariantsShareMovesAndStats()
+    public void ShieldAndWeaponPairsComposeMovesAndTranslateCombinedSprites()
     {
         Weapon weapon = WeaponCatalog.CreateWeapon(WeaponId.Longsword);
 
@@ -66,46 +74,79 @@ public sealed class WeaponTests
         Assert.Equal(0.10, thrust.ActiveDurationSeconds);
         Assert.Equal(EffectOrigin.FrontSurface, thrust.Origin);
 
-        (WeaponId BaseId, WeaponId OakId, WeaponId KiteId)[] sets =
+        (WeaponId MainId, string Prefix)[] sets =
         [
-            (WeaponId.Longsword, WeaponId.LongswordOakShield, WeaponId.LongswordKiteShield),
-            (WeaponId.Axe, WeaponId.AxeOakShield, WeaponId.AxeKiteShield),
-            (WeaponId.Mace, WeaponId.MaceOakShield, WeaponId.MaceKiteShield),
+            (WeaponId.Longsword, "longsword"),
+            (WeaponId.Axe, "axe"),
+            (WeaponId.Mace, "mace"),
         ];
 
-        foreach ((WeaponId baseId, WeaponId oakId, WeaponId kiteId) in sets)
+        foreach ((WeaponId mainId, string prefix) in sets)
         {
-            WeaponDefinition baseDef = WeaponCatalog.Get(baseId);
-            Assert.Equal(WeaponPosition.MAIN, baseDef.Position);
+            WeaponDefinition mainDef = WeaponCatalog.Get(mainId);
+            Assert.Equal(WeaponPosition.MAIN, mainDef.Position);
 
-            foreach (WeaponId shieldId in new[] { oakId, kiteId })
+            foreach ((WeaponId offId, string suffix) in new[]
             {
-                WeaponDefinition shieldDef = WeaponCatalog.Get(shieldId);
-                Assert.Equal(WeaponPosition.BOTH, shieldDef.Position);
-                Assert.Equal(baseDef.CooldownSeconds, shieldDef.CooldownSeconds);
-                Assert.Equal(baseDef.EngagementRange, shieldDef.EngagementRange);
-                Assert.Equal(baseDef.PrimaryMoves, shieldDef.PrimaryMoves);
-                Assert.Equal(baseDef.SecondaryMoves, shieldDef.SecondaryMoves);
+                (WeaponId.None, ""),
+                (WeaponId.OakShield, "_oak_shield"),
+                (WeaponId.KiteShield, "_kite_shield"),
+            })
+            {
+                WeaponLoadout loadout = WeaponCatalog.ResolveLoadout(mainId, offId);
+                Assert.Equal($"res://assets/sprites/character_1h_{prefix}{suffix}_frames.tres", loadout.SpriteFramesPath);
+                Assert.Equal(mainDef.CooldownSeconds, loadout.Weapon.CooldownSeconds);
+                Assert.Equal(mainDef.EngagementRange, loadout.Weapon.EngagementRange);
+                Assert.Equal(mainDef.PrimaryMoves, loadout.Weapon.GetPrimaryMoves());
+                Assert.Equal(mainDef.SecondaryMoves, loadout.Weapon.GetSecondaryMoves());
             }
         }
     }
 
     [Fact]
-    public void DualWieldAndHeavyPlayerWeaponsDeclareExpectedMovesAndEffects()
+    public void OffHandWeaponsComposeSecondaryMovesAndFallbackUnauthoredSpritesCleanly()
     {
-        WeaponDefinition dualSwords = WeaponCatalog.Get(WeaponId.LongswordShortsword);
-        var pairedCut = Assert.IsType<MeleeStrikeEffect>(dualSwords.SecondaryMoves.Single().Effects.Single());
-        Assert.Equal(7.0f, pairedCut.ForwardOffset);
-        Assert.Equal(11.0f, pairedCut.Radius);
-        Assert.Equal(2, pairedCut.Damage);
-
-        WeaponDefinition swordDagger = WeaponCatalog.Get(WeaponId.LongswordDagger);
+        WeaponLoadout swordDagger = WeaponCatalog.ResolveLoadout(WeaponId.Longsword, WeaponId.Dagger);
+        Assert.Equal("res://assets/sprites/character_1h_longsword_dagger_frames.tres", swordDagger.SpriteFramesPath);
         Assert.IsType<CardinalMuzzleEmitterSpec>(swordDagger.ProjectileEmitter);
-        AttackMove swipeThrow = swordDagger.SecondaryMoves.Single();
+        AttackMove swipeThrow = swordDagger.Weapon.SecondaryAttack!;
         Assert.Equal(2, swipeThrow.Effects.Count);
         Assert.IsType<MeleeStrikeEffect>(swipeThrow.Effects[0]);
         Assert.IsType<ProjectileShotEffect>(swipeThrow.Effects[1]);
 
+        WeaponLoadout swordShortsword = WeaponCatalog.ResolveLoadout(WeaponId.Longsword, WeaponId.Shortsword);
+        Assert.Equal("res://assets/sprites/character_1h_longsword_shortsword_frames.tres", swordShortsword.SpriteFramesPath);
+        var pairedCut = Assert.IsType<MeleeStrikeEffect>(swordShortsword.Weapon.SecondaryAttack!.Effects.Single());
+        Assert.Equal(7.0f, pairedCut.ForwardOffset);
+        Assert.Equal(11.0f, pairedCut.Radius);
+        Assert.Equal(2, pairedCut.Damage);
+
+        // Unauthored visual pairs still compose gameplay moves and fall back to the main weapon's sprite.
+        WeaponLoadout axeDagger = WeaponCatalog.ResolveLoadout(WeaponId.Axe, WeaponId.Dagger);
+        Assert.Equal(WeaponCatalog.Get(WeaponId.Axe).SpriteFramesPath, axeDagger.SpriteFramesPath);
+        Assert.Equal(AnimationNames.Attack, axeDagger.Weapon.PrimaryAttack!.AnimationPrefix);
+        Assert.Equal(AnimationNames.SwipeThrow, axeDagger.Weapon.SecondaryAttack!.AnimationPrefix);
+        Assert.IsType<CardinalMuzzleEmitterSpec>(axeDagger.ProjectileEmitter);
+
+        // Standalone off-hand without a main weapon stays non-attacking with null weapon sprite path.
+        WeaponLoadout soloShield = WeaponCatalog.ResolveLoadout(WeaponId.None, WeaponId.OakShield);
+        Assert.IsType<UnarmedWeapon>(soloShield.Weapon);
+        Assert.False(soloShield.Weapon.CanAttack);
+        Assert.Null(soloShield.SpriteFramesPath);
+
+        WeaponLoadout soloDagger = WeaponCatalog.ResolveLoadout(WeaponId.None, WeaponId.Dagger);
+        Assert.IsType<UnarmedWeapon>(soloDagger.Weapon);
+        Assert.False(soloDagger.Weapon.CanAttack);
+        Assert.Null(soloDagger.SpriteFramesPath);
+
+        Assert.Throws<InvalidOperationException>(() => WeaponCatalog.ResolveLoadout(WeaponId.Greatsword, WeaponId.OakShield));
+        Assert.Throws<InvalidOperationException>(() => WeaponCatalog.ResolveLoadout(WeaponId.OakShield, WeaponId.None));
+        Assert.Throws<InvalidOperationException>(() => WeaponCatalog.ResolveLoadout(WeaponId.Longsword, WeaponId.Axe));
+    }
+
+    [Fact]
+    public void MaceAndWarhammerDeclareExpectedKnockbackAndShockwave()
+    {
         WeaponDefinition mace = WeaponCatalog.Get(WeaponId.Mace);
         var macePrimary = Assert.IsType<MeleeStrikeEffect>(mace.PrimaryMoves.Single().Effects.Single());
         Assert.Equal(6.0f, macePrimary.Knockback);
@@ -364,6 +405,8 @@ public sealed class WeaponTests
             WeaponId.None, "Invalid", "Sword", WeaponKind.Longsword, WeaponPosition.MAIN, 0.1, 10.0f, [validMelee], null, "frames"));
         Assert.Throws<ArgumentException>(() => new WeaponDefinition(
             WeaponId.Longsword, "Invalid", "Sword", WeaponKind.Unarmed, WeaponPosition.MAIN, 0.1, 10.0f, [validMelee], null, "frames"));
+        Assert.Throws<ArgumentException>(() => new WeaponDefinition(
+            WeaponId.Longsword, "NoFrames", "Sword", WeaponKind.Longsword, WeaponPosition.MAIN, 0.1, 10.0f, [validMelee], null, null));
         Assert.Throws<InvalidOperationException>(() => new WeaponDefinition(
             WeaponId.Longsword, "Empty", "Sword", WeaponKind.Longsword, WeaponPosition.MAIN, 0.1, 10.0f, [], [], "frames"));
         Assert.Throws<InvalidOperationException>(() => new WeaponDefinition(

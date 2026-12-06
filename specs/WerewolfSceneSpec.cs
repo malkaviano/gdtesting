@@ -31,8 +31,8 @@ public sealed class WerewolfSceneSpec
         AssertInt(werewolf.MaxHealth).IsEqual(4);
         AssertInt(werewolf.Health).IsEqual(4);
         AssertFloat(werewolf.MoveSpeed).IsEqual(68.0f);
-        AssertThat(werewolf.EquippedWeaponId).IsEqual(WeaponId.WerewolfClaws);
-        WeaponDefinition werewolfDef = werewolf.EquippedDefinition!;
+        AssertThat(werewolf.Equipment.ActiveLoadout.MainId).IsEqual(WeaponId.WerewolfClaws);
+        WeaponDefinition werewolfDef = werewolf.Equipment.ActiveLoadout.Main!;
         AssertFloat(werewolf.EquippedWeapon.EngagementRange).IsEqual(werewolfDef.EngagementRange);
         AssertFloat(werewolf.EquippedWeapon.EngagementRange).IsGreater(0.0f);
         AssertFloat(werewolf.Hurtbox.GetLocalBounds(werewolf.Facing).Size.Y).IsGreater(26.0f);

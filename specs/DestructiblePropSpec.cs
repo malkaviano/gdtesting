@@ -1,6 +1,7 @@
 using GdUnit4;
 using Godot;
 using GdTesting.Scenes.Combat;
+using GdTesting.Scenes.Equipment;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Scenes.Props;
 using GdTesting.Simulation.Combat;
@@ -65,7 +66,7 @@ public sealed class DestructiblePropSpec
         var barrel = runner.Scene().GetChildren().OfType<DestructibleProp>()
             .First(prop => prop.SceneFilePath == $"res://scenes/props/{barrelScene}.tscn");
         barrel.GlobalPosition = player.GlobalPosition + Vector2.Right * distance;
-        player.EquipWeapon(weapon);
+        ((HumanEquipment)player.Equipment).EquipLoadout(weapon);
 
         AssertBool(player.TryTriggerAttack(attack)).IsTrue();
         await runner.AwaitMillis(650);

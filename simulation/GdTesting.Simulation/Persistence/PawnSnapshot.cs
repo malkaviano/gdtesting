@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using GdTesting.Simulation.Equipment;
 using GdTesting.Simulation.Weapons;
 
 namespace GdTesting.Simulation.Persistence;
@@ -38,18 +39,48 @@ public sealed record PlayerControllerSnapshot(int ActiveSlot) : ControllerSnapsh
     }
 }
 
-/// <summary>The equipped catalog weapon determines hand occupancy. <see cref="WeaponId.None"/> represents empty equipment.</summary>
-public sealed record EquipmentSnapshot(WeaponId WeaponId = WeaponId.None)
+/// <summary>Equipped main-hand and off-hand catalog IDs. <see cref="WeaponId.None"/> denotes an empty slot.</summary>
+public sealed record EquipmentSnapshot(
+    WeaponId MainWeapon = WeaponId.None,
+    WeaponId OffHandWeapon = WeaponId.None)
 {
     /// <summary>
     /// Validates equipment snapshot invariants before serialization or hydration.
     /// </summary>
     public void Validate()
     {
-        if (!Enum.IsDefined(WeaponId))
+        if (!Enum.IsDefined(MainWeapon))
         {
             throw new InvalidOperationException(
-                $"Invalid {nameof(WeaponId)} value {WeaponId} in {nameof(EquipmentSnapshot)}.");
+                $"Invalid {nameof(MainWeapon)} value {MainWeapon} in {nameof(EquipmentSnapshot)}.");
+        }
+
+        if (!Enum.IsDefined(OffHandWeapon))
+        {
+            throw new InvalidOperationException(
+                $"Invalid {nameof(OffHandWeapon)} value {OffHandWeapon} in {nameof(EquipmentSnapshot)}.");
+        }
+
+        if (MainWeapon != WeaponId.None)
+        {
+            WeaponDefinition main = WeaponCatalog.Get(MainWeapon);
+            if (main.Position == WeaponPosition.OFF)
+            {
+                throw new InvalidOperationException(
+                    $"Off-hand item '{MainWeapon}' cannot occupy {nameof(MainWeapon)} in {nameof(EquipmentSnapshot)}.");
+            }
+
+            if (main.Position == WeaponPosition.BOTH && OffHandWeapon != WeaponId.None)
+            {
+                throw new InvalidOperationException(
+                    $"Two-handed weapon '{MainWeapon}' cannot combine with {nameof(OffHandWeapon)} '{OffHandWeapon}'.");
+            }
+        }
+
+        if (OffHandWeapon != WeaponId.None && WeaponCatalog.Get(OffHandWeapon).Position != WeaponPosition.OFF)
+        {
+            throw new InvalidOperationException(
+                $"Item '{OffHandWeapon}' cannot occupy {nameof(OffHandWeapon)} in {nameof(EquipmentSnapshot)}.");
         }
     }
 }

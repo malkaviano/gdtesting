@@ -31,8 +31,8 @@ public sealed class SkeletonSceneSpec
         AssertInt(skeleton.MaxHealth).IsEqual(2);
         AssertInt(skeleton.Health).IsEqual(2);
         AssertFloat(skeleton.MoveSpeed).IsEqual(48.0f);
-        AssertThat(skeleton.EquippedWeaponId).IsEqual(WeaponId.SkeletonAxe);
-        WeaponDefinition skeletonDef = skeleton.EquippedDefinition!;
+        AssertThat(skeleton.Equipment.ActiveLoadout.MainId).IsEqual(WeaponId.SkeletonAxe);
+        WeaponDefinition skeletonDef = skeleton.Equipment.ActiveLoadout.Main!;
         AssertFloat(skeleton.EquippedWeapon.EngagementRange).IsEqual(skeletonDef.EngagementRange);
         AssertFloat(skeleton.EquippedWeapon.EngagementRange).IsGreater(0.0f);
         AssertThat(anim.Offset).IsEqual(new Vector2(0, -14));

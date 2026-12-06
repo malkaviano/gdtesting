@@ -4,7 +4,7 @@ using GdTesting.Simulation.Equipment;
 namespace GdTesting.Simulation.Weapons;
 
 /// <summary>
-/// Strongly-typed, fail-fast weapon catalog entry pairing simulation moveset, slot occupancy, and presentation assets.
+/// Strongly-typed, fail-fast weapon or off-hand catalog entry pairing combat moveset, slot occupancy, and presentation assets.
 /// </summary>
 public sealed class WeaponDefinition
 {
@@ -19,7 +19,7 @@ public sealed class WeaponDefinition
     public float EngagementRange { get; }
     public IReadOnlyList<AttackMove> PrimaryMoves { get; }
     public IReadOnlyList<AttackMove> SecondaryMoves { get; }
-    public string SpriteFramesPath { get; }
+    public string? SpriteFramesPath { get; }
     public string ScenePath { get; }
     public ProjectileEmitterSpec? ProjectileEmitter { get; }
     public CardinalOffsets? CastTipOffsets { get; }
@@ -34,14 +34,14 @@ public sealed class WeaponDefinition
         float engagementRange,
         IReadOnlyList<AttackMove> primaryMoves,
         IReadOnlyList<AttackMove>? secondaryMoves,
-        string spriteFramesPath,
+        string? spriteFramesPath,
         string scenePath = DefaultScenePath,
         ProjectileEmitterSpec? projectileEmitter = null,
         CardinalOffsets? castTipOffsets = null)
     {
         if (id == WeaponId.None || !Enum.IsDefined(id))
         {
-            throw new ArgumentException($"Armed weapon definition requires a valid non-None {nameof(WeaponId)}.", nameof(id));
+            throw new ArgumentException($"Catalog weapon definition requires a valid non-None {nameof(WeaponId)}.", nameof(id));
         }
 
         if (string.IsNullOrWhiteSpace(name))
@@ -54,9 +54,9 @@ public sealed class WeaponDefinition
             throw new ArgumentException("Weapon type cannot be empty.", nameof(type));
         }
 
-        if (kind == WeaponKind.Unarmed || !Enum.IsDefined(kind))
+        if (!Enum.IsDefined(kind))
         {
-            throw new ArgumentException($"Armed weapon '{id}' cannot use {WeaponKind.Unarmed} or undefined {nameof(WeaponKind)}.", nameof(kind));
+            throw new ArgumentException($"Weapon '{id}' cannot use undefined {nameof(WeaponKind)}.", nameof(kind));
         }
 
         if (!Enum.IsDefined(position))
@@ -64,13 +64,18 @@ public sealed class WeaponDefinition
             throw new ArgumentOutOfRangeException(nameof(position), position, "Unsupported weapon slot position.");
         }
 
+        if (position != WeaponPosition.OFF && kind == WeaponKind.Unarmed)
+        {
+            throw new ArgumentException($"Main/Both-hand weapon '{id}' cannot use {WeaponKind.Unarmed}.", nameof(kind));
+        }
+
         ArgumentOutOfRangeException.ThrowIfNegative(cooldownSeconds);
         ArgumentOutOfRangeException.ThrowIfNegative(engagementRange);
         ArgumentNullException.ThrowIfNull(primaryMoves);
 
-        if (string.IsNullOrWhiteSpace(spriteFramesPath))
+        if (position != WeaponPosition.OFF && string.IsNullOrWhiteSpace(spriteFramesPath))
         {
-            throw new ArgumentException("SpriteFrames path cannot be empty.", nameof(spriteFramesPath));
+            throw new ArgumentException("SpriteFrames path cannot be empty for main or two-handed weapons.", nameof(spriteFramesPath));
         }
 
         if (string.IsNullOrWhiteSpace(scenePath))
@@ -80,7 +85,7 @@ public sealed class WeaponDefinition
 
         AttackMove[] primary = primaryMoves.Where(move => move is not null).ToArray();
         AttackMove[] secondary = (secondaryMoves ?? []).Where(move => move is not null).ToArray();
-        if (primary.Length == 0 && secondary.Length == 0)
+        if (position != WeaponPosition.OFF && primary.Length == 0 && secondary.Length == 0)
         {
             throw new InvalidOperationException(
                 $"Weapon '{id}' ({kind}) requires at least one primary or secondary attack move.");
@@ -104,10 +109,12 @@ public sealed class WeaponDefinition
     }
 
     /// <summary>
-    /// Instantiates a fresh runtime simulation <see cref="Weapon"/> matching this definition.
+    /// Instantiates a standalone runtime simulation <see cref="Weapon"/> matching this definition.
     /// </summary>
     public Weapon CreateWeapon() =>
-        new ConfiguredWeapon(Kind, CooldownSeconds, PrimaryMoves, SecondaryMoves, EngagementRange);
+        Position == WeaponPosition.OFF || (PrimaryMoves.Count == 0 && SecondaryMoves.Count == 0)
+            ? new UnarmedWeapon()
+            : new ConfiguredWeapon(Kind, CooldownSeconds, PrimaryMoves, SecondaryMoves, EngagementRange);
 
     private static void ValidateMoves(
         WeaponId id,

@@ -171,7 +171,7 @@ internal static class AttackEffectHandlers
     {
         protected override bool? Resolve(Pawn wielder, CastReleaseEffect effect, AttackEffectNotification notification, ISet<IDamageable> hitTargets)
         {
-            if (wielder.EquippedDefinition?.CastTipOffsets is not { } tipOffsets
+            if (wielder.Equipment.ActiveLoadout.CastTipOffsets is not { } tipOffsets
                 || wielder.GetChildren().OfType<SpellCaster>().FirstOrDefault() is not { } caster)
             {
                 throw new InvalidOperationException($"Cast release on '{wielder.Name}' requires a staff weapon with tip offsets and a SpellCaster.");
@@ -186,7 +186,7 @@ internal static class AttackEffectHandlers
         protected override bool? Resolve(
             Pawn wielder, ProjectileShotEffect effect, AttackEffectNotification notification, ISet<IDamageable> hitTargets)
         {
-            if (wielder.EquippedDefinition?.ProjectileEmitter is not { } emitter)
+            if (wielder.Equipment.ActiveLoadout.ProjectileEmitter is not { } emitter)
             {
                 throw new InvalidOperationException(
                     $"Pawn '{wielder.Name}' fired a projectile without a configured {nameof(ProjectileEmitterSpec)} emitter.");

@@ -3,17 +3,15 @@ using GdTesting.Simulation.Weapons;
 
 namespace GdTesting.Scenes.Equipment;
 
-/// <summary>A pawn-owned weapon instance. Its simulation weapon is also used by the pawn's attack clock.</summary>
+/// <summary>A pawn-owned equipped item node hosted inside one or both weapon slots.</summary>
 public partial class EquippedWeapon : Node
 {
     public WeaponDefinition Definition { get; private set; } = null!;
-    public Weapon Weapon { get; private set; } = null!;
 
     public static EquippedWeapon Spawn(WeaponDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
 
-        Weapon weapon = definition.CreateWeapon();
         var scene = GD.Load<PackedScene>(definition.ScenePath)
             ?? throw new InvalidOperationException($"Missing weapon scene '{definition.ScenePath}'.");
         var root = scene.Instantiate();
@@ -24,7 +22,6 @@ public partial class EquippedWeapon : Node
         }
 
         item.Definition = definition;
-        item.Weapon = weapon;
         return item;
     }
 }

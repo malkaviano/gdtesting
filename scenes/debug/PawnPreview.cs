@@ -1,6 +1,7 @@
 using System.Linq;
 using Godot;
 using GdTesting.Scenes.Combat;
+using GdTesting.Scenes.Equipment;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Simulation;
 using GdTesting.Simulation.Pawns;
@@ -19,7 +20,8 @@ public partial class PawnPreview : Node
 
     private Pawn? _pawn;
     private FacingDirection _facing = PawnState.DefaultFacing;
-    private WeaponId _lastInitialWeaponId = WeaponId.None;
+    private WeaponId _lastInitialMainId = WeaponId.None;
+    private WeaponId _lastInitialOffId = WeaponId.None;
     private SpriteFrames? _lastUnarmedFrames;
     private bool _hasSyncedInitialWeapon;
 
@@ -53,7 +55,9 @@ public partial class PawnPreview : Node
     public override void _Ready()
     {
         _pawn = GetParentOrNull<Pawn>();
-        _lastInitialWeaponId = _pawn?.InitialWeaponDefinition?.Id ?? WeaponId.None;
+        WeaponLoadout initial = ResolveInitialLoadout();
+        _lastInitialMainId = initial.MainId;
+        _lastInitialOffId = initial.OffId;
         _lastUnarmedFrames = _pawn?.UnarmedFrames;
         _hasSyncedInitialWeapon = true;
 
@@ -99,15 +103,19 @@ public partial class PawnPreview : Node
             return false;
         }
 
-        WeaponId initialId = _pawn.InitialWeaponDefinition?.Id ?? WeaponId.None;
+        WeaponLoadout initial = ResolveInitialLoadout();
         SpriteFrames? unarmedFrames = _pawn.UnarmedFrames;
-        if (_hasSyncedInitialWeapon && initialId == _lastInitialWeaponId && unarmedFrames == _lastUnarmedFrames)
+        if (_hasSyncedInitialWeapon
+            && initial.MainId == _lastInitialMainId
+            && initial.OffId == _lastInitialOffId
+            && unarmedFrames == _lastUnarmedFrames)
         {
             return false;
         }
 
         _hasSyncedInitialWeapon = true;
-        _lastInitialWeaponId = initialId;
+        _lastInitialMainId = initial.MainId;
+        _lastInitialOffId = initial.OffId;
         _lastUnarmedFrames = unarmedFrames;
         ApplyIdlePose(_facing);
         return true;
@@ -139,8 +147,12 @@ public partial class PawnPreview : Node
         return true;
     }
 
+    private WeaponLoadout ResolveInitialLoadout() =>
+        _pawn?.GetChildren().OfType<EquipmentManager>().FirstOrDefault()?.TryResolveInitialLoadout()
+        ?? WeaponLoadout.Empty;
+
     private SpriteFrames? ResolveEditorWeaponFrames() =>
-        _pawn?.InitialWeaponDefinition is { } initial
-            ? GD.Load<SpriteFrames>(initial.SpriteFramesPath)
+        ResolveInitialLoadout().SpriteFramesPath is { } path
+            ? GD.Load<SpriteFrames>(path)
             : _pawn?.UnarmedFrames;
 }

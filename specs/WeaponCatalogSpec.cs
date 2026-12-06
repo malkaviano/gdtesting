@@ -22,7 +22,7 @@ namespace GdTesting.Specs;
 public sealed class WeaponCatalogSpec
 {
     [TestCase]
-    public async Task AllCatalogWeaponsLoadSpriteFramesProjectilesAndProduceValidConfiguredWeapons()
+    public async Task AllCatalogWeaponsAndCombinedSpritesLoadValidAnimations()
     {
         ISceneRunner runner = ISceneRunner.Load(SpecScenes.Hub, autoFree: true);
         await runner.AwaitIdleFrame();
@@ -41,13 +41,27 @@ public sealed class WeaponCatalogSpec
             WeaponDefinition definition = WeaponCatalog.Get(id);
             AssertThat(definition.Id).IsEqual(id);
 
-            SpriteFrames? frames = ResourceLoader.Load<SpriteFrames>(definition.SpriteFramesPath);
+            if (definition.ProjectileEmitter is { } emitter)
+            {
+                PackedScene? projectileScene = ResourceLoader.Load<PackedScene>(emitter.ProjectileScenePath);
+                AssertObject(projectileScene).IsNotNull();
+                var projectile = projectileScene!.Instantiate<Projectile>();
+                runner.Scene().AddChild(projectile);
+                AssertDirectionalAnimations(projectile.SpriteFrames, projectile.AnimationPrefix);
+            }
+
+            if (definition.Position == WeaponPosition.OFF)
+            {
+                AssertObject(definition.CreateWeapon()).IsInstanceOf<UnarmedWeapon>();
+                continue;
+            }
+
+            SpriteFrames? frames = ResourceLoader.Load<SpriteFrames>(definition.SpriteFramesPath!);
             AssertObject(frames).IsNotNull();
             AssertDirectionalAnimations(frames!, AnimationNames.Idle);
             AssertDirectionalAnimations(frames!, AnimationNames.Walk);
 
-            var authored = definition.CreateWeapon();
-            var configured = authored as ConfiguredWeapon;
+            var configured = definition.CreateWeapon() as ConfiguredWeapon;
             AssertObject(configured).IsNotNull();
             AssertThat(configured!.Kind).IsEqual(definition.Kind);
             AssertFloat((float)configured.CooldownSeconds).IsEqualApprox((float)definition.CooldownSeconds, 0.0001f);
@@ -63,10 +77,26 @@ public sealed class WeaponCatalogSpec
             {
                 AssertDirectionalAnimations(frames!, move.AnimationPrefix);
             }
+        }
 
-            if (definition.ProjectileEmitter is { } emitter)
+        foreach (((WeaponId mainId, WeaponId offId), string spritePath) in WeaponSpriteCatalog.AllCombined)
+        {
+            WeaponLoadout loadout = WeaponCatalog.ResolveLoadout(mainId, offId);
+            AssertString(loadout.SpriteFramesPath!).IsEqual(spritePath);
+
+            SpriteFrames? combinedFrames = ResourceLoader.Load<SpriteFrames>(spritePath);
+            AssertObject(combinedFrames).IsNotNull();
+            AssertDirectionalAnimations(combinedFrames!, AnimationNames.Idle);
+            AssertDirectionalAnimations(combinedFrames!, AnimationNames.Walk);
+
+            foreach (AttackMove move in loadout.Weapon.GetPrimaryMoves().Concat(loadout.Weapon.GetSecondaryMoves()))
             {
-                PackedScene? projectileScene = ResourceLoader.Load<PackedScene>(emitter.ProjectileScenePath);
+                AssertDirectionalAnimations(combinedFrames!, move.AnimationPrefix);
+            }
+
+            if (loadout.ProjectileEmitter is { } combinedEmitter)
+            {
+                PackedScene? projectileScene = ResourceLoader.Load<PackedScene>(combinedEmitter.ProjectileScenePath);
                 AssertObject(projectileScene).IsNotNull();
                 var projectile = projectileScene!.Instantiate<Projectile>();
                 runner.Scene().AddChild(projectile);
@@ -85,7 +115,7 @@ public sealed class WeaponCatalogSpec
         var player = world.GetNode<Pawn>(SceneNodeNames.Player);
         var zombie = world.GetNode<Pawn>(SceneNodeNames.Zombie);
 
-        WeaponDefinition original = zombie.EquippedDefinition!;
+        WeaponDefinition original = zombie.Equipment.ActiveLoadout.Main!;
         var editedDefinition = new WeaponDefinition(
             original.Id,
             original.Name,
@@ -103,9 +133,9 @@ public sealed class WeaponCatalogSpec
                     new MeleeStrikeEffect(0.15, 10.0f, 18.0f, Damage: 2)),
             ],
             secondaryMoves: null,
-            spriteFramesPath: original.SpriteFramesPath);
+            spriteFramesPath: original.SpriteFramesPath!);
 
-        zombie.EquipWeapon(editedDefinition);
+        zombie.Equipment.Equip(editedDefinition);
 
         AssertFloat((float)zombie.EquippedWeapon.CooldownSeconds).IsEqualApprox(0.25f, 0.0001f);
         var strike = (MeleeStrikeEffect)zombie.EquippedWeapon.PrimaryAttack!.Effect!;
@@ -204,12 +234,12 @@ public sealed class WeaponCatalogSpec
         var world = runner.Scene();
         var player = world.GetNode<Pawn>(SceneNodeNames.Player);
         var skeleton = world.GetNode<Pawn>(SceneNodeNames.Skeleton);
+        var skeletonEquipment = (MainWeaponEquipment)skeleton.Equipment;
 
-        // ~17 px surface gap (33 px center offset) is inside Greatsword (20 px) but outside SkeletonAxe (4 px).
-        Vector2 startPos = player.Position + Vector2.Right * 33;
+        // ~11 px surface gap (27 px center offset) is inside Longsword (14 px) but outside SkeletonAxe (4 px).
+        Vector2 startPos = player.Position + Vector2.Right * 27;
         skeleton.Position = startPos;
-        skeleton.Equipment.AddChild(new WeaponSlot { SlotName = "off", DisplayName = "Off Hand", Position = WeaponPosition.OFF });
-        skeleton.EquipWeapon(WeaponId.Greatsword);
+        AssertBool(skeletonEquipment.Equip(WeaponId.Longsword)).IsTrue();
 
         await runner.AwaitMillis(350);
 
@@ -223,9 +253,9 @@ public sealed class WeaponCatalogSpec
             await runner.AwaitMillis(25);
         }
 
-        AssertBool(skeleton.EquipWeapon(WeaponId.None)).IsTrue();
+        AssertBool(skeletonEquipment.Unequip()).IsTrue();
         AssertBool(skeleton.TryTriggerAttack()).IsFalse();
-        AssertBool(skeleton.EquipWeapon(WeaponId.Crossbow)).IsTrue();
+        AssertBool(skeletonEquipment.Equip(WeaponId.SpiderVenom)).IsTrue();
         player.Position = engagedPlayerPos;
         await runner.AwaitMillis(250);
         AssertBool(skeleton.IsAttacking).IsFalse();
@@ -240,12 +270,32 @@ public sealed class WeaponCatalogSpec
         var world = runner.Scene();
         var player = world.GetNode<Pawn>(SceneNodeNames.Player);
         var spider = world.GetNode<Pawn>(SceneNodeNames.Spider);
+        var spiderEquipment = (MainWeaponEquipment)spider.Equipment;
+        WeaponDefinition spiderVenom = WeaponCatalog.Get(WeaponId.SpiderVenom);
+        var longRangeVenom = new WeaponDefinition(
+            spiderVenom.Id,
+            spiderVenom.Name,
+            spiderVenom.Type,
+            spiderVenom.Kind,
+            WeaponPosition.MAIN,
+            cooldownSeconds: 0.35,
+            engagementRange: 110.0f,
+            primaryMoves:
+            [
+                new AttackMove(
+                    AnimationNames.Attack,
+                    0.35,
+                    AttackMotion.None,
+                    new ProjectileShotEffect(0.10, new ProjectileSpec(180.0f, 2.0, Damage: 1, Knockback: 0.0f))),
+            ],
+            secondaryMoves: null,
+            spriteFramesPath: spiderVenom.SpriteFramesPath,
+            projectileEmitter: spiderVenom.ProjectileEmitter);
 
-        // ~100 px gap is outside SpiderVenom (90 px) but inside Crossbow (110 px).
+        // ~100 px gap is outside SpiderVenom (90 px) but inside extended range (110 px).
         Vector2 startPos = player.Position + Vector2.Right * 116;
         spider.Position = startPos;
-        spider.Equipment.AddChild(new WeaponSlot { SlotName = "off", DisplayName = "Off Hand", Position = WeaponPosition.OFF });
-        spider.EquipWeapon(WeaponId.Crossbow);
+        AssertBool(spiderEquipment.Equip(longRangeVenom)).IsTrue();
 
         await runner.AwaitMillis(850);
 
@@ -259,7 +309,7 @@ public sealed class WeaponCatalogSpec
             await runner.AwaitMillis(25);
         }
 
-        AssertBool(spider.EquipWeapon(WeaponId.SkeletonAxe)).IsTrue();
+        AssertBool(spiderEquipment.Equip(WeaponId.SkeletonAxe)).IsTrue();
         player.Position = engagedPlayerPos;
         await runner.AwaitMillis(250);
         AssertBool(spider.IsAttacking).IsFalse();
@@ -275,7 +325,7 @@ public sealed class WeaponCatalogSpec
         var player = world.GetNode<Pawn>(SceneNodeNames.Player);
         var spider = world.GetNode<Pawn>(SceneNodeNames.Spider);
         spider.Position = player.Position + Vector2.Right * 70;
-        spider.EquipWeapon(WeaponId.SpiderVenom);
+        spider.Equipment.Equip(WeaponId.SpiderVenom);
 
         var wall = new StaticBody2D
         {
@@ -328,25 +378,38 @@ public sealed class WeaponCatalogSpec
         shooter.Free();
     }
 
-    [TestCase(WeaponId.Axe, WeaponId.AxeOakShield, WeaponId.AxeKiteShield, "axe", AnimationNames.OverheadSlam)]
-    [TestCase(WeaponId.Longsword, WeaponId.LongswordOakShield, WeaponId.LongswordKiteShield, "longsword", AnimationNames.Thrust)]
-    [TestCase(WeaponId.Mace, WeaponId.MaceOakShield, WeaponId.MaceKiteShield, "mace", AnimationNames.OverheadSlam)]
+    [TestCase(WeaponId.Axe, "axe", AnimationNames.OverheadSlam)]
+    [TestCase(WeaponId.Longsword, "longsword", AnimationNames.Thrust)]
+    [TestCase(WeaponId.Mace, "mace", AnimationNames.OverheadSlam)]
     public async Task OneHandedWeaponsEquipWithEitherShield(
-        WeaponId bareId,
-        WeaponId oakId,
-        WeaponId kiteId,
+        WeaponId mainId,
         string weapon,
         string secondaryAnimation)
     {
         ISceneRunner runner = ISceneRunner.Load(SpecScenes.Player, autoFree: true);
         await runner.AwaitIdleFrame();
         var player = (Pawn)runner.Scene();
+        var equipment = (HumanEquipment)player.Equipment;
         var sprite = player.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
-        WeaponDefinition baseDef = WeaponCatalog.Get(bareId);
+        WeaponDefinition baseDef = WeaponCatalog.Get(mainId);
+        AssertBool(equipment.Equip(mainId)).IsTrue();
 
-        foreach ((WeaponId id, string suffix) in new[] { (bareId, ""), (oakId, "_oak_shield"), (kiteId, "_kite_shield") })
+        foreach ((WeaponId offId, string suffix) in new[]
         {
-            player.EquipWeapon(id);
+            (WeaponId.None, ""),
+            (WeaponId.OakShield, "_oak_shield"),
+            (WeaponId.KiteShield, "_kite_shield"),
+        })
+        {
+            if (offId == WeaponId.None)
+            {
+                AssertBool(equipment.Unequip(WeaponPosition.OFF)).IsTrue();
+            }
+            else
+            {
+                AssertBool(equipment.Equip(offId)).IsTrue();
+            }
+
             Weapon equipped = player.Simulation.EquippedWeapon;
             AssertString(sprite.SpriteFrames.ResourcePath).IsEqual($"res://assets/sprites/character_1h_{weapon}{suffix}_frames.tres");
             AssertDirectionalAnimations(sprite.SpriteFrames, AnimationNames.Idle);

@@ -1,6 +1,8 @@
 using Godot;
+using GdTesting.Scenes.Equipment;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Simulation.Combat;
+using GdTesting.Simulation.Equipment;
 using GdTesting.Simulation.Pawns;
 using GdTesting.Simulation.Persistence;
 using GdTesting.Simulation.Weapons;
@@ -21,19 +23,25 @@ public partial class PlayerController : PawnController
     public Godot.Collections.Array<WeaponId> Loadout { get; set; } = [];
 
     [Export]
-    public Godot.Collections.Dictionary<WeaponId, WeaponId> NextVariant { get; set; } = new();
+    public Godot.Collections.Array<WeaponId> OffHandLoadout { get; set; } = [];
+
+    [Export]
+    public Godot.Collections.Array<WeaponId> ShieldCycle { get; set; } = [];
 
     [Export]
     public int InitialSlot { get; set; } = 0;
 
     public int ActiveSlot { get; private set; } = -1;
+    private HumanEquipment? _equipment;
 
     public override void Attach(Pawn pawn)
     {
+        _equipment = pawn.Equipment as HumanEquipment
+            ?? throw new InvalidOperationException($"{nameof(PlayerController)} requires {nameof(HumanEquipment)} on pawn '{pawn.Name}'.");
         base.Attach(pawn);
         if (ActiveSlot < 0)
         {
-            ActiveSlot = FindMatchingSlot(pawn.EquippedWeaponId);
+            ActiveSlot = FindMatchingSlot(_equipment.MainWeaponId, _equipment.OffHandWeaponId);
         }
     }
 
@@ -65,10 +73,9 @@ public partial class PlayerController : PawnController
             {
                 case >= Key.Key1 and <= Key.Key9:
                     int slot = (int)keyEvent.Keycode - (int)Key.Key1;
-                    WeaponId current = ControlledPawn.EquippedWeaponId;
-                    if (IsSelectedSlot(slot) && current != WeaponId.None && NextVariant.TryGetValue(current, out WeaponId next))
+                    if (IsSelectedSlot(slot) && CanCycleShield(slot))
                     {
-                        ControlledPawn.EquipWeapon(next);
+                        CycleOffHandShield();
                     }
                     else
                     {
@@ -102,11 +109,11 @@ public partial class PlayerController : PawnController
     }
 
     /// <summary>
-    /// Equips the catalog weapon stored at <paramref name="slotIndex"/> in <see cref="Loadout"/>.
+    /// Equips the main and optional off-hand weapons configured at <paramref name="slotIndex"/>.
     /// </summary>
     public bool SelectSlot(int slotIndex)
     {
-        if (ControlledPawn is null || slotIndex < 0 || slotIndex >= Loadout.Count)
+        if (ControlledPawn is null || _equipment is null || slotIndex < 0 || slotIndex >= Loadout.Count)
         {
             return false;
         }
@@ -116,8 +123,9 @@ public partial class PlayerController : PawnController
             return true;
         }
 
-        WeaponId weaponId = Loadout[slotIndex];
-        if (!ControlledPawn.EquipWeapon(weaponId))
+        WeaponId mainId = Loadout[slotIndex];
+        WeaponId offId = OffHandForSlot(slotIndex);
+        if (!_equipment.EquipLoadout(mainId, offId))
         {
             return false;
         }
@@ -126,14 +134,49 @@ public partial class PlayerController : PawnController
         return true;
     }
 
-    private bool IsSelectedSlot(int index) =>
-        index == ActiveSlot && SlotMatchesWeapon(index, ControlledPawn?.EquippedWeaponId ?? WeaponId.None);
+    private void CycleOffHandShield()
+    {
+        if (ControlledPawn is null || _equipment is null || ShieldCycle.Count == 0)
+        {
+            return;
+        }
 
-    private int FindMatchingSlot(WeaponId weaponId)
+        int currentIndex = ShieldCycle.IndexOf(_equipment.OffHandWeaponId);
+        int nextIndex = currentIndex < 0 ? 0 : (currentIndex + 1) % ShieldCycle.Count;
+        WeaponId nextOff = ShieldCycle[nextIndex];
+        if (nextOff == WeaponId.None)
+        {
+            _equipment.Unequip(WeaponPosition.OFF);
+        }
+        else
+        {
+            _equipment.Equip(nextOff);
+        }
+    }
+
+    private WeaponId OffHandForSlot(int index) =>
+        index >= 0 && index < OffHandLoadout.Count ? OffHandLoadout[index] : WeaponId.None;
+
+    private bool CanCycleShield(int index) =>
+        index >= 0
+        && index < Loadout.Count
+        && OffHandForSlot(index) == WeaponId.None
+        && ShieldCycle.Count > 1
+        && Loadout[index] != WeaponId.None
+        && WeaponCatalog.Get(Loadout[index]).Position == WeaponPosition.MAIN;
+
+    private bool IsSelectedSlot(int index) =>
+        index == ActiveSlot
+        && SlotMatchesLoadout(
+            index,
+            _equipment?.MainWeaponId ?? WeaponId.None,
+            _equipment?.OffHandWeaponId ?? WeaponId.None);
+
+    private int FindMatchingSlot(WeaponId mainId, WeaponId offId)
     {
         for (int i = 0; i < Loadout.Count; i++)
         {
-            if (SlotMatchesWeapon(i, weaponId))
+            if (SlotMatchesLoadout(i, mainId, offId))
             {
                 return i;
             }
@@ -142,29 +185,25 @@ public partial class PlayerController : PawnController
         return -1;
     }
 
-    private bool SlotMatchesWeapon(int index, WeaponId weaponId)
+    private bool SlotMatchesLoadout(int index, WeaponId mainId, WeaponId offId)
     {
         if (index < 0 || index >= Loadout.Count)
         {
             return false;
         }
 
-        var visited = new HashSet<WeaponId>();
-        WeaponId stance = Loadout[index];
-        while (visited.Add(stance))
+        if (mainId != Loadout[index])
         {
-            if (stance == weaponId)
-            {
-                return true;
-            }
-
-            if (!NextVariant.TryGetValue(stance, out stance))
-            {
-                break;
-            }
+            return false;
         }
 
-        return false;
+        WeaponId slotOff = OffHandForSlot(index);
+        if (offId == slotOff)
+        {
+            return true;
+        }
+
+        return CanCycleShield(index) && ShieldCycle.Contains(offId);
     }
 
     private static Vector2 ReadMovementInput()

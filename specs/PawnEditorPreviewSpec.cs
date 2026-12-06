@@ -90,14 +90,31 @@ public sealed class PawnEditorPreviewSpec
         var player = (Pawn)runner.Scene();
         var anim = player.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
         var preview = player.GetNode<PawnPreview>(nameof(PawnPreview));
-        SpriteFrames expectedCrossbowFrames = ResourceLoader.Load<SpriteFrames>(WeaponCatalog.Get(WeaponId.Crossbow).SpriteFramesPath)!;
-        var mainSlot = player.Equipment.GetNode<WeaponSlot>("Main");
+        SpriteFrames expectedLongswordFrames = ResourceLoader.Load<SpriteFrames>(
+            WeaponCatalog.Get(WeaponId.Longsword).SpriteFramesPath!)!;
+        SpriteFrames expectedShieldFrames = ResourceLoader.Load<SpriteFrames>(
+            WeaponSpriteCatalog.Resolve(WeaponId.Longsword, WeaponId.OakShield)!)!;
+        var equipment = (HumanEquipment)player.Equipment;
+        WeaponSlot mainSlot = equipment.Main!;
+        WeaponSlot offSlot = equipment.Off!;
 
-        mainSlot.InitialWeapon = WeaponId.Crossbow;
+        mainSlot.InitialWeapon = WeaponId.None;
+        offSlot.InitialWeapon = WeaponId.None;
+        preview.SyncFromPawn();
+        AssertObject(anim.SpriteFrames).IsEqual(player.UnarmedFrames!);
+
+        mainSlot.InitialWeapon = WeaponId.Longsword;
         AssertBool(preview.SyncFromPawn()).IsTrue();
-
-        AssertObject(anim.SpriteFrames).IsEqual(expectedCrossbowFrames);
+        AssertObject(anim.SpriteFrames).IsEqual(expectedLongswordFrames);
         AssertString(anim.Animation.ToString()).IsEqual("idle_right");
+
+        offSlot.InitialWeapon = WeaponId.OakShield;
+        AssertBool(preview.SyncFromPawn()).IsTrue();
+        AssertObject(anim.SpriteFrames).IsEqual(expectedShieldFrames);
+
+        offSlot.InitialWeapon = WeaponId.None;
+        AssertBool(preview.SyncFromPawn()).IsTrue();
+        AssertObject(anim.SpriteFrames).IsEqual(expectedLongswordFrames);
 
         mainSlot.InitialWeapon = WeaponId.None;
         AssertBool(preview.SyncFromPawn()).IsTrue();

@@ -59,9 +59,6 @@ public partial class Pawn : CharacterBody2D, IDamageable, IIdentifiable
     public EquipmentManager Equipment => Engine.IsEditorHint()
         ? (TryResolveEquipment() ?? throw new InvalidOperationException($"Pawn '{Name}' requires a child node of type {nameof(EquipmentManager)}."))
         : BindEquipment();
-    public WeaponDefinition? InitialWeaponDefinition => TryResolveEquipment()?.TryResolveInitialWeapon();
-    public WeaponDefinition? EquippedDefinition => TryResolveEquipment()?.EquippedDefinition;
-    public WeaponId EquippedWeaponId => EquippedDefinition?.Id ?? WeaponId.None;
     public Weapon EquippedWeapon => Simulation.EquippedWeapon;
     public WeaponKind WeaponKind => Simulation.EquippedWeapon.Kind;
     public FacingDirection Facing => Simulation.Facing;
@@ -140,7 +137,7 @@ public partial class Pawn : CharacterBody2D, IDamageable, IIdentifiable
 
         if (!Equipment.EquipInitialWeapon())
         {
-            RefreshWeaponAnimation(null);
+            RefreshWeaponAnimation(WeaponLoadout.Empty);
         }
 
         Controller?.Attach(this);
@@ -201,8 +198,8 @@ public partial class Pawn : CharacterBody2D, IDamageable, IIdentifiable
         }
 
         equipment.CanChangeWeapon = () => Simulation.CanChangeWeapon;
-        equipment.WeaponChanged -= OnEquipmentWeaponChanged;
-        equipment.WeaponChanged += OnEquipmentWeaponChanged;
+        equipment.EquipmentChanged -= OnEquipmentChanged;
+        equipment.EquipmentChanged += OnEquipmentChanged;
         return equipment;
     }
 
@@ -214,13 +211,13 @@ public partial class Pawn : CharacterBody2D, IDamageable, IIdentifiable
         }
 
         equipment.CanChangeWeapon = null;
-        equipment.WeaponChanged -= OnEquipmentWeaponChanged;
+        equipment.EquipmentChanged -= OnEquipmentChanged;
     }
 
-    private void OnEquipmentWeaponChanged(WeaponDefinition? definition, Weapon weapon)
+    private void OnEquipmentChanged(WeaponLoadout loadout)
     {
-        Simulation.EquipWeapon(weapon);
-        RefreshWeaponAnimation(definition);
+        Simulation.EquipWeapon(loadout.Weapon);
+        RefreshWeaponAnimation(loadout);
     }
 
     public override void _ExitTree()
@@ -299,39 +296,44 @@ public partial class Pawn : CharacterBody2D, IDamageable, IIdentifiable
 
         if (step.AttackStarted || _anim.Animation != animation)
         {
-            _anim.Play(animation);
+            string playable = ResolvePlayableAnimation(animation);
+            if (step.AttackStarted || _anim.Animation != playable)
+            {
+                _anim.Play(playable);
+            }
         }
     }
 
-    /// <summary>
-    /// Equips <paramref name="weaponId"/> when idle (<see cref="CanChangeWeapon"/>), swapping simulation weapon state and SpriteFrames.
-    /// </summary>
-    public bool EquipWeapon(WeaponId weaponId) => Equipment.Equip(weaponId);
-
-    /// <summary>
-    /// Equips <paramref name="definition"/> when idle (<see cref="CanChangeWeapon"/>), swapping simulation weapon state and SpriteFrames.
-    /// </summary>
-    public bool EquipWeapon(WeaponDefinition definition) => Equipment.Equip(definition);
-
-    public bool UnequipWeapon() => Equipment.Unequip();
-
-    private void RefreshWeaponAnimation(WeaponDefinition? definition)
+    private void RefreshWeaponAnimation(WeaponLoadout loadout)
     {
         if (_anim is null)
         {
             return;
         }
 
-        SpriteFrames? frames = definition is not null
-            ? GD.Load<SpriteFrames>(definition.SpriteFramesPath)
-                ?? throw new InvalidOperationException($"Missing SpriteFrames '{definition.SpriteFramesPath}' for weapon '{definition.Id}'.")
+        SpriteFrames? frames = loadout.SpriteFramesPath is { } path
+            ? GD.Load<SpriteFrames>(path)
+                ?? throw new InvalidOperationException($"Missing SpriteFrames '{path}' for loadout ({loadout.MainId}, {loadout.OffId}).")
             : UnarmedFrames;
         if (frames is not null)
         {
             _anim.SpriteFrames = frames;
         }
 
-        _anim.Play(Simulation.CurrentIdleAnimation);
+        _anim.Play(ResolvePlayableAnimation(Simulation.CurrentIdleAnimation));
+    }
+
+    private string ResolvePlayableAnimation(string animation)
+    {
+        if (_anim?.SpriteFrames is null || _anim.SpriteFrames.HasAnimation(animation))
+        {
+            return animation;
+        }
+
+        string attackFallback = AnimationNames.ForDirection(AnimationNames.Attack, Simulation.Facing);
+        return _anim.SpriteFrames.HasAnimation(attackFallback)
+            ? attackFallback
+            : Simulation.CurrentIdleAnimation;
     }
 
     /// <summary>
@@ -373,7 +375,7 @@ public partial class Pawn : CharacterBody2D, IDamageable, IIdentifiable
         _flashTime = 0.0;
         _anim.SelfModulate = Colors.White;
 
-        RefreshWeaponAnimation(equipment.EquippedDefinition);
+        RefreshWeaponAnimation(equipment.ActiveLoadout);
         ApplyHurtboxFacing(Simulation.Facing);
     }
 
@@ -387,7 +389,7 @@ public partial class Pawn : CharacterBody2D, IDamageable, IIdentifiable
             return false;
         }
 
-        _anim.Play(Simulation.CurrentAttackAnimation);
+        _anim.Play(ResolvePlayableAnimation(Simulation.CurrentAttackAnimation));
         return true;
     }
 

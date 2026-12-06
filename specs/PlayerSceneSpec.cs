@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
 using GdTesting.Scenes.Combat;
+using GdTesting.Scenes.Equipment;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Scenes.Player;
 using GdTesting.Scenes.Projectiles;
@@ -18,7 +19,7 @@ namespace GdTesting.Specs;
 public sealed class PlayerSceneSpec
 {
     [TestCase]
-    public async Task DefaultsToUnarmedWithFootPivotOffset()
+    public async Task DefaultsWirePlayerSceneAndUnarmedSlot()
     {
         ISceneRunner runner = ISceneRunner.Load(SpecScenes.Player, autoFree: true);
         await runner.AwaitIdleFrame();
@@ -28,23 +29,30 @@ public sealed class PlayerSceneSpec
         var gizmos = player.GetNode<GdTesting.Scenes.Debug.CombatGizmos>(nameof(GdTesting.Scenes.Debug.CombatGizmos));
         AssertObject(player.Controller).IsInstanceOf<PlayerController>();
         var controller = (PlayerController)player.Controller!;
+        var equipment = (HumanEquipment)player.Equipment;
+        WeaponLoadout initialLoadout = equipment.ResolveInitialLoadout();
 
         AssertBool(gizmos.ShowCombatGizmos).IsTrue();
         AssertBool(gizmos.ShowAllDirectionsInEditor).IsFalse();
         AssertBool(gizmos.ShowGizmosInGame).IsFalse();
-        AssertInt(controller.ActiveSlot).IsEqual(0);
-        AssertThat(player.EquippedWeaponId).IsEqual(WeaponId.None);
-        AssertObject(player.EquippedDefinition).IsNull();
-
         AssertInt(controller.Loadout.Count).IsEqual(9);
         AssertThat(player.Faction).IsEqual(Faction.Player);
-        AssertThat(player.WeaponKind).IsEqual(WeaponKind.Unarmed);
-        AssertBool(player.CanAttack).IsFalse();
         AssertInt(player.MaxHealth).IsGreater(0);
         AssertInt(player.Health).IsEqual(player.MaxHealth);
         AssertThat(anim.Offset).IsEqual(new Vector2(0, -14));
         AssertString(anim.Animation.ToString()).IsEqual("idle_right");
         AssertObject(player.UnarmedFrames).IsNotNull();
+        AssertThat(equipment.MainWeaponId).IsEqual(initialLoadout.MainId);
+        AssertThat(equipment.OffHandWeaponId).IsEqual(initialLoadout.OffId);
+        AssertThat(player.WeaponKind).IsEqual(initialLoadout.Weapon.Kind);
+
+        await runner.SimulateKeyPressed(Key.Key1).AwaitInputProcessed();
+        AssertInt(controller.ActiveSlot).IsEqual(0);
+        AssertThat(equipment.MainWeaponId).IsEqual(WeaponId.None);
+        AssertThat(equipment.OffHandWeaponId).IsEqual(WeaponId.None);
+        AssertObject(equipment.MainDefinition).IsNull();
+        AssertThat(player.WeaponKind).IsEqual(WeaponKind.Unarmed);
+        AssertBool(player.CanAttack).IsFalse();
         AssertObject(anim.SpriteFrames).IsEqual(player.UnarmedFrames!);
     }
 
@@ -77,12 +85,12 @@ public sealed class PlayerSceneSpec
         await runner.SimulateKeyPressed(Key.Key3).AwaitInputProcessed();
         AssertThat(player.WeaponKind).IsEqual(WeaponKind.Crossbow);
         AssertInt(controller.ActiveSlot).IsEqual(2);
-        AssertString(anim.SpriteFrames.ResourcePath).IsEqual(WeaponCatalog.Get(controller.Loadout[2]).SpriteFramesPath);
+        AssertString(anim.SpriteFrames.ResourcePath).IsEqual(WeaponCatalog.Get(controller.Loadout[2]).SpriteFramesPath!);
 
         await runner.SimulateKeyPressed(Key.Key4).AwaitInputProcessed();
         AssertThat(player.WeaponKind).IsEqual(WeaponKind.Greatsword);
         AssertInt(controller.ActiveSlot).IsEqual(3);
-        AssertString(anim.SpriteFrames.ResourcePath).IsEqual(WeaponCatalog.Get(controller.Loadout[3]).SpriteFramesPath);
+        AssertString(anim.SpriteFrames.ResourcePath).IsEqual(WeaponCatalog.Get(controller.Loadout[3]).SpriteFramesPath!);
 
         await runner.SimulateKeyPressed(Key.Key6).AwaitInputProcessed();
         AssertThat(player.WeaponKind).IsEqual(WeaponKind.Longsword);
@@ -105,39 +113,41 @@ public sealed class PlayerSceneSpec
         AssertString(anim.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_2h_warhammer_frames.tres");
     }
 
-    [TestCase(Key.Key2, WeaponId.Longsword, WeaponId.LongswordOakShield, WeaponId.LongswordKiteShield, "longsword", Key.Key5)]
-    [TestCase(Key.Key5, WeaponId.Axe, WeaponId.AxeOakShield, WeaponId.AxeKiteShield, "axe", Key.Key8)]
-    [TestCase(Key.Key8, WeaponId.Mace, WeaponId.MaceOakShield, WeaponId.MaceKiteShield, "mace", Key.Key2)]
+    [TestCase(Key.Key2, WeaponId.Longsword, "longsword", Key.Key5)]
+    [TestCase(Key.Key5, WeaponId.Axe, "axe", Key.Key8)]
+    [TestCase(Key.Key8, WeaponId.Mace, "mace", Key.Key2)]
     public async Task WeaponHotkeyCyclesShieldsAndStartsBareOnReturn(
         Key key,
-        WeaponId bareId,
-        WeaponId oakId,
-        WeaponId kiteId,
+        WeaponId mainId,
         string weapon,
         Key otherWeapon)
     {
         ISceneRunner runner = ISceneRunner.Load(SpecScenes.Player, autoFree: true);
         await runner.AwaitIdleFrame();
         var player = (Pawn)runner.Scene();
+        var equipment = (HumanEquipment)player.Equipment;
         var sprite = player.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
+        AssertBool(((PlayerController)player.Controller!).SelectSlot(0)).IsTrue();
 
-        foreach ((WeaponId expectedId, string suffix) in new[]
+        foreach ((WeaponId expectedOffId, string suffix) in new[]
         {
-            (bareId, ""),
-            (oakId, "_oak_shield"),
-            (kiteId, "_kite_shield"),
-            (bareId, ""),
-            (oakId, "_oak_shield"),
+            (WeaponId.None, ""),
+            (WeaponId.OakShield, "_oak_shield"),
+            (WeaponId.KiteShield, "_kite_shield"),
+            (WeaponId.None, ""),
+            (WeaponId.OakShield, "_oak_shield"),
         })
         {
             await runner.SimulateKeyPressed(key).AwaitInputProcessed();
-            AssertThat(player.EquippedWeaponId).IsEqual(expectedId);
+            AssertThat(equipment.MainWeaponId).IsEqual(mainId);
+            AssertThat(equipment.OffHandWeaponId).IsEqual(expectedOffId);
             AssertString(sprite.SpriteFrames.ResourcePath).IsEqual($"res://assets/sprites/character_1h_{weapon}{suffix}_frames.tres");
         }
 
         await runner.SimulateKeyPressed(otherWeapon).AwaitInputProcessed();
         await runner.SimulateKeyPressed(key).AwaitInputProcessed();
-        AssertThat(player.EquippedWeaponId).IsEqual(bareId);
+        AssertThat(equipment.MainWeaponId).IsEqual(mainId);
+        AssertThat(equipment.OffHandWeaponId).IsEqual(WeaponId.None);
     }
 
     [TestCase]
@@ -200,6 +210,7 @@ public sealed class PlayerSceneSpec
         target.Simulation.SetFacing(FacingDirection.Left);
         target.Hurtbox.SetFacing(FacingDirection.Left);
         var anim = player.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
+        AssertBool(((PlayerController)player.Controller!).SelectSlot(0)).IsTrue();
         await runner.SimulateKeyPressed(Key.Key8).AwaitInputProcessed();
         AssertString(anim.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_mace_frames.tres");
 
@@ -371,6 +382,7 @@ public sealed class PlayerSceneSpec
 
         var player = (Pawn)runner.Scene();
         var anim = player.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
+        AssertBool(((PlayerController)player.Controller!).SelectSlot(0)).IsTrue();
         await runner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
         Vector2 start = player.Position;
 
@@ -465,21 +477,25 @@ public sealed class PlayerSceneSpec
 
         var player = (Pawn)runner.Scene();
         var controller = (PlayerController)player.Controller!;
+        var equipment = (HumanEquipment)player.Equipment;
 
+        AssertBool(controller.SelectSlot(0)).IsTrue();
         await runner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
         AssertInt(controller.ActiveSlot).IsEqual(1);
-        AssertThat(player.EquippedWeaponId).IsEqual(WeaponId.Longsword);
+        AssertThat(equipment.MainWeaponId).IsEqual(WeaponId.Longsword);
+        AssertThat(equipment.OffHandWeaponId).IsEqual(WeaponId.None);
 
         await runner.SimulateMouseButtonPressed(MouseButton.Left).AwaitInputProcessed();
 
-        // Active swing (~0.367 s): unequip, weapon swap, and variant cycle are all rejected.
+        // Active swing (~0.367 s): unequip, weapon swap, and shield cycle are all rejected.
         await runner.AwaitMillis(100);
         AssertBool(player.IsAttacking).IsTrue();
         await runner.SimulateKeyPressed(Key.Key1).AwaitInputProcessed();
         await runner.SimulateKeyPressed(Key.Key3).AwaitInputProcessed();
         await runner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
         AssertInt(controller.ActiveSlot).IsEqual(1);
-        AssertThat(player.EquippedWeaponId).IsEqual(WeaponId.Longsword);
+        AssertThat(equipment.MainWeaponId).IsEqual(WeaponId.Longsword);
+        AssertThat(equipment.OffHandWeaponId).IsEqual(WeaponId.None);
 
         // Recovery cooldown (0.367..0.517 s): swapping stays blocked and cooldown keeps ticking.
         for (int i = 0; i < 30 && player.IsAttacking; i++)
@@ -494,15 +510,17 @@ public sealed class PlayerSceneSpec
         AssertBool(controller.SelectSlot(2)).IsFalse();
         await runner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
         AssertInt(controller.ActiveSlot).IsEqual(1);
-        AssertThat(player.EquippedWeaponId).IsEqual(WeaponId.Longsword);
+        AssertThat(equipment.MainWeaponId).IsEqual(WeaponId.Longsword);
+        AssertThat(equipment.OffHandWeaponId).IsEqual(WeaponId.None);
         AssertBool(player.IsOnCooldown).IsTrue();
         AssertBool(player.AttackCooldownRemainingSeconds <= cooldownBefore).IsTrue();
 
-        // After recovery completes, variant cycling and unequip work again.
+        // After recovery completes, shield cycling and unequip work again.
         await runner.AwaitMillis(200);
         AssertBool(player.IsOnCooldown).IsFalse();
         await runner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
-        AssertThat(player.EquippedWeaponId).IsEqual(WeaponId.LongswordOakShield);
+        AssertThat(equipment.MainWeaponId).IsEqual(WeaponId.Longsword);
+        AssertThat(equipment.OffHandWeaponId).IsEqual(WeaponId.OakShield);
         await runner.SimulateKeyPressed(Key.Key1).AwaitInputProcessed();
         AssertInt(controller.ActiveSlot).IsEqual(0);
         AssertThat(player.WeaponKind).IsEqual(WeaponKind.Unarmed);
