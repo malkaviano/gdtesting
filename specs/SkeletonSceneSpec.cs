@@ -167,6 +167,7 @@ public sealed class SkeletonSceneSpec
         var world = wolfRunner.Scene();
         var player = world.GetNode<Pawn>(SceneNodeNames.Player);
         var wolf = world.GetNode<Pawn>(SceneNodeNames.Wolf);
+        wolf.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D)).SpriteFrames = noDeath;
         GameMaster.Instance.ApplyHit(new GdTesting.Scenes.Combat.HitInfo(player, wolf, wolf.Health, Vector2.Zero));
         await wolfRunner.AwaitIdleFrame();
 

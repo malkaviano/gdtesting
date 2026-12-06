@@ -1,4 +1,4 @@
-"""Draw the towering bipedal werewolf (prowl, slash, rend, pounce) at 64x64 resolution."""
+"""Draw the towering bipedal werewolf (prowl, slash, rend, pounce, bloody collapse death) at 64x64 resolution."""
 from pathlib import Path
 from PIL import Image, ImageDraw
 from symmetry import validate_mirrored_poses
@@ -10,15 +10,190 @@ FUR = "#454254"
 LIGHT = "#67637a"
 CHEST = "#7d7a91"
 EYE = "#ff5e4d"
+EYE_DEAD = "#593038"
 CLAW = "#f4efe0"
 SLASH = "#e6ebff"
+BLOOD_DARK = "#591822"
+BLOOD_MID = "#8f2630"
+BLOOD_HI = "#b83942"
 
 DIRECTIONS = ("down", "left", "right", "up")
+
+
+def _werewolf_death_frame(view: str, pose: int) -> Image.Image:
+    if view == "up":
+        # Mirror down silhouette so outer bounds match cleanly, then repaint back fur, back skull, and tail.
+        down_img = _werewolf_death_frame("down", pose)
+        img = down_img.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        d = ImageDraw.Draw(img)
+        if pose == 10:
+            # Stagger: repaint central chest/snout as dark back & bushy tail.
+            d.ellipse((22, 26, 42, 41), fill=FUR, outline=INK)
+            d.ellipse((26, 28, 38, 38), fill=LIGHT)
+            d.ellipse((25, 16, 39, 27), fill=FUR, outline=INK)
+            d.polygon([(29, 38), (32, 46), (35, 38)], fill=DEEP, outline=INK)
+        elif pose == 11:
+            # Tilting sideways-back ~45 deg.
+            d.ellipse((25, 29, 44, 43), fill=FUR, outline=INK)
+            d.ellipse((28, 31, 40, 39), fill=LIGHT)
+            d.ellipse((32, 22, 45, 33), fill=FUR, outline=INK)
+            d.polygon([(24, 39), (18, 44), (26, 43)], fill=DEEP, outline=INK)
+        else:
+            # Poses 12..14: sprawled torso seen from behind; blood pool peeks beneath torso/head.
+            dy = pose - 12
+            d.ellipse((20, 38 + dy, 41, 51 + dy), fill=FUR, outline=INK)
+            d.ellipse((23, 40 + dy, 37, 48 + dy), fill=LIGHT)
+            d.ellipse((33, 37 + dy, 46, 48 + dy), fill=FUR, outline=INK)
+            d.polygon([(19, 43 + dy), (11, 46 + dy), (18, 49 + dy)], fill=DEEP, outline=INK)
+        return img
+
+    img = Image.new("RGBA", (64, 64))
+    d = ImageDraw.Draw(img)
+    side = view == "left"
+
+    def limb(x0: int, y0: int, x1: int, y1: int, width: int = 5, dark: bool = False) -> None:
+        c = DEEP if dark else FUR
+        d.line([(x0, y0), (x1, y1)], fill=INK, width=width + 2)
+        d.line([(x0, y0), (x1, y1)], fill=c, width=width)
+        for ox in (-1, 1):
+            d.point((x1 + ox, y1 + 1), fill=CLAW)
+
+    if side:
+        if pose == 10:
+            # Knees buckle, shoulders hunch forward, claws drop, first blood drops hit dirt.
+            d.ellipse((17, 46, 47, 53), fill=(14, 18, 32, 98))
+            d.ellipse((20, 48, 28, 51), fill=BLOOD_DARK)
+            d.polygon([(38, 33), (48, 29), (49, 32), (41, 37)], fill=FUR, outline=INK)
+            limb(35, 39, 38, 49, width=4, dark=True)
+            limb(28, 31, 20, 39, width=4, dark=True)
+            d.ellipse((23, 25, 42, 42), fill=FUR, outline=INK)
+            d.ellipse((24, 28, 33, 38), fill=CHEST)
+            limb(30, 39, 28, 50, width=4)
+            limb(27, 31, 21, 43, width=4)
+            hx, hy = 22, 22
+            d.polygon([(hx + 1, hy - 5), (hx + 6, hy - 10), (hx + 7, hy - 3)], fill=FUR, outline=INK)
+            d.ellipse((hx - 6, hy - 5, hx + 6, hy + 5), fill=FUR, outline=INK)
+            d.polygon([(hx - 11, hy), (hx - 4, hy - 2), (hx - 4, hy + 4), (hx - 10, hy + 4)], fill=LIGHT, outline=INK)
+            d.point((hx - 2, hy - 1), fill=EYE_DEAD)
+            d.point((hx - 6, hy + 4), fill=BLOOD_MID)
+        elif pose == 11:
+            # Massive body pitches ~45 deg forward/down onto forelimbs & knees.
+            d.ellipse((14, 46, 49, 53), fill=(14, 18, 32, 96))
+            d.ellipse((16, 47, 32, 52), fill=BLOOD_DARK)
+            d.ellipse((19, 48, 27, 51), fill=BLOOD_MID)
+            d.polygon([(40, 36), (50, 33), (51, 36), (43, 40)], fill=FUR, outline=INK)
+            limb(39, 41, 45, 50, width=4, dark=True)
+            limb(25, 36, 17, 46, width=4, dark=True)
+            d.ellipse((22, 30, 44, 45), fill=FUR, outline=INK)
+            d.ellipse((24, 33, 35, 43), fill=CHEST)
+            limb(34, 41, 37, 51, width=4)
+            limb(27, 37, 23, 49, width=4)
+            hx, hy = 17, 31
+            d.polygon([(hx + 2, hy - 5), (hx + 8, hy - 8), (hx + 7, hy - 1)], fill=FUR, outline=INK)
+            d.ellipse((hx - 6, hy - 5, hx + 6, hy + 5), fill=FUR, outline=INK)
+            d.polygon([(hx - 11, hy + 1), (hx - 4, hy - 1), (hx - 4, hy + 5), (hx - 10, hy + 5)], fill=LIGHT, outline=INK)
+            d.point((hx - 2, hy - 1), fill=EYE_DEAD)
+        else:
+            # Poses 12..14: heavy floor impact -> flattened sprawled werewolf with expanding blood pool around chest & snout.
+            dy = pose - 12
+            pool_grow = 2 if pose == 14 else (1 if pose == 13 else 0)
+            d.ellipse((9, 45, 55, 55), fill=(14, 18, 32, 86))
+            d.ellipse((10 - pool_grow, 45, 42 + pool_grow, 54 + (1 if pose >= 13 else 0)), fill=BLOOD_DARK)
+            d.ellipse((14 - pool_grow, 46, 35 + pool_grow, 52), fill=BLOOD_MID)
+            d.point((18, 49), fill=BLOOD_HI)
+            d.point((28, 50), fill=BLOOD_HI)
+            # Limp hind legs & bushy tail trailing right.
+            d.polygon([(41, 42 + dy), (53, 40 + dy), (54, 44 + dy), (44, 46 + dy)], fill=FUR, outline=INK)
+            limb(42, 45 + dy, 51, 49 + dy, width=4, dark=True)
+            limb(38, 46 + dy, 46, 51 + dy, width=4)
+            # Far front arm splayed limp.
+            limb(25, 42 + dy, 16, 48 + dy, width=4, dark=True)
+            # Sprawled heavy torso resting flat on ground.
+            d.ellipse((21, 38 + dy, 44, 50 + dy), fill=FUR, outline=INK)
+            d.ellipse((23, 42 + dy, 36, 49 + dy), fill=CHEST)
+            d.ellipse((25, 46 + dy, 33, 50 + dy), fill=BLOOD_MID)
+            # Near front arm collapsed beside ribcage.
+            limb(30, 44 + dy, 24, 51 + dy, width=4)
+            # Fallen head & snout resting on dirt, flattened wolf ears, slack jaw, dimmed eye.
+            hx, hy = 17, 41 + dy
+            d.polygon([(hx + 2, hy - 4), (hx + 9, hy - 6), (hx + 8, hy)], fill=FUR, outline=INK)
+            d.ellipse((hx - 6, hy - 5, hx + 6, hy + 5), fill=FUR, outline=INK)
+            d.polygon([(hx - 11, hy + 1), (hx - 4, hy), (hx - 4, hy + 5), (hx - 10, hy + 5)], fill=LIGHT, outline=INK)
+            d.line((hx - 3, hy - 1, hx - 1, hy - 1), fill=INK)
+            d.point((hx - 9, hy + 5), fill=CLAW)
+            d.point((hx - 6, hy + 5), fill=BLOOD_MID)
+        return img
+
+    # Down view: collapses onto hip/side while keeping bounds mirror-compatible for Up.
+    if pose == 10:
+        d.ellipse((17, 46, 47, 53), fill=(14, 18, 32, 98))
+        d.ellipse((26, 48, 38, 52), fill=BLOOD_DARK)
+        limb(26, 40, 24, 50, width=4)
+        limb(38, 40, 40, 50, width=4)
+        d.ellipse((21, 25, 43, 42), fill=FUR, outline=INK)
+        d.ellipse((26, 28, 38, 39), fill=CHEST)
+        d.line([(27, 32), (34, 37)], fill=BLOOD_MID, width=2)
+        limb(22, 30, 17, 41, width=4)
+        limb(42, 30, 47, 41, width=4)
+        hy = 22
+        d.polygon([(24, hy - 2), (20, hy - 9), (28, hy - 5)], fill=FUR, outline=INK)
+        d.polygon([(40, hy - 2), (44, hy - 9), (36, hy - 5)], fill=FUR, outline=INK)
+        d.ellipse((24, hy - 6, 40, hy + 6), fill=FUR, outline=INK)
+        d.point((28, hy - 1), fill=EYE_DEAD)
+        d.point((36, hy - 1), fill=EYE_DEAD)
+        d.polygon([(28, hy + 1), (36, hy + 1), (34, hy + 6), (30, hy + 6)], fill=LIGHT, outline=INK)
+        d.rectangle((31, hy + 4, 33, hy + 5), fill=INK)
+    elif pose == 11:
+        d.ellipse((16, 46, 50, 53), fill=(14, 18, 32, 96))
+        d.ellipse((20, 47, 36, 52), fill=BLOOD_DARK)
+        d.ellipse((23, 48, 32, 51), fill=BLOOD_MID)
+        limb(38, 41, 44, 50, width=4, dark=True)
+        limb(30, 41, 34, 51, width=4)
+        d.ellipse((20, 29, 41, 44), fill=FUR, outline=INK)
+        d.ellipse((22, 32, 33, 42), fill=CHEST)
+        limb(23, 34, 16, 45, width=4)
+        limb(38, 34, 46, 43, width=4, dark=True)
+        hx, hy = 24, 28
+        d.polygon([(hx - 3, hy - 2), (hx - 8, hy - 8), (hx, hy - 5)], fill=FUR, outline=INK)
+        d.polygon([(hx + 4, hy - 3), (hx + 9, hy - 8), (hx + 7, hy - 1)], fill=FUR, outline=INK)
+        d.ellipse((hx - 7, hy - 6, hx + 7, hy + 6), fill=FUR, outline=INK)
+        d.point((hx - 3, hy - 1), fill=EYE_DEAD)
+        d.polygon([(hx - 5, hy + 1), (hx + 1, hy + 1), (hx, hy + 6), (hx - 4, hy + 6)], fill=LIGHT, outline=INK)
+    else:
+        dy = pose - 12
+        pool_grow = 2 if pose == 14 else (1 if pose == 13 else 0)
+        d.ellipse((11, 45, 53, 55), fill=(14, 18, 32, 86))
+        d.ellipse((13 - pool_grow, 45, 45 + pool_grow, 54 + (1 if pose >= 13 else 0)), fill=BLOOD_DARK)
+        d.ellipse((18 - pool_grow, 46, 39 + pool_grow, 52), fill=BLOOD_MID)
+        d.point((22, 49), fill=BLOOD_HI)
+        d.point((33, 50), fill=BLOOD_HI)
+        # Splayed limbs and tail.
+        d.polygon([(42, 43 + dy), (52, 42 + dy), (53, 46 + dy), (44, 48 + dy)], fill=DEEP, outline=INK)
+        limb(40, 44 + dy, 49, 50 + dy, width=4, dark=True)
+        limb(34, 45 + dy, 42, 51 + dy, width=4)
+        limb(25, 41 + dy, 16, 48 + dy, width=4, dark=True)
+        # Sprawled chest/torso.
+        d.ellipse((21, 38 + dy, 44, 51 + dy), fill=FUR, outline=INK)
+        d.ellipse((23, 41 + dy, 35, 49 + dy), fill=CHEST)
+        d.ellipse((25, 46 + dy, 33, 50 + dy), fill=BLOOD_MID)
+        limb(30, 44 + dy, 25, 51 + dy, width=4)
+        # Fallen wolf head on dirt facing left-down.
+        hx, hy = 23, 42 + dy
+        d.polygon([(hx + 2, hy - 4), (hx + 7, hy - 8), (hx + 7, hy - 1)], fill=FUR, outline=INK)
+        d.ellipse((hx - 7, hy - 6, hx + 6, hy + 5), fill=FUR, outline=INK)
+        d.line((hx - 3, hy - 1, hx - 1, hy - 1), fill=INK)
+        d.polygon([(hx - 9, hy + 1), (hx - 2, hy), (hx - 2, hy + 6), (hx - 8, hy + 5)], fill=LIGHT, outline=INK)
+        d.point((hx - 8, hy + 5), fill=CLAW)
+        d.point((hx - 4, hy + 5), fill=BLOOD_MID)
+
+    return img
 
 
 def werewolf_frame(view: str, pose: int) -> Image.Image:
     if view == "right":
         return werewolf_frame("left", pose).transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    if pose >= 10:
+        return _werewolf_death_frame(view, pose)
 
     img = Image.new("RGBA", (64, 64))
     d = ImageDraw.Draw(img)
@@ -172,7 +347,7 @@ def write_sprite_frames_tres(path: Path) -> None:
         "",
     ]
     for row, direction in enumerate(DIRECTIONS):
-        for col in range(10):
+        for col in range(15):
             lines.extend([
                 f'[sub_resource type="AtlasTexture" id="AtlasTexture_{direction}_{col}"]',
                 'atlas = ExtResource("1_atlas")',
@@ -206,6 +381,7 @@ def write_sprite_frames_tres(path: Path) -> None:
             ("attack", ((4, 2.0), (5, 2.0), (0, 2.5))),
             ("rend", ((6, 3.4), (7, 2.4), (0, 2.7))),
             ("pounce", ((8, 1.8), (9, 2.4), (0, 3.3))),
+            ("death", ((10, 1.1), (11, 1.0), (12, 1.1), (13, 1.2), (14, 1.0))),
         ):
             frames = ", ".join(
                 f'{{\n"duration": {dur},\n"texture": SubResource("AtlasTexture_{direction}_{col}")\n}}'
@@ -227,10 +403,10 @@ def write_sprite_frames_tres(path: Path) -> None:
 
 
 if __name__ == "__main__":
-    atlas = Image.new("RGBA", (10 * 64, 4 * 64))
+    atlas = Image.new("RGBA", (15 * 64, 4 * 64))
     for row, view in enumerate(DIRECTIONS):
-        for pose in range(10):
+        for pose in range(15):
             atlas.paste(werewolf_frame(view, pose), (pose * 64, row * 64))
-    validate_mirrored_poses(atlas, 64, 64)
+    validate_mirrored_poses(atlas, 64, 64, allow_mirrored_du_x=True)
     atlas.save(ROOT / "assets/sprites/werewolf_64x64.png")
     write_sprite_frames_tres(ROOT / "assets/sprites/werewolf_frames.tres")

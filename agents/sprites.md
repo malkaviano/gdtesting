@@ -5,11 +5,13 @@ Godot 4 pixel-art spritesheet conventions, `SpriteFrames` animation layout, and 
 ## Cell & Pivot Conventions
 
 - **Armed character sheets (`64×64` px cells):** Character body is drawn in `32×32` local space centered horizontally, with the foot pivot at local `y = 30` → canvas `y = 46`. `AnimatedSprite2D` uses `offset = Vector2(0, -14)` so the character stands on its feet pivot.
-- **Wolf sheet (`wolf_48x48.png`):** `288×192` RGBA (`6×4` grid of `48×48` px cells) with foot baseline at `y = 37` and `AnimatedSprite2D` `offset = Vector2(0, -13)`.
-- **Spider sheet (`spider_32x32.png`):** `192×128` RGBA (`6×4` grid of `32×32` px cells) drawn in pure top-down view with `AnimatedSprite2D` `offset = Vector2(0, -10)`.
-- **Zombie sheet (`zombie_48x48.png`):** `288×192` RGBA (`6×4` grid of `48×48` px cells) with foot baseline at `y = 37` and `AnimatedSprite2D` `offset = Vector2(0, -13)`.
-- **Skeleton sheet (`skeleton_64x64.png`):** `384×256` RGBA (`6×4` grid of `64×64` px cells) with foot baseline at `y = 46` and `AnimatedSprite2D` `offset = Vector2(0, -14)`.
-- **Werewolf sheet (`werewolf_64x64.png`):** `640×256` RGBA (`10×4` grid of `64×64` px cells) with foot baseline at `y = 50` and `AnimatedSprite2D` `offset = Vector2(0, -18)`.
+- **Wolf sheet (`wolf_48x48.png`):** `528×192` RGBA (`11×4` grid of `48×48` px cells) with foot baseline at `y = 37` and `AnimatedSprite2D` `offset = Vector2(0, -13)`.
+- **Spider sheet (`spider_32x32.png`):** `352×128` RGBA (`11×4` grid of `32×32` px cells) drawn in pure top-down view with `AnimatedSprite2D` `offset = Vector2(0, -10)`.
+- **Zombie sheet (`zombie_48x48.png`):** `528×192` RGBA (`11×4` grid of `48×48` px cells) with foot baseline at `y = 37` and `AnimatedSprite2D` `offset = Vector2(0, -13)`.
+- **Skeleton sheet (`skeleton_64x64.png`):** `768×256` RGBA (`12×4` grid of `64×64` px cells) with foot baseline at `y = 46` and `AnimatedSprite2D` `offset = Vector2(0, -14)`.
+- **Werewolf sheet (`werewolf_64x64.png`):** `960×256` RGBA (`15×4` grid of `64×64` px cells) with foot baseline at `y = 50` and `AnimatedSprite2D` `offset = Vector2(0, -18)`.
+- **Brown bear sheet (`brown_bear_64x64.png`):** `704×256` RGBA (`11×4` grid of `64×64` px cells) with foot baseline at `y = 49` and `AnimatedSprite2D` `offset = Vector2(0, -17)`.
+- **Mage sheet (`mage_64x64.png`):** `832×256` RGBA (`13×4` grid of `64×64` px cells) with foot pivot `(32, 46)` and `AnimatedSprite2D` `offset = Vector2(0, -14)`.
 - **Venom glob strip (`venom_glob_16x16.png`):** `64×16` RGBA (`4×1` strip of `16×16` px cells: `down`, `left`, `right`, `up`).
 - **Teleport pad (`teleport_pad_32x32.png`):** `32×32` RGBA arcane stone portal ring used by `scenes/world/teleport_pad.tscn`.
 - **Unarmed character sheet (`character_unarmed_32x32.png`):** `128×128` RGBA (`4×4` grid of `32×32` px cells).
@@ -54,16 +56,16 @@ Godot 4 pixel-art spritesheet conventions, `SpriteFrames` animation layout, and 
   - `tools/moveset_1h_sword.py` → weapon-injected 1H loadout generator supporting both legacy fixed sheets (`base` `832×256`, `paired_cut` `320×256`, `swipe_throw` `448×256`) and on-demand packed clip atlases via `--moves <clip[:anim_name]> ...` (plus thrown dagger strip `dagger_16x16.png`, `64×16`, and matching `SpriteFrames` `.tres` files; see below)
   - `tools/moveset_2h_sword.py` → weapon-injected 2H loadout generator (`greatsword`, `warhammer`) supporting both the legacy 2H greatsword sheet (`1216×256`, `19×4`) and on-demand packed 2H clip atlases via `--moves <clip[:anim_name]> ...` (`heavy_slash_2h`, `whirlwind_2h`, `ground_slam_2h`), plus matching `SpriteFrames` `.tres` files (see below)
   - `tools/moveset_xbow.py` → `assets/sprites/character_xbow_64x64.png` (`768×256`, `12×4`) + `assets/sprites/character_xbow_frames.tres`, plus `assets/sprites/bolt_xbow_16x16.png` (`64×16`) + `assets/sprites/bolt_xbow_frames.tres`
-  - `tools/generate_bear.py` → `assets/sprites/brown_bear_64x64.png` (`384×256`, `6×4`) + `assets/sprites/brown_bear_frames.tres` (`walk_{dir}` @ `7.0` fps)
-  - `tools/generate_wolf.py` → `assets/sprites/wolf_48x48.png` (`288×192`, `6×4`) + `assets/sprites/wolf_frames.tres` (`walk_{dir}` @ `10.0` fps)
-  - `tools/generate_spider.py` → `assets/sprites/spider_32x32.png` (`192×128`, `6×4`) + `assets/sprites/spider_frames.tres` (`walk_{dir}` @ `10.0` fps), plus `assets/sprites/venom_glob_16x16.png` (`64×16`) + `assets/sprites/venom_glob_frames.tres`
+  - `tools/generate_bear.py` → `assets/sprites/brown_bear_64x64.png` (`704×256`, `11×4`) + `assets/sprites/brown_bear_frames.tres` (`walk_{dir}` @ `7.0` fps, non-looping 5-frame `death_{dir}` @ `10.0` fps sideways/head-down collapse)
+  - `tools/generate_wolf.py` → `assets/sprites/wolf_48x48.png` (`528×192`, `11×4`) + `assets/sprites/wolf_frames.tres` (`walk_{dir}` @ `10.0` fps, non-looping 5-frame `death_{dir}` @ `10.0` fps sideways/head-down collapse)
+  - `tools/generate_spider.py` → `assets/sprites/spider_32x32.png` (`352×128`, `11×4`) + `assets/sprites/spider_frames.tres` (`walk_{dir}` @ `10.0` fps, non-looping 5-frame `death_{dir}` @ `10.0` fps squashed/split arachnid with severed legs), plus `assets/sprites/venom_glob_16x16.png` (`64×16`) + `assets/sprites/venom_glob_frames.tres`
   - Run `python3 tools/generate_firebolt.py` to regenerate the three-frame flame and `firebolt_frames.tres` in four directions. Firebolt uses the shared particle droplet for its embers and impact sparks.
   - Run `python3 tools/generate_particle_textures.py` to regenerate the tintable 5×5 droplet. The trail and both splashes in `scenes/effects/` share this texture. For a new splash color, inherit `droplet_splash.tscn` and set **Self Modulate** on its root. Assign the blood variant to `BloodSplashScene` on a pawn (gated by `ShowBloodSplash`) or other hit impacts to `ImpactScene` on a projectile (`CausesBloodSplash` controls whether hits trigger target blood splash). The projectile's child trail emitter goes in `Trail`.
-  - `tools/generate_zombie.py` → `assets/sprites/zombie_48x48.png` (`288×192`, `6×4`) + `assets/sprites/zombie_frames.tres` (`walk_{dir}` @ `5.0` fps, `attack_{dir}` `2.00 s` immediate grab/bite)
+  - `tools/generate_zombie.py` → `assets/sprites/zombie_48x48.png` (`528×192`, `11×4`) + `assets/sprites/zombie_frames.tres` (`walk_{dir}` @ `5.0` fps, `attack_{dir}` `2.00 s` immediate grab/bite, non-looping 5-frame `death_{dir}` @ `10.0` fps dismembered floor parts)
   - `tools/generate_skeleton.py` → `assets/sprites/skeleton_64x64.png` (`768×256`, `12×4`) + `assets/sprites/skeleton_frames.tres` (`walk_{dir}` @ `8.0` fps, `attack_{dir}` `0.70 s` with subtle 1 px blade-aligned trail on strike frame and clean follow-through last frame, plus non-looping 5-frame `death_{dir}` @ `10.0` fps bone-pile collapse ending on a permanent floor corpse pile)
-  - `tools/generate_werewolf.py` → `assets/sprites/werewolf_64x64.png` (`640×256`, `10×4`) + `assets/sprites/werewolf_frames.tres` (`walk_{dir}` @ `11.0` fps)
+  - `tools/generate_werewolf.py` → `assets/sprites/werewolf_64x64.png` (`960×256`, `15×4`) + `assets/sprites/werewolf_frames.tres` (`walk_{dir}` @ `11.0` fps, non-looping 5-frame `death_{dir}` @ `10.0` fps collapse in blood pool)
   - `tools/generate_teleport_pad.py` → `assets/sprites/teleport_pad_32x32.png` (`32×32`)
-  - Run `python3 tools/generate_mage.py` to build `mage_64x64.png` and `mage_frames.tres`. Each directional row has one idle pose, five staff-casting poses and two walking poses. The crystal points toward the target on frame 2 (zero-based) of each `cast_{dir}` clip. The release time is the sum of the first two frame weights divided by 9 FPS. The staff profile stores the crystal offsets relative to the foot pivot (32, 46).
+  - Run `python3 tools/generate_mage.py --replace` to build `mage_64x64.png` (`832×256`, `13×4`) and `mage_frames.tres`. Each directional row has one idle pose, five staff-casting poses, two walking poses, and five humanoid collapse `death_{dir}` poses. The crystal points toward the target on frame 2 (zero-based) of each `cast_{dir}` clip. The release time is the sum of the first two frame weights divided by 9 FPS. The staff profile stores the crystal offsets relative to the foot pivot (32, 46).
 - **Clean root rule:** Never write diagnostic zoom previews or temporary test PNGs into the Godot project root.
 
 ### One-handed equipment combinations

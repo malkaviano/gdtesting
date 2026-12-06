@@ -37,6 +37,15 @@ public sealed class WolfSceneSpec
         AssertFloat(wolf.EquippedWeapon.EngagementRange).IsGreater(0.0f);
         AssertThat(anim.Offset).IsEqual(new Vector2(0, -13));
         AssertString(anim.Animation.ToString()).IsEqual("idle_right");
+
+        SpriteFrames frames = anim.SpriteFrames!;
+        foreach (FacingDirection facing in Enum.GetValues<FacingDirection>())
+        {
+            string deathClip = AnimationNames.ForDirection(AnimationNames.Death, facing);
+            AssertBool(frames.HasAnimation(deathClip)).IsTrue();
+            AssertThat(frames.GetAnimationLoopMode(deathClip)).IsEqual(SpriteFrames.LoopMode.None);
+            AssertInt(frames.GetFrameCount(deathClip)).IsEqual(5);
+        }
     }
 
     [TestCase]
@@ -119,5 +128,12 @@ public sealed class WolfSceneSpec
 
         AssertObject(world.GetNodeOrNull(SceneNodeNames.Wolf)).IsNull();
         AssertInt(world.GetChildren().OfType<Pawn>().Count(pawn => pawn.Faction == Faction.Enemy)).IsEqual(0);
+
+        var corpse = world.GetChildren().OfType<Corpse>().Single();
+        AssertInt(corpse.ZIndex).IsEqual(Corpse.GroundZIndex);
+        AssertThat(corpse.Offset).IsEqual(new Vector2(0, -13));
+        await runner.AwaitMillis(650);
+        AssertBool(corpse.IsPlaying()).IsFalse();
+        AssertInt(corpse.Frame).IsEqual(4);
     }
 }

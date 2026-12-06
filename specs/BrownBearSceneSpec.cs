@@ -81,6 +81,21 @@ public sealed class BrownBearSceneSpec
 
         AssertObject(world.GetNodeOrNull(SceneNodeNames.BrownBear)).IsNull();
         AssertInt(world.GetChildren().OfType<Pawn>().Count(pawn => pawn.Faction == Faction.Enemy)).IsEqual(0);
+
+        var corpse = world.GetChildren().OfType<Corpse>().Single();
+        AssertInt(corpse.ZIndex).IsEqual(Corpse.GroundZIndex);
+        AssertThat(corpse.Offset).IsEqual(new Vector2(0, -17));
+        SpriteFrames frames = corpse.SpriteFrames!;
+        foreach (FacingDirection facing in Enum.GetValues<FacingDirection>())
+        {
+            string deathClip = AnimationNames.ForDirection(AnimationNames.Death, facing);
+            AssertBool(frames.HasAnimation(deathClip)).IsTrue();
+            AssertThat(frames.GetAnimationLoopMode(deathClip)).IsEqual(SpriteFrames.LoopMode.None);
+            AssertInt(frames.GetFrameCount(deathClip)).IsEqual(5);
+        }
+        await runner.AwaitMillis(700);
+        AssertBool(corpse.IsPlaying()).IsFalse();
+        AssertInt(corpse.Frame).IsEqual(4);
     }
 
     [TestCase]

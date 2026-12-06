@@ -1,4 +1,4 @@
-"""Draw the mage's idle, walking, and staff-casting poses and pack their Godot animations."""
+"""Draw the mage's idle, walking, staff-casting, and humanoid collapse death poses and pack their Godot animations."""
 
 import argparse
 from pathlib import Path
@@ -7,6 +7,7 @@ from PIL import Image, ImageDraw
 
 from moveset_rig import SPRITES_DIR, write_png_checked
 from palette import PAL
+from symmetry import validate_mirrored_poses
 
 DIRECTIONS = ("down", "left", "right", "up")
 CELL = 64
@@ -30,6 +31,7 @@ COLORS = {
     "l": "#a29ac4", "t": "#226466", "a": "#3e9b94", "j": "#86d8bf",
     "g": "#d39b50", "y": "#ffe29a", "b": "#76515b", "s": PAL["skin_mid"],
     "h": PAL["skin_hi"], "d": PAL["skin_far"], "w": "#e5dcc9", "e": "#9ea6ab",
+    "r": "#8c2832", "m": "#591822",
 }
 
 # A mantled robe, a broad folded hat, and a different head silhouette for each view.
@@ -138,17 +140,145 @@ def draw_pose(view, pose, stride=0):
     return image
 
 
+def draw_fallen_hat(draw, x, y):
+    # Compact sideways knocked-off pointed wizard hat lying flat on the floor.
+    draw.polygon([(x + 9, y + 4), (x + 1, y + 3), (x + 8, y + 7)], fill=COLORS["x"])
+    draw.polygon([(x + 8, y + 5), (x + 2, y + 3), (x + 8, y + 6)], fill=COLORS["p"])
+    draw.line([(x + 9, y + 2), (x + 7, y + 8)], fill=COLORS["x"], width=3)
+    draw.line([(x + 9, y + 3), (x + 8, y + 7)], fill=COLORS["v"], width=2)
+    draw.line([(x + 8, y + 3), (x + 8, y + 7)], fill=COLORS["g"])
+
+
+def draw_death_pose(view, step):
+    if view == "left":
+        return draw_death_pose("right", step).transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    if view == "up":
+        img = draw_death_pose("down", step).transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        draw = ImageDraw.Draw(img)
+        if step == 0:
+            # Repaint back cloak & silver back hair over flipped down stagger.
+            stamp(draw, 25, 32, CLOAK_BACK)
+            stamp(draw, 25, 25, HAIR_BACK)
+            stamp(draw, 21, 15, HAT)
+        elif step == 1:
+            draw.ellipse((23, 30, 39, 43), fill=COLORS["p"], outline=COLORS["x"])
+            draw.ellipse((26, 32, 35, 39), fill=COLORS["v"])
+            draw.ellipse((35, 29, 44, 38), fill=COLORS["e"], outline=COLORS["x"])
+            draw.ellipse((36, 30, 42, 35), fill=COLORS["w"])
+        else:
+            dy = 1 if step == 4 else 0
+            # Sprawled back robe + silver back hair covering entire head region cleanly.
+            draw.ellipse((20, 35 + dy, 37, 44 + dy), fill=COLORS["p"], outline=COLORS["x"])
+            draw.line([(24, 36 + dy), (32, 43 + dy)], fill=COLORS["g"], width=2)
+            draw.ellipse((34, 35 + dy, 45, 44 + dy), fill=COLORS["e"], outline=COLORS["x"])
+            draw.ellipse((36, 36 + dy, 42, 41 + dy), fill=COLORS["w"])
+        return img
+
+    image = Image.new("RGBA", (CELL, CELL))
+    draw = ImageDraw.Draw(image)
+    side = view == "right"
+
+    if step == 0:
+        # Step 0 (col 8): stagger & knees buckle, hat lifts slightly, staff tilts loose.
+        draw.ellipse((22, 42, 42, 47), fill=PAL["shd_out"])
+        draw.ellipse((25, 43, 39, 45), fill=PAL["shd_in"])
+        draw.rectangle((26, 43, 30, 46), fill=PAL["out_boot"])
+        draw.rectangle((34, 43, 38, 46), fill=PAL["out_boot"])
+        draw.line((26, 44, 29, 44), fill="#876052")
+        draw.line((35, 44, 37, 44), fill="#876052")
+        lean = -2 if side else 0
+        draw_staff(draw, (38 if side else 40, 35), (49 if side else 48, 20))
+        stamp(draw, 25, 32, ROBE_SIDE if side else ROBE)
+        draw.rectangle((29, 36, 33, 38), fill=COLORS["r"])
+        stamp(draw, 26 + lean, 25, PROFILE if side else FACE)
+        stamp(draw, 21 + lean, 15, HAT)
+        draw_arm(draw, (32 + lean, 33), (38 if side else 40, 35))
+        return image
+
+    if step == 1:
+        # Step 1 (col 9): toppling sideways/backward ~45 deg; hat slips, staff drops in front.
+        draw.ellipse((19, 42, 46, 47), fill=PAL["shd_out"])
+        draw.ellipse((20, 44, 32, 47), fill=COLORS["m"])
+        draw.rectangle((36, 42, 40, 45), fill=PAL["out_boot"])
+        draw.rectangle((40, 43, 44, 46), fill=PAL["out_boot"])
+        # Leaning robed torso.
+        draw.ellipse((25, 30, 41, 43), fill=COLORS["p"], outline=COLORS["x"])
+        draw.ellipse((27, 32, 37, 40), fill=COLORS["v"])
+        draw.line([(29, 36), (36, 34)], fill=COLORS["g"])
+        draw.point((32, 37), fill=COLORS["r"])
+        # Tilting head + beard.
+        draw.ellipse((19, 29, 28, 38), fill=COLORS["e"], outline=COLORS["x"])
+        draw.rectangle((20, 33, 24, 37), fill=COLORS["s"])
+        draw.rectangle((21, 35, 25, 38), fill=COLORS["w"])
+        draw_fallen_hat(draw, 11, 25)
+        draw_arm(draw, (30, 35), (34, 39))
+        # Dropped tilted staff in front of torso so wooden shaft & crystal stay readable.
+        draw.line([(20, 46), (45, 39)], fill="#402c37", width=3)
+        draw.line([(20, 46), (45, 39)], fill="#bd8758")
+        draw.polygon([(46, 37), (48, 39), (46, 41), (44, 39)], fill="#257776")
+        return image
+
+    # Steps 2..4 (cols 10..12): floor impact -> settle -> permanent fallen mage corpse.
+    dy = 1 if step == 4 else 0
+    hat_x = 10 if step == 2 else (9 if step == 3 else 8)
+    hat_y = 30 if step == 2 else (35 if step == 3 else 36)
+    draw.ellipse((11, 42, 51, 49), fill=PAL["shd_out"])
+    if step >= 3:
+        draw.ellipse((23, 43, 39, 47), fill=COLORS["m"])
+        draw.ellipse((26, 44, 35, 46), fill=COLORS["r"])
+
+    # Separated boots sticking out at the right end of the fallen robe.
+    draw.rectangle((42, 37 + dy, 46, 40 + dy), fill=PAL["out_boot"])
+    draw.rectangle((42, 41 + dy, 46, 44 + dy), fill=PAL["out_boot"])
+    draw.point((44, 38 + dy), fill="#876052")
+    draw.point((44, 42 + dy), fill="#876052")
+
+    # Full-width horizontal robed torso lying on dirt.
+    draw.ellipse((27, 35 + dy, 44, 44 + dy), fill=COLORS["p"], outline=COLORS["x"])
+    draw.ellipse((30, 36 + dy, 41, 41 + dy), fill=COLORS["v"])
+    draw.line([(36, 36 + dy), (36, 43 + dy)], fill=COLORS["g"], width=2)
+    draw.point((33, 38 + dy), fill=COLORS["a"])
+    if step >= 3:
+        draw.point((31, 40 + dy), fill=COLORS["r"])
+    draw_arm(draw, (32, 39 + dy), (33, 43 + dy))
+
+    # Fallen grey-bearded head resting on dirt.
+    draw.ellipse((19, 35 + dy, 29, 44 + dy), fill=COLORS["e"], outline=COLORS["x"])
+    draw.rectangle((21, 39 + dy, 25, 42 + dy), fill=COLORS["s"])
+    draw.rectangle((22, 41 + dy, 26, 44 + dy), fill=COLORS["w"])
+    draw.point((23, 39 + dy), fill=COLORS["x"])
+
+    # Pointed wizard hat knocked onto the dirt beside the head.
+    draw_fallen_hat(draw, hat_x, hat_y)
+
+    # Dropped arcane staff lying clearly in front on the dirt (shaft + glowing teal crystal visible).
+    sy = 46 + dy
+    draw.line([(20, sy), (46, sy - 2)], fill="#402c37", width=3)
+    draw.line([(20, sy), (46, sy - 2)], fill="#bd8758")
+    draw.polygon([(47, sy - 4), (49, sy - 2), (47, sy), (45, sy - 2)], fill="#257776")
+    draw.point((47, sy - 3), fill="#86d8bf")
+    return image
+
+
 POSES = [(pose, 0) for pose in range(len(SIDE))] + [(0, -1), (0, 1)]
+DEATH_COLUMNS = 5
+TOTAL_COLUMNS = len(POSES) + DEATH_COLUMNS
 
 
 def write_frames(path, atlas_name):
     header = '[gd_resource type="SpriteFrames" format=3]'
+    ext_line = f'[ext_resource type="Texture2D" path="res://assets/sprites/{atlas_name}" id="atlas"]'
     if path.exists():
-        header = path.read_text().splitlines()[0]
-    lines = [header, "", f'[ext_resource type="Texture2D" path="res://assets/sprites/{atlas_name}" id="atlas"]', ""]
+        existing = path.read_text().splitlines()
+        header = existing[0]
+        for line in existing[1:6]:
+            if line.startswith('[ext_resource '):
+                ext_line = line
+                break
+    lines = [header, "", ext_line, ""]
     animations = []
     for row, view in enumerate(DIRECTIONS):
-        for col in range(len(POSES)):
+        for col in range(TOTAL_COLUMNS):
             lines.extend([f'[sub_resource type="AtlasTexture" id="{view}_{col}"]',
                           'atlas = ExtResource("atlas")',
                           f'region = Rect2({col * CELL}, {row * CELL}, {CELL}, {CELL})', ""])
@@ -156,6 +286,7 @@ def write_frames(path, atlas_name):
             ("idle", [(0, 1.0)], "true", 5),
             ("walk", [(6, 1.0), (0, 1.0), (7, 1.0), (0, 1.0)], "true", 8),
             ("cast", [(1, 1.0), (2, 1.8), (3, 1.4), (4, 1.0), (5, 1.0)], "false", 9),
+            ("death", [(8, 1.0), (9, 1.0), (10, 1.1), (11, 1.1), (12, 1.0)], "false", 10),
         ):
             frames = ", ".join(f'{{"duration": {duration}, "texture": SubResource("{view}_{col}")}}'
                                for col, duration in poses)
@@ -169,10 +300,14 @@ def main():
     parser.add_argument("--out-dir", type=Path, default=SPRITES_DIR)
     parser.add_argument("--replace", action="store_true")
     args = parser.parse_args()
-    atlas = Image.new("RGBA", (CELL * len(POSES), CELL * len(DIRECTIONS)))
+    atlas = Image.new("RGBA", (CELL * TOTAL_COLUMNS, CELL * len(DIRECTIONS)))
     for row, view in enumerate(DIRECTIONS):
         for col, (pose, stride) in enumerate(POSES):
             atlas.paste(draw_pose(view, pose, stride), (CELL * col, CELL * row))
+        for step in range(DEATH_COLUMNS):
+            col = len(POSES) + step
+            atlas.paste(draw_death_pose(view, step), (CELL * col, CELL * row))
+    validate_mirrored_poses(atlas, CELL, CELL, allow_mirrored_du_x=True, du_cols=range(len(POSES), TOTAL_COLUMNS))
     path = write_png_checked(atlas, args.out_dir / "mage_64x64.png", replace=args.replace)
     write_frames(args.out_dir / "mage_frames.tres", path.name)
 

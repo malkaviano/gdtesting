@@ -31,7 +31,14 @@ public sealed class MageSceneSpec
         var caster = mage.GetNode<SpellCaster>(nameof(SpellCaster));
         WeaponDefinition staff = mage.Equipment.ActiveLoadout.Main!;
         string clip = $"cast_{facing.ToAnimationSuffix()}";
-        var frames = sprite.SpriteFrames;
+        var frames = sprite.SpriteFrames!;
+        foreach (FacingDirection dir in Enum.GetValues<FacingDirection>())
+        {
+            string deathClip = AnimationNames.ForDirection(AnimationNames.Death, dir);
+            AssertBool(frames.HasAnimation(deathClip)).IsTrue();
+            AssertThat(frames.GetAnimationLoopMode(deathClip)).IsEqual(SpriteFrames.LoopMode.None);
+            AssertInt(frames.GetFrameCount(deathClip)).IsEqual(5);
+        }
         double windup = (frames.GetFrameDuration(clip, 0) + frames.GetFrameDuration(clip, 1)) / frames.GetAnimationSpeed(clip);
         AssertFloat((float)staff.PrimaryMoves.Single().Effects.Single().TriggerTimeSeconds).IsEqualApprox((float)windup, 0.0001f);
         AssertThat(mage.Faction).IsEqual(Faction.Enemy);
@@ -92,6 +99,11 @@ public sealed class MageSceneSpec
         await runner.AwaitMillis(400);
         AssertBool(GodotObject.IsInstanceValid(mage)).IsFalse();
         AssertInt(releases).IsEqual(0);
+        var corpse = runner.Scene().GetChildren().OfType<Corpse>().Single();
+        AssertInt(corpse.ZIndex).IsEqual(Corpse.GroundZIndex);
+        await runner.AwaitMillis(250);
+        AssertBool(corpse.IsPlaying()).IsFalse();
+        AssertInt(corpse.Frame).IsEqual(4);
     }
 
     [TestCase]
