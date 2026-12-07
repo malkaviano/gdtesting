@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" uid="uid://trgj33twqb8y" path="res://scenes/world/teleport_pad.tscn" id="3_pad"]
 [ext_resource type="PackedScene" path="res://scenes/props/barrel_24px.tscn" id="4_p3qgn"]
 [ext_resource type="Script" uid="uid://db65wvpldbqgt" path="res://scenes/world/OwnershipSpawner.cs" id="ownership_spawner"]
-[ext_resource type="Script" path="res://scenes/world/PlayerStart.cs" id="player_start"]
+[ext_resource type="Script" uid="uid://b3vkkhb5082fm" path="res://scenes/world/PlayerStart.cs" id="player_start"]
 
 [node name="SkeletonArena" type="Node2D" unique_id=1164504343]
 y_sort_enabled = true

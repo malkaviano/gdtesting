@@ -17,7 +17,7 @@ public partial class PlayerStart : Marker2D
     private static readonly Color MarkerOutline = new(0.25f, 0.95f, 0.80f, 0.90f);
     private static readonly Rect2 BodySilhouette = new(-7.0f, -26.0f, 14.0f, 26.0f);
 
-    private string _startId = SceneTransitionStore.DefaultSpawnId;
+    private string _startId = SceneTransitionStore.DefaultStartId;
     private FacingDirection _initialFacing = PawnState.DefaultFacing;
 
     [Export]

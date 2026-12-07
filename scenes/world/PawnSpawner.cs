@@ -14,11 +14,13 @@ namespace GdTesting.Scenes.World;
 [Tool]
 public abstract partial class PawnSpawner : Marker2D
 {
+    public const string DefaultSpawnId = "default";
+
     private static readonly Color DefaultFill = new(0.92f, 0.32f, 0.28f, 0.28f);
     private static readonly Color DefaultOutline = new(0.98f, 0.42f, 0.36f, 0.90f);
     private static readonly Rect2 BodySilhouette = new(-7.0f, -26.0f, 14.0f, 26.0f);
 
-    private string _spawnId = SceneTransitionStore.DefaultSpawnId;
+    private string _spawnId = DefaultSpawnId;
     private PackedScene? _pawnScene;
     private FacingDirection _initialFacing = PawnState.DefaultFacing;
     private Node? _boundSceneRoot;

@@ -127,124 +127,104 @@ public sealed class SceneTransitionSpec
     [TestCase]
     public async Task HubToWolfArenaAndBackPreservesPlayerStateThroughNaturalSceneSwap()
     {
-        ISceneRunner hubRunner = ISceneRunner.Load(SpecScenes.Hub, autoFree: true);
-        await hubRunner.AwaitIdleFrame();
-
-        var hub = hubRunner.Scene();
-        SceneTransitionStore store = GameMaster.Instance.Transitions;
-        AssertObject(store).IsNotNull();
-        store.Clear();
-
-        var hubPlayer = hub.GetNode<Pawn>(SceneNodeNames.Player);
-        AssertObject(GameMaster.Instance.Player).IsSame(hubPlayer);
-        var hubEquipment = (HumanEquipment)hubPlayer.Equipment;
-        ulong hubPlayerId = hubPlayer.GetInstanceId();
-        Guid hubPlayerUuid = hubPlayer.Id;
-        AssertBool(hubPlayerUuid != Guid.Empty).IsTrue();
-        var wolfPad = hub.GetNode<TeleportPad>("WolfPad");
-
-        AssertBool(((PlayerController)hubPlayer.Controller!).SelectSlot(0)).IsTrue();
-        await hubRunner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
-        await hubRunner.SimulateKeyPressed(Key.Key2).AwaitInputProcessed();
-        AssertThat(hubEquipment.MainWeaponId).IsEqual(WeaponId.Longsword);
-        AssertThat(hubEquipment.OffHandWeaponId).IsEqual(WeaponId.OakShield);
-
-        string? requestedArena = null;
-        wolfPad.SceneChanger = path =>
+        try
         {
-            requestedArena = path;
-            return Error.Ok;
-        };
+            Node hub = await SpecSceneTree.LoadCurrentSceneAsync(SpecScenes.Hub);
+            SceneTransitionStore store = GameMaster.Instance.Transitions;
+            AssertObject(store).IsNotNull();
 
-        hubPlayer.Position = wolfPad.Position;
-        await hubRunner.AwaitMillis(120);
+            var hubPlayer = hub.GetNode<Pawn>(SceneNodeNames.Player);
+            AssertObject(GameMaster.Instance.Player).IsSame(hubPlayer);
+            var hubEquipment = (HumanEquipment)hubPlayer.Equipment;
+            ulong hubPlayerId = hubPlayer.GetInstanceId();
+            Guid hubPlayerUuid = hubPlayer.Id;
+            AssertBool(hubPlayerUuid != Guid.Empty).IsTrue();
+            var wolfPad = hub.GetNode<TeleportPad>("WolfPad");
 
-        AssertString(requestedArena ?? string.Empty).IsEqual(SpecScenes.WolfArena);
-        AssertBool(store.HasPendingPawnSnapshot).IsTrue();
+            AssertBool(((PlayerController)hubPlayer.Controller!).SelectSlot(0)).IsTrue();
+            await SpecSceneTree.PressKeyAsync(Key.Key2);
+            await SpecSceneTree.PressKeyAsync(Key.Key2);
+            AssertThat(hubEquipment.MainWeaponId).IsEqual(WeaponId.Longsword);
+            AssertThat(hubEquipment.OffHandWeaponId).IsEqual(WeaponId.OakShield);
 
-        // Dispose departing hub cleanly before loading the destination arena fresh.
-        hub.QueueFree();
-        ISceneRunner arenaRunner = ISceneRunner.Load(SpecScenes.WolfArena, autoFree: true);
-        await arenaRunner.AwaitIdleFrame();
+            hubPlayer.Position = wolfPad.Position;
+            Node arena = await SpecSceneTree.AwaitCurrentSceneAsync(SpecScenes.WolfArena, departingScene: hub);
+            AssertBool(GodotObject.IsInstanceValid(hub)).IsFalse();
+            AssertBool(store.HasPendingPawnSnapshot).IsFalse();
 
-        var arena = arenaRunner.Scene();
-        AssertBool(store.HasPendingPawnSnapshot).IsFalse();
+            Pawn[] arenaPlayers = arena.GetChildren().OfType<Pawn>().Where(p => p.Faction == Faction.Player).ToArray();
+            AssertInt(arenaPlayers.Length).IsEqual(1);
+            Pawn arenaPlayer = arenaPlayers[0];
+            AssertObject(GameMaster.Instance.Player).IsSame(arenaPlayer);
+            ulong arenaPlayerId = arenaPlayer.GetInstanceId();
+            AssertBool(arenaPlayerId != hubPlayerId).IsTrue();
+            AssertThat(arenaPlayer.Id).IsEqual(hubPlayerUuid);
 
-        Pawn[] arenaPlayers = arena.GetChildren().OfType<Pawn>().Where(p => p.Faction == Faction.Player).ToArray();
-        AssertInt(arenaPlayers.Length).IsEqual(1);
-        Pawn arenaPlayer = arenaPlayers[0];
-        AssertObject(GameMaster.Instance.Player).IsSame(arenaPlayer);
-        ulong arenaPlayerId = arenaPlayer.GetInstanceId();
-        AssertBool(arenaPlayerId != hubPlayerId).IsTrue();
-        AssertThat(arenaPlayer.Id).IsEqual(hubPlayerUuid);
+            var returnPad = arena.GetNode<TeleportPad>(SceneNodeNames.ReturnPad);
+            AssertFloat(arenaPlayer.GlobalPosition.DistanceTo(returnPad.GlobalPosition)).IsEqualApprox(returnPad.EntryRadius, 0.5f);
+            Pawn arenaWolf = arena.GetNode<Pawn>(SceneNodeNames.Wolf);
+            AssertBool(arenaWolf.Id != Guid.Empty).IsTrue();
+            AssertBool(arenaWolf.Id != hubPlayerUuid).IsTrue();
 
-        Pawn arenaWolf = arena.GetNode<Pawn>(SceneNodeNames.Wolf);
-        AssertBool(arenaWolf.Id != Guid.Empty).IsTrue();
-        AssertBool(arenaWolf.Id != hubPlayerUuid).IsTrue();
+            var arenaController = (PlayerController)arenaPlayer.Controller!;
+            var arenaEquipment = (HumanEquipment)arenaPlayer.Equipment;
+            AssertInt(arenaController.ActiveSlot).IsEqual(1);
+            AssertThat(arenaEquipment.MainWeaponId).IsEqual(WeaponId.Longsword);
+            AssertThat(arenaEquipment.OffHandWeaponId).IsEqual(WeaponId.OakShield);
 
-        var arenaController = (PlayerController)arenaPlayer.Controller!;
-        var arenaEquipment = (HumanEquipment)arenaPlayer.Equipment;
-        AssertInt(arenaController.ActiveSlot).IsEqual(1);
-        AssertThat(arenaEquipment.MainWeaponId).IsEqual(WeaponId.Longsword);
-        AssertThat(arenaEquipment.OffHandWeaponId).IsEqual(WeaponId.OakShield);
+            // Take damage, equip crossbow, leave an active bolt in flight + active cooldown, and step onto ReturnPad.
+            arena.GetNode<Pawn>(SceneNodeNames.Wolf).SetPhysicsProcess(false);
+            GameMaster.Instance.ApplyHit(new HitInfo(arenaPlayer, arenaPlayer, 9, Vector2.Zero));
+            int departedHealth = arenaPlayer.Health;
 
-        // Take damage, equip crossbow, leave an active bolt in flight + active cooldown, and step onto ReturnPad.
-        arena.GetNode<Pawn>(SceneNodeNames.Wolf).SetPhysicsProcess(false);
-        GameMaster.Instance.ApplyHit(new HitInfo(arenaPlayer, arenaPlayer, 9, Vector2.Zero));
-        int departedHealth = arenaPlayer.Health;
+            await SpecSceneTree.PressKeyAsync(Key.Key3);
+            AssertInt(arenaController.ActiveSlot).IsEqual(2);
+            AssertBool(arenaPlayer.TryTriggerAttack()).IsTrue();
+            var tree = (SceneTree)Engine.GetMainLoop();
+            for (int i = 0; i < 30 && arena.GetChildren().OfType<Projectile>().Count() == 0; i++)
+            {
+                await tree.ToSignal(tree, SceneTree.SignalName.PhysicsFrame);
+            }
 
-        await arenaRunner.SimulateKeyPressed(Key.Key3).AwaitInputProcessed();
-        AssertInt(arenaController.ActiveSlot).IsEqual(2);
-        AssertBool(arenaPlayer.TryTriggerAttack()).IsTrue();
-        await arenaRunner.AwaitMillis(150);
-        AssertInt(arena.GetChildren().OfType<Projectile>().Count()).IsEqual(1);
+            AssertInt(arena.GetChildren().OfType<Projectile>().Count()).IsEqual(1);
 
-        var returnPad = arena.GetNode<TeleportPad>(SceneNodeNames.ReturnPad);
-        string? requestedHub = null;
-        returnPad.SceneChanger = path =>
+            arenaPlayer.Position = returnPad.Position;
+            Node returnedHub = await SpecSceneTree.AwaitCurrentSceneAsync(SpecScenes.Hub, departingScene: arena);
+            AssertBool(GodotObject.IsInstanceValid(arena)).IsFalse();
+            AssertBool(store.HasPendingPawnSnapshot).IsFalse();
+
+            Pawn[] returnedPlayers = returnedHub.GetChildren().OfType<Pawn>().Where(p => p.Faction == Faction.Player).ToArray();
+            AssertInt(returnedPlayers.Length).IsEqual(1);
+            Pawn returnedPlayer = returnedPlayers[0];
+            AssertObject(GameMaster.Instance.Player).IsSame(returnedPlayer);
+            AssertBool(returnedPlayer.GetInstanceId() != arenaPlayerId).IsTrue();
+            AssertThat(returnedPlayer.Id).IsEqual(hubPlayerUuid);
+            var returnedWolfPad = returnedHub.GetNode<TeleportPad>("WolfPad");
+            AssertFloat(returnedPlayer.GlobalPosition.DistanceTo(returnedWolfPad.GlobalPosition)).IsEqualApprox(returnedWolfPad.EntryRadius, 0.5f);
+
+            var returnedController = (PlayerController)returnedPlayer.Controller!;
+            var returnedEquipment = (HumanEquipment)returnedPlayer.Equipment;
+            var returnedSprite = returnedPlayer.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
+
+            AssertInt(returnedPlayer.Health).IsEqual(departedHealth);
+            AssertInt(returnedController.ActiveSlot).IsEqual(2);
+            AssertThat(returnedEquipment.MainWeaponId).IsEqual(WeaponId.Crossbow);
+            AssertThat(returnedEquipment.OffHandWeaponId).IsEqual(WeaponId.None);
+            AssertString(returnedSprite.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_xbow_frames.tres");
+            AssertBool(returnedPlayer.IsOnCooldown).IsTrue();
+            AssertBool(returnedPlayer.CanChangeWeapon).IsFalse();
+            AssertInt(returnedHub.GetChildren().OfType<Projectile>().Count()).IsEqual(0);
+
+            // Standing and stepping from the arrival point does not trigger a pad.
+            returnedPlayer.Position += Vector2.Right * 4;
+            await SpecSceneTree.AwaitPhysicsFramesAsync(6);
+            AssertBool(store.HasPendingPawnSnapshot).IsFalse();
+            AssertBool(ReferenceEquals(tree.CurrentScene, returnedHub)).IsTrue();
+        }
+        finally
         {
-            requestedHub = path;
-            return Error.Ok;
-        };
-
-        arenaPlayer.Position = returnPad.Position;
-        await arenaRunner.AwaitMillis(120);
-
-        AssertString(requestedHub ?? string.Empty).IsEqual(SpecScenes.Hub);
-        AssertBool(store.HasPendingPawnSnapshot).IsTrue();
-
-        // Free arena (including departing player and in-flight projectile) and load a fresh hub.
-        arena.QueueFree();
-        ISceneRunner returnedHubRunner = ISceneRunner.Load(SpecScenes.Hub, autoFree: true);
-        await returnedHubRunner.AwaitIdleFrame();
-
-        var returnedHub = returnedHubRunner.Scene();
-        AssertBool(store.HasPendingPawnSnapshot).IsFalse();
-
-        Pawn[] returnedPlayers = returnedHub.GetChildren().OfType<Pawn>().Where(p => p.Faction == Faction.Player).ToArray();
-        AssertInt(returnedPlayers.Length).IsEqual(1);
-        Pawn returnedPlayer = returnedPlayers[0];
-        AssertObject(GameMaster.Instance.Player).IsSame(returnedPlayer);
-        AssertBool(returnedPlayer.GetInstanceId() != arenaPlayerId).IsTrue();
-        AssertThat(returnedPlayer.Id).IsEqual(hubPlayerUuid);
-
-        var returnedController = (PlayerController)returnedPlayer.Controller!;
-        var returnedEquipment = (HumanEquipment)returnedPlayer.Equipment;
-        var returnedSprite = returnedPlayer.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
-
-        AssertInt(returnedPlayer.Health).IsEqual(departedHealth);
-        AssertInt(returnedController.ActiveSlot).IsEqual(2);
-        AssertThat(returnedEquipment.MainWeaponId).IsEqual(WeaponId.Crossbow);
-        AssertThat(returnedEquipment.OffHandWeaponId).IsEqual(WeaponId.None);
-        AssertString(returnedSprite.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_xbow_frames.tres");
-        AssertBool(returnedPlayer.IsOnCooldown).IsTrue();
-        AssertBool(returnedPlayer.CanChangeWeapon).IsFalse();
-        AssertInt(returnedHub.GetChildren().OfType<Projectile>().Count()).IsEqual(0);
-
-        // Standing and stepping from the arrival point does not trigger a pad.
-        returnedPlayer.Position += Vector2.Right * 4;
-        await returnedHubRunner.AwaitMillis(120);
-        AssertBool(store.HasPendingPawnSnapshot).IsFalse();
+            await SpecSceneTree.ClearCurrentSceneAsync();
+        }
     }
 
     [TestCase]

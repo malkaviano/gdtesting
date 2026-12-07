@@ -4,12 +4,12 @@
 [ext_resource type="Script" uid="uid://bjtfr66uqpfvx" path="res://scenes/player/PlayerController.cs" id="2_controller"]
 [ext_resource type="SpriteFrames" uid="uid://baj0khajmej3" path="res://assets/sprites/character_1h_longsword_dagger_frames.tres" id="4_h17s1"]
 [ext_resource type="PackedScene" path="res://scenes/effects/blood_splash.tscn" id="blood_splash"]
+[ext_resource type="Script" uid="uid://c6ggli7cibldv" path="res://scenes/pawns/BodyArmorOverlay.cs" id="body_armor_overlay"]
 [ext_resource type="PackedScene" path="res://scenes/equipment/human_equipment.tscn" id="equipment"]
 [ext_resource type="Script" uid="uid://br6f2c7gg3uj4" path="res://scenes/debug/CombatGizmos.cs" id="gizmos"]
+[ext_resource type="Script" uid="uid://bo4653p88o17f" path="res://scenes/pawns/HelmetOverlay.cs" id="helmet_overlay"]
 [ext_resource type="Script" uid="uid://c15ipui1nvhwb" path="res://scenes/combat/SimpleHurtbox.cs" id="hurtbox"]
 [ext_resource type="Script" uid="uid://ggm0yq3l6f0a" path="res://scenes/debug/PawnPreview.cs" id="pawn_preview"]
-[ext_resource type="Script" path="res://scenes/pawns/HelmetOverlay.cs" id="helmet_overlay"]
-[ext_resource type="Script" path="res://scenes/pawns/BodyArmorOverlay.cs" id="body_armor_overlay"]
 [ext_resource type="SpriteFrames" uid="uid://cq1hir7umtabf" path="res://assets/sprites/character_sprite_frames.tres" id="unarmed_frames"]
 [ext_resource type="Script" uid="uid://byw1tqnm3cqdl" path="res://scenes/weapons/WeaponEffects.cs" id="weapon_effects"]
 
@@ -38,13 +38,13 @@ animation = &"idle_right"
 autoplay = "idle_right"
 offset = Vector2(0, -14)
 
-[node name="HelmetOverlay" type="Sprite2D" parent="AnimatedSprite2D"]
+[node name="HelmetOverlay" type="Sprite2D" parent="AnimatedSprite2D" unique_id=1366738632]
 visible = false
 position = Vector2(0, -14)
-script = ExtResource("helmet_overlay")
 hframes = 4
+script = ExtResource("helmet_overlay")
 
-[node name="BodyArmorOverlay" type="Node" parent="AnimatedSprite2D"]
+[node name="BodyArmorOverlay" type="Node" parent="AnimatedSprite2D" unique_id=53222205]
 script = ExtResource("body_armor_overlay")
 
 [node name="GeometryCollider" type="CollisionShape2D" parent="." unique_id=1694028278]

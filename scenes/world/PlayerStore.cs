@@ -9,7 +9,7 @@ using GdTesting.Simulation.Persistence;
 namespace GdTesting.Scenes.World;
 
 /// <summary>
-/// Resolves <see cref="PlayerStart"/> entries, instantiates/hydrates the canonical player pawn per scene, and tracks a safe non-owning <see cref="CurrentPlayer"/> reference.
+/// Core player lifecycle manager handling scene transitions, <see cref="ISceneEntry"/> / <see cref="PlayerStart"/> placement, and a safe non-owning <see cref="CurrentPlayer"/> reference.
 /// </summary>
 public sealed class PlayerStore
 {
@@ -17,7 +17,7 @@ public sealed class PlayerStore
 
     private readonly SceneTransitionStore _transitions;
     private readonly Dictionary<Node, Action> _readyHandlers = [];
-    private readonly List<Node> _pendingStartRoots = [];
+    private readonly List<Node> _pendingPlacementRoots = [];
     private Pawn? _activePlayer;
     private Action? _playerExitingHandler;
     private bool _flushScheduled;
@@ -38,12 +38,197 @@ public sealed class PlayerStore
             : null;
 
     /// <summary>
-    /// Registers a scene <see cref="PlayerStart"/> so player placement runs once all start markers in the scene are ready.
+    /// Registers a scene <see cref="PlayerStart"/> so player placement runs once the scene root is ready.
     /// </summary>
     public void RegisterPlayerStart(PlayerStart start)
     {
         ArgumentNullException.ThrowIfNull(start);
-        Node? sceneRoot = start.Owner ?? start.GetParent();
+        ScheduleScenePlacement(start);
+    }
+
+    /// <summary>
+    /// Registers an <see cref="ISceneEntry"/> node so entry-only scenes also run player placement on ready.
+    /// </summary>
+    public void RegisterEntry(Node entryNode)
+    {
+        ArgumentNullException.ThrowIfNull(entryNode);
+        ScheduleScenePlacement(entryNode);
+    }
+
+    /// <summary>
+    /// Stages <paramref name="player"/>'s serialized snapshot and transition context targeting <paramref name="targetScenePath"/> and schedules a deferred scene swap.
+    /// </summary>
+    public bool TransitionTo(
+        Node caller,
+        Pawn player,
+        string targetScenePath)
+    {
+        ArgumentNullException.ThrowIfNull(caller);
+        ArgumentNullException.ThrowIfNull(player);
+
+        string? normalizedTarget = NormalizeScenePath(targetScenePath);
+        if (player.Faction != Faction.Player
+            || !player.IsAlive
+            || normalizedTarget is null
+            || !ResourceLoader.Exists(normalizedTarget))
+        {
+            return false;
+        }
+
+        string? sourceScenePath = ResolveSourceScenePath(caller);
+        _transitions.StagePawnSnapshot(player.CaptureSnapshot(), new SceneTransitionContext(sourceScenePath));
+        Callable.From(() => ExecuteSceneChange(caller, normalizedTarget)).CallDeferred();
+        return true;
+    }
+
+    /// <summary>
+    /// Places and initializes the canonical player <see cref="Pawn"/> via a matching <see cref="ISceneEntry"/> or fallback <see cref="PlayerStart"/> under <paramref name="sceneRoot"/>.
+    /// </summary>
+    public Pawn? PlacePlayerForScene(Node sceneRoot)
+    {
+        ArgumentNullException.ThrowIfNull(sceneRoot);
+        if (!GodotObject.IsInstanceValid(sceneRoot) || !sceneRoot.IsInsideTree() || sceneRoot.IsQueuedForDeletion())
+        {
+            return null;
+        }
+
+        if (HasActivePlayerPawn(sceneRoot))
+        {
+            return null;
+        }
+
+        if (ResolveEntryPose(sceneRoot) is not { } entryPose)
+        {
+            return null;
+        }
+
+        PawnSnapshot? pendingSnapshot = _transitions.ConsumePendingPawnSnapshot();
+
+        PackedScene playerScene = GD.Load<PackedScene>(DefaultPlayerScenePath)
+            ?? throw new InvalidOperationException($"Missing player scene '{DefaultPlayerScenePath}'.");
+
+        Pawn player = playerScene.Instantiate<Pawn>();
+        player.Name = "Player";
+        player.Position = sceneRoot is Node2D root2D
+            ? root2D.ToLocal(entryPose.GlobalPosition)
+            : entryPose.GlobalPosition;
+        sceneRoot.AddChild(player);
+        player.GlobalPosition = entryPose.GlobalPosition;
+
+        if (pendingSnapshot is not null)
+        {
+            player.ApplySnapshot(pendingSnapshot);
+            if (entryPose.OverrideSnapshotFacing
+                && entryPose.Facing is { } entryFacing
+                && entryFacing != player.Facing)
+            {
+                player.SetFacing(entryFacing);
+            }
+        }
+        else if (entryPose.Facing is { } initialFacing && initialFacing != player.Facing)
+        {
+            player.SetFacing(initialFacing);
+        }
+
+        TrackActivePlayer(player);
+        return player;
+    }
+
+    /// <summary>
+    /// Clears pending scene handlers and releases the tracked player pointer when shutting down.
+    /// </summary>
+    public void Clear()
+    {
+        DetachActivePlayer();
+
+        foreach ((Node root, Action handler) in _readyHandlers)
+        {
+            if (GodotObject.IsInstanceValid(root))
+            {
+                root.Ready -= handler;
+            }
+        }
+
+        _readyHandlers.Clear();
+        _pendingPlacementRoots.Clear();
+        _flushScheduled = false;
+    }
+
+    private EntryPose? ResolveEntryPose(Node sceneRoot)
+    {
+        SceneTransitionContext? transition = _transitions.PendingTransition;
+        if (transition is not null)
+        {
+            var entries = new List<ISceneEntry>();
+            CollectNodesOfType(sceneRoot, entries);
+            if (SceneTransitionStore.SelectEntry(entries, entry => entry.Match(transition)) is { } matched)
+            {
+                return matched.ResolveEntryPose();
+            }
+        }
+
+        var starts = new List<PlayerStart>();
+        CollectNodesOfType(sceneRoot, starts);
+        if (starts.Count == 0)
+        {
+            return null;
+        }
+
+        PlayerStart selected = SceneTransitionStore.SelectStart(starts, start => start.StartId);
+        return new EntryPose(selected.GlobalPosition, selected.InitialFacing);
+    }
+
+    internal static string? NormalizeScenePath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return null;
+        }
+
+        string trimmed = path.Trim();
+        if (trimmed.StartsWith("uid://", StringComparison.OrdinalIgnoreCase))
+        {
+            string resolved = ResourceUid.EnsurePath(trimmed);
+            return string.IsNullOrWhiteSpace(resolved) ? trimmed : resolved;
+        }
+
+        return trimmed;
+    }
+
+    private static string? ResolveSourceScenePath(Node caller)
+    {
+        SceneTree? tree = caller.IsInsideTree() ? caller.GetTree() : null;
+        if (tree is not null)
+        {
+            if (tree.CurrentScene is { } currentScene
+                && GodotObject.IsInstanceValid(currentScene)
+                && (ReferenceEquals(currentScene, caller) || currentScene.IsAncestorOf(caller))
+                && !string.IsNullOrWhiteSpace(currentScene.SceneFilePath))
+            {
+                return NormalizeScenePath(currentScene.SceneFilePath);
+            }
+
+            if (tree.Root is { } root)
+            {
+                Node? branch = caller;
+                while (branch is not null && branch.GetParent() is { } parent && !ReferenceEquals(parent, root))
+                {
+                    branch = parent;
+                }
+
+                if (branch is not null && !string.IsNullOrWhiteSpace(branch.SceneFilePath))
+                {
+                    return NormalizeScenePath(branch.SceneFilePath);
+                }
+            }
+        }
+
+        return NormalizeScenePath(caller.Owner?.SceneFilePath);
+    }
+
+    private void ScheduleScenePlacement(Node marker)
+    {
+        Node? sceneRoot = marker.Owner ?? marker.GetParent();
         if (sceneRoot is null || !GodotObject.IsInstanceValid(sceneRoot))
         {
             return;
@@ -69,87 +254,29 @@ public sealed class PlayerStore
             return;
         }
 
-        if (!_pendingStartRoots.Contains(sceneRoot))
+        if (!_pendingPlacementRoots.Contains(sceneRoot))
         {
-            _pendingStartRoots.Add(sceneRoot);
+            _pendingPlacementRoots.Add(sceneRoot);
         }
 
         if (!_flushScheduled)
         {
             _flushScheduled = true;
-            Callable.From(FlushPendingStarts).CallDeferred();
+            Callable.From(FlushPendingPlacements).CallDeferred();
         }
     }
 
-    /// <summary>
-    /// Places and initializes the canonical player <see cref="Pawn"/> at the selected <see cref="PlayerStart"/> under <paramref name="sceneRoot"/>.
-    /// </summary>
-    public Pawn? PlacePlayerForScene(Node sceneRoot)
+    private void ExecuteSceneChange(Node caller, string targetScenePath)
     {
-        ArgumentNullException.ThrowIfNull(sceneRoot);
-        if (!GodotObject.IsInstanceValid(sceneRoot) || !sceneRoot.IsInsideTree() || sceneRoot.IsQueuedForDeletion())
+        if (!GodotObject.IsInstanceValid(caller) || !caller.IsInsideTree() || !ResourceLoader.Exists(targetScenePath))
         {
-            return null;
+            return;
         }
 
-        if (HasActivePlayerPawn(sceneRoot))
+        if (caller.GetTree().ChangeSceneToFile(targetScenePath) != Error.Ok)
         {
-            return null;
+            _transitions.Clear();
         }
-
-        var starts = new List<PlayerStart>();
-        CollectPlayerStarts(sceneRoot, starts);
-        if (starts.Count == 0)
-        {
-            return null;
-        }
-
-        string? requestedStartId = _transitions.PendingSpawnId;
-        PlayerStart selected = SceneTransitionStore.SelectSpawn(starts, start => start.StartId, requestedStartId);
-        PawnSnapshot? pendingSnapshot = _transitions.ConsumePendingPawnSnapshot();
-
-        PackedScene playerScene = GD.Load<PackedScene>(DefaultPlayerScenePath)
-            ?? throw new InvalidOperationException($"Missing player scene '{DefaultPlayerScenePath}'.");
-
-        Pawn player = playerScene.Instantiate<Pawn>();
-        player.Name = "Player";
-        player.Position = sceneRoot is Node2D root2D
-            ? root2D.ToLocal(selected.GlobalPosition)
-            : selected.Position;
-        sceneRoot.AddChild(player);
-        player.GlobalPosition = selected.GlobalPosition;
-
-        if (pendingSnapshot is not null)
-        {
-            player.ApplySnapshot(pendingSnapshot);
-        }
-        else if (selected.InitialFacing != player.Facing)
-        {
-            player.SetFacing(selected.InitialFacing);
-        }
-
-        TrackActivePlayer(player);
-        return player;
-    }
-
-    /// <summary>
-    /// Clears pending scene handlers and releases the tracked player pointer when shutting down.
-    /// </summary>
-    public void Clear()
-    {
-        DetachActivePlayer();
-
-        foreach ((Node root, Action handler) in _readyHandlers)
-        {
-            if (GodotObject.IsInstanceValid(root))
-            {
-                root.Ready -= handler;
-            }
-        }
-
-        _readyHandlers.Clear();
-        _pendingStartRoots.Clear();
-        _flushScheduled = false;
     }
 
     private void TrackActivePlayer(Pawn player)
@@ -179,11 +306,11 @@ public sealed class PlayerStore
         _playerExitingHandler = null;
     }
 
-    private void FlushPendingStarts()
+    private void FlushPendingPlacements()
     {
         _flushScheduled = false;
-        Node[] roots = [.. _pendingStartRoots];
-        _pendingStartRoots.Clear();
+        Node[] roots = [.. _pendingPlacementRoots];
+        _pendingPlacementRoots.Clear();
 
         foreach (Node root in roots)
         {
@@ -204,17 +331,17 @@ public sealed class PlayerStore
         return false;
     }
 
-    private static void CollectPlayerStarts(Node node, List<PlayerStart> starts)
+    private static void CollectNodesOfType<T>(Node node, List<T> results) where T : class
     {
-        if (node is PlayerStart start && GodotObject.IsInstanceValid(start) && !start.IsQueuedForDeletion())
+        if (node is T match && GodotObject.IsInstanceValid(node) && !node.IsQueuedForDeletion())
         {
-            starts.Add(start);
+            results.Add(match);
         }
 
         int childCount = node.GetChildCount();
         for (int i = 0; i < childCount; i++)
         {
-            CollectPlayerStarts(node.GetChild(i), starts);
+            CollectNodesOfType(node.GetChild(i), results);
         }
     }
 }

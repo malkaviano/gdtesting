@@ -339,24 +339,28 @@ public sealed class PersistenceTests
             new EquipmentSnapshot(WeaponId.Longsword, WeaponId.OakShield, ArmorId.Cap, ArmorId.LeatherArmor, ArmorId.PlatePants, ArmorId.IronBoots),
             new PlayerControllerSnapshot(ActiveSlot: 1));
 
-        store.StagePawnSnapshot(snapshot, "  east_gate  ");
+        store.StagePawnSnapshot(snapshot, new SceneTransitionContext("  res://scenes/hub.tscn  "));
         Assert.True(store.HasPendingPawnSnapshot);
         Assert.NotNull(store.PendingPawnJson);
-        Assert.Equal("east_gate", store.PendingSpawnId);
+        Assert.Equal(new SceneTransitionContext("res://scenes/hub.tscn"), store.PendingTransition);
 
         PawnSnapshot? consumed = store.ConsumePendingPawnSnapshot();
         Assert.Equal(snapshot, consumed);
         Assert.False(store.HasPendingPawnSnapshot);
         Assert.Null(store.PendingPawnJson);
-        Assert.Null(store.PendingSpawnId);
+        Assert.Null(store.PendingTransition);
         Assert.Null(store.ConsumePendingPawnSnapshot());
 
-        store.StagePawnSnapshot(snapshot, "south_gate");
+        // Staging without explicit context still creates a non-null SceneTransitionContext so scene entry distinguishes transitions from startup.
+        store.StagePawnSnapshot(snapshot);
+        Assert.Equal(new SceneTransitionContext(null), store.PendingTransition);
+
+        store.StagePawnSnapshot(snapshot, new SceneTransitionContext("res://scenes/arena.tscn"));
         Assert.True(store.HasPendingPawnSnapshot);
-        Assert.Equal("south_gate", store.PendingSpawnId);
+        Assert.Equal(new SceneTransitionContext("res://scenes/arena.tscn"), store.PendingTransition);
         store.Clear();
         Assert.False(store.HasPendingPawnSnapshot);
-        Assert.Null(store.PendingSpawnId);
+        Assert.Null(store.PendingTransition);
         Assert.Null(store.ConsumePendingPawnSnapshot());
 
         Assert.Throws<ArgumentNullException>(() => store.StagePawnSnapshot(null!));
@@ -364,24 +368,44 @@ public sealed class PersistenceTests
     }
 
     [Fact]
-    public void SceneTransitionStoreSelectSpawnMatchesExactCaseInsensitiveAndFallsBack()
+    public void SceneTransitionStoreSelectEntryRanksMatchesAndPreservesOrderOnTies()
     {
         var entries = new[]
+        {
+            ("none", EntryMatch.None),
+            ("default_a", EntryMatch.Default),
+            ("linked_a", EntryMatch.LinkedScene),
+            ("linked_b", EntryMatch.LinkedScene),
+        };
+
+        Assert.Equal(("linked_a", EntryMatch.LinkedScene), SceneTransitionStore.SelectEntry(entries, e => e.Item2));
+
+        var onlyDefault = entries[..2];
+        Assert.Equal(("default_a", EntryMatch.Default), SceneTransitionStore.SelectEntry(onlyDefault, e => e.Item2));
+
+        Assert.Equal(default, SceneTransitionStore.SelectEntry(entries[..1], e => e.Item2));
+        Assert.Equal(default, SceneTransitionStore.SelectEntry(Array.Empty<(string, EntryMatch)>(), e => e.Item2));
+    }
+
+    [Fact]
+    public void SceneTransitionStoreSelectStartMatchesExactCaseInsensitiveAndFallsBack()
+    {
+        var starts = new[]
         {
             ("west_gate", 1),
             ("default", 2),
             ("east_gate", 3),
         };
 
-        Assert.Equal(3, SceneTransitionStore.SelectSpawn(entries, e => e.Item1, "EAST_GATE").Item2);
-        Assert.Equal(1, SceneTransitionStore.SelectSpawn(entries, e => e.Item1, " west_gate ").Item2);
-        Assert.Equal(2, SceneTransitionStore.SelectSpawn(entries, e => e.Item1, "missing_gate").Item2);
-        Assert.Equal(2, SceneTransitionStore.SelectSpawn(entries, e => e.Item1, null).Item2);
+        Assert.Equal(3, SceneTransitionStore.SelectStart(starts, e => e.Item1, "EAST_GATE").Item2);
+        Assert.Equal(1, SceneTransitionStore.SelectStart(starts, e => e.Item1, " west_gate ").Item2);
+        Assert.Equal(2, SceneTransitionStore.SelectStart(starts, e => e.Item1, "missing_gate").Item2);
+        Assert.Equal(2, SceneTransitionStore.SelectStart(starts, e => e.Item1, null).Item2);
 
         var withoutDefault = new[] { ("north", 10), ("south", 20) };
-        Assert.Equal(10, SceneTransitionStore.SelectSpawn(withoutDefault, e => e.Item1, "unknown").Item2);
+        Assert.Equal(10, SceneTransitionStore.SelectStart(withoutDefault, e => e.Item1, "unknown").Item2);
 
         Assert.Throws<InvalidOperationException>(() =>
-            SceneTransitionStore.SelectSpawn(Array.Empty<(string, int)>(), e => e.Item1, null));
+            SceneTransitionStore.SelectStart(Array.Empty<(string, int)>(), e => e.Item1, null));
     }
 }

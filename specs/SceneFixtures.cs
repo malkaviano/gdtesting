@@ -179,3 +179,99 @@ internal static class SpecWorld
         return (runner, world, player, enemy);
     }
 }
+
+/// <summary>
+/// Test-only helper driving and cleaning up real <see cref="SceneTree.ChangeSceneToFile"/> flows inside GdUnit4 specs.
+/// </summary>
+internal static class SpecSceneTree
+{
+    private static SceneTree Tree => (SceneTree)Engine.GetMainLoop();
+
+    public static async Task<Node> LoadCurrentSceneAsync(string scenePath, int maxFrames = 60)
+    {
+        Node? previous = Tree.CurrentScene;
+        Error error = Tree.ChangeSceneToFile(scenePath);
+        if (error != Error.Ok)
+        {
+            throw new InvalidOperationException($"ChangeSceneToFile('{scenePath}') failed with {error}.");
+        }
+
+        return await AwaitCurrentSceneAsync(scenePath, departingScene: previous, maxFrames);
+    }
+
+    public static async Task<Node> AwaitCurrentSceneAsync(
+        string expectedScenePath,
+        Node? departingScene = null,
+        int maxFrames = 60)
+    {
+        SceneTree tree = Tree;
+        for (int frame = 0; frame < maxFrames; frame++)
+        {
+            await tree.ToSignal(tree, SceneTree.SignalName.PhysicsFrame);
+            await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+
+            if (tree.CurrentScene is { } scene
+                && GodotObject.IsInstanceValid(scene)
+                && !ReferenceEquals(scene, departingScene)
+                && scene.SceneFilePath == expectedScenePath
+                && scene.IsNodeReady())
+            {
+                await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+                return scene;
+            }
+        }
+
+        string actual = tree.CurrentScene is { } current && GodotObject.IsInstanceValid(current)
+            ? $"{current.Name} ({current.SceneFilePath})"
+            : "<null>";
+        throw new TimeoutException($"Timed out waiting for CurrentScene '{expectedScenePath}'; actual: {actual}.");
+    }
+
+    public static async Task AwaitPhysicsFramesAsync(int count = 6)
+    {
+        SceneTree tree = Tree;
+        for (int i = 0; i < count; i++)
+        {
+            await tree.ToSignal(tree, SceneTree.SignalName.PhysicsFrame);
+        }
+
+        await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+    }
+
+    public static async Task PressKeyAsync(Key key)
+    {
+        SceneTree tree = Tree;
+        Input.ParseInputEvent(new InputEventKey
+        {
+            Keycode = key,
+            PhysicalKeycode = key,
+            Pressed = true,
+        });
+        Input.FlushBufferedEvents();
+        await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+
+        Input.ParseInputEvent(new InputEventKey
+        {
+            Keycode = key,
+            PhysicalKeycode = key,
+            Pressed = false,
+        });
+        Input.FlushBufferedEvents();
+        await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+    }
+
+    public static async Task ClearCurrentSceneAsync()
+    {
+        SceneTree tree = Tree;
+        for (int i = 0; i < 2; i++)
+        {
+            if (tree.CurrentScene is { } current && GodotObject.IsInstanceValid(current))
+            {
+                tree.CurrentScene = null;
+                current.QueueFree();
+            }
+
+            await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+        }
+    }
+}
