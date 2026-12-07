@@ -91,18 +91,25 @@ public sealed class OwnershipSpawnerStateTests
                 0.25,
                 new EquipmentSnapshot(WeaponId.WolfBite))));
 
+        var corpse = new CorpseSnapshot(
+            "res://assets/sprites/wolf_frames.tres",
+            FacingDirection.Left,
+            new PositionSnapshot(0.0f, -13.0f),
+            new PositionSnapshot(1.0f, 1.0f));
         var defeated = new OwnershipSpawnerState(
             OwnershipSpawnerState.CurrentSchemaVersion,
             wolfId,
             IsAlive: false,
             new PositionSnapshot(198.0f, 88.0f),
-            Pawn: null);
+            Pawn: null,
+            Corpse: corpse);
         store.Save(key, defeated);
 
         Assert.True(store.TryLoad(key, out OwnershipSpawnerState? loaded));
         Assert.Equal(defeated, loaded);
         Assert.False(loaded!.IsAlive);
         Assert.Null(loaded.Pawn);
+        Assert.Equal(corpse, loaded.Corpse);
         Assert.Equal(new PositionSnapshot(198.0f, 88.0f), loaded.LastPosition);
     }
 
@@ -160,6 +167,49 @@ public sealed class OwnershipSpawnerStateTests
                 IsAlive: false,
                 new PositionSnapshot(10.0f, 20.0f),
                 validPawn)));
+
+        var validCorpse = new CorpseSnapshot(
+            "res://assets/sprites/wolf_frames.tres",
+            FacingDirection.Right,
+            new PositionSnapshot(0.0f, -13.0f),
+            new PositionSnapshot(1.0f, 1.0f));
+
+        Assert.Throws<InvalidOperationException>(() => OwnershipSpawnerStateSerializer.Serialize(
+            new OwnershipSpawnerState(
+                OwnershipSpawnerState.CurrentSchemaVersion,
+                validId,
+                IsAlive: true,
+                new PositionSnapshot(10.0f, 20.0f),
+                validPawn,
+                validCorpse)));
+
+        Assert.Throws<InvalidOperationException>(() => OwnershipSpawnerStateSerializer.Serialize(
+            new OwnershipSpawnerState(
+                OwnershipSpawnerState.CurrentSchemaVersion,
+                validId,
+                IsAlive: false,
+                Corpse: validCorpse with { SpriteFramesPath = "   " })));
+
+        Assert.Throws<InvalidOperationException>(() => OwnershipSpawnerStateSerializer.Serialize(
+            new OwnershipSpawnerState(
+                OwnershipSpawnerState.CurrentSchemaVersion,
+                validId,
+                IsAlive: false,
+                Corpse: validCorpse with { Facing = (FacingDirection)99 })));
+
+        Assert.Throws<InvalidOperationException>(() => OwnershipSpawnerStateSerializer.Serialize(
+            new OwnershipSpawnerState(
+                OwnershipSpawnerState.CurrentSchemaVersion,
+                validId,
+                IsAlive: false,
+                Corpse: validCorpse with { Offset = null! })));
+
+        Assert.Throws<InvalidOperationException>(() => OwnershipSpawnerStateSerializer.Serialize(
+            new OwnershipSpawnerState(
+                OwnershipSpawnerState.CurrentSchemaVersion,
+                validId,
+                IsAlive: false,
+                Corpse: validCorpse with { Scale = new PositionSnapshot(float.NaN, 1.0f) })));
     }
 
     [Fact]
@@ -187,7 +237,12 @@ public sealed class OwnershipSpawnerStateTests
             OwnershipSpawnerState.CurrentSchemaVersion,
             deadId,
             IsAlive: false,
-            new PositionSnapshot(120.0f, 96.0f));
+            new PositionSnapshot(120.0f, 96.0f),
+            Corpse: new CorpseSnapshot(
+                "res://assets/sprites/skeleton_frames.tres",
+                FacingDirection.Down,
+                new PositionSnapshot(0.0f, -14.0f),
+                new PositionSnapshot(1.0f, 1.0f)));
 
         source.Save(aliveKey, aliveState);
         source.Save(deadKey, deadState);

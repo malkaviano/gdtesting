@@ -21,6 +21,45 @@ public sealed record PositionSnapshot(float X, float Y)
 }
 
 /// <summary>
+/// Serializable floor corpse appearance captured when a persistent pawn is defeated.
+/// </summary>
+public sealed record CorpseSnapshot(
+    string SpriteFramesPath,
+    FacingDirection Facing,
+    PositionSnapshot Offset,
+    PositionSnapshot Scale)
+{
+    /// <summary>
+    /// Validates sprite resource path, facing direction, and transform vectors.
+    /// </summary>
+    public void Validate()
+    {
+        if (string.IsNullOrWhiteSpace(SpriteFramesPath))
+        {
+            throw new InvalidOperationException($"{nameof(CorpseSnapshot)} requires a non-empty {nameof(SpriteFramesPath)}.");
+        }
+
+        if (!Enum.IsDefined(Facing))
+        {
+            throw new InvalidOperationException($"Invalid facing value '{Facing}' in {nameof(CorpseSnapshot)}.");
+        }
+
+        if (Offset is null)
+        {
+            throw new InvalidOperationException($"{nameof(CorpseSnapshot)} requires a non-null {nameof(Offset)}.");
+        }
+
+        if (Scale is null)
+        {
+            throw new InvalidOperationException($"{nameof(CorpseSnapshot)} requires a non-null {nameof(Scale)}.");
+        }
+
+        Offset.Validate();
+        Scale.Validate();
+    }
+}
+
+/// <summary>
 /// Compact versioned persistence payload owned by an <c>OwnershipSpawner</c>.
 /// </summary>
 public sealed record OwnershipSpawnerState(
@@ -28,7 +67,8 @@ public sealed record OwnershipSpawnerState(
     Guid PawnId,
     bool IsAlive,
     PositionSnapshot? LastPosition = null,
-    PawnSnapshot? Pawn = null)
+    PawnSnapshot? Pawn = null,
+    CorpseSnapshot? Corpse = null)
 {
     public const int CurrentSchemaVersion = 1;
 
@@ -58,6 +98,12 @@ public sealed record OwnershipSpawnerState(
                     $"Alive ownership spawner state '{PawnId}' requires a non-null {nameof(Pawn)} snapshot.");
             }
 
+            if (Corpse is not null)
+            {
+                throw new InvalidOperationException(
+                    $"Alive ownership spawner state '{PawnId}' cannot retain a {nameof(Corpse)} snapshot.");
+            }
+
             PawnSnapshotSerializer.Validate(Pawn);
             if (Pawn.Id != PawnId)
             {
@@ -73,6 +119,8 @@ public sealed record OwnershipSpawnerState(
             throw new InvalidOperationException(
                 $"Defeated ownership spawner state '{PawnId}' cannot retain a live {nameof(Pawn)} snapshot.");
         }
+
+        Corpse?.Validate();
     }
 }
 

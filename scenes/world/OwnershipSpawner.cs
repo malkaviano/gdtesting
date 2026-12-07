@@ -21,6 +21,7 @@ public partial class OwnershipSpawner : PawnSpawner
     public static OwnershipSpawnerStateStore DefaultStore { get; } = new();
 
     private Pawn? _ownedPawn;
+    private Corpse? _restoredCorpse;
     private Action? _pawnExitingHandler;
     private string? _activePersistenceKey;
     private bool _hasSpawned;
@@ -35,6 +36,11 @@ public partial class OwnershipSpawner : PawnSpawner
     /// Currently spawned unique pawn, or <see langword="null"/> if not spawned or defeated.
     /// </summary>
     public Pawn? OwnedPawn => _ownedPawn is not null && GodotObject.IsInstanceValid(_ownedPawn) ? _ownedPawn : null;
+
+    /// <summary>
+    /// Floor corpse spawned on reload when the owned pawn was previously defeated, or <see langword="null"/>.
+    /// </summary>
+    public Corpse? RestoredCorpse => _restoredCorpse is not null && GodotObject.IsInstanceValid(_restoredCorpse) ? _restoredCorpse : null;
 
     /// <summary>
     /// Indicates whether this spawner's owned pawn was recorded as defeated.
@@ -72,6 +78,14 @@ public partial class OwnershipSpawner : PawnSpawner
             {
                 IsDefeated = true;
                 _ownedPawn = null;
+                if (savedState.Corpse is { } corpseSnapshot)
+                {
+                    Vector2 corpsePosition = savedState.LastPosition is { } corpsePos
+                        ? new Vector2(corpsePos.X, corpsePos.Y)
+                        : GlobalPosition;
+                    _restoredCorpse = Corpse.SpawnSettled(sceneRoot, corpseSnapshot, corpsePosition, $"{Name}Corpse");
+                }
+
                 return [];
             }
 
@@ -143,6 +157,7 @@ public partial class OwnershipSpawner : PawnSpawner
         if (!pawn.IsAlive)
         {
             IsDefeated = true;
+            CorpseSnapshot? corpse = Corpse.CaptureSnapshot(pawn);
             StateStore.Save(
                 key,
                 new OwnershipSpawnerState(
@@ -150,7 +165,8 @@ public partial class OwnershipSpawner : PawnSpawner
                     pawn.Id,
                     IsAlive: false,
                     LastPosition: lastPosition,
-                    Pawn: null));
+                    Pawn: null,
+                    Corpse: corpse));
             return;
         }
 

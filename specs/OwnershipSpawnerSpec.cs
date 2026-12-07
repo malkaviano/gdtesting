@@ -166,6 +166,7 @@ public sealed partial class OwnershipSpawnerSpec
         Pawn? wolf1 = spawner1.OwnedPawn;
         AssertObject(wolf1).IsNotNull();
         wolf1!.SetPhysicsProcess(false);
+        wolf1.SetFacing(FacingDirection.Left);
         Guid wolfId = wolf1.Id;
         var defeatedPos = new Vector2(128, 12);
         wolf1.GlobalPosition = defeatedPos;
@@ -180,6 +181,10 @@ public sealed partial class OwnershipSpawnerSpec
         AssertThat(cryptState.PawnId).IsEqual(wolfId);
         AssertObject(cryptState.Pawn).IsNull();
         AssertThat(cryptState.LastPosition).IsEqual(new PositionSnapshot(defeatedPos.X, defeatedPos.Y));
+        AssertObject(cryptState.Corpse).IsNotNull();
+        AssertString(cryptState.Corpse!.SpriteFramesPath).IsEqual("res://assets/sprites/wolf_frames.tres");
+        AssertThat(cryptState.Corpse.Facing).IsEqual(FacingDirection.Left);
+        AssertThat(cryptState.Corpse.Offset).IsEqual(new PositionSnapshot(0.0f, -13.0f));
 
         crypt1.QueueFree();
         await runner1.AwaitIdleFrame();
@@ -198,6 +203,36 @@ public sealed partial class OwnershipSpawnerSpec
         AssertInt(cryptReload.GetChildren().OfType<Pawn>().Count(p => p.Faction == Faction.Enemy)).IsEqual(0);
         AssertBool(spawnerReload.IsDefeated).IsTrue();
         AssertObject(spawnerReload.OwnedPawn).IsNull();
+        Corpse settledCorpse = cryptReload.GetChildren().OfType<Corpse>().Single();
+        AssertObject(spawnerReload.RestoredCorpse).IsSame(settledCorpse);
+        AssertThat(settledCorpse.GlobalPosition).IsEqual(defeatedPos);
+        AssertString(settledCorpse.Animation.ToString()).IsEqual("death_left");
+        AssertBool(settledCorpse.IsPlaying()).IsFalse();
+        AssertInt(settledCorpse.Frame).IsEqual(4);
+        AssertThat(settledCorpse.Offset).IsEqual(new Vector2(0, -13));
+        AssertInt(settledCorpse.ZIndex).IsEqual(Corpse.GroundZIndex);
+
+        // Reloading a third time still leaves the settled corpse on the floor without double-saving over it.
+        cryptReload.QueueFree();
+        await runnerReload.AwaitIdleFrame();
+
+        var spawnerVisit3 = new OwnershipSpawner
+        {
+            SpawnId = "guardian",
+            PawnScene = wolfScene,
+            Position = new Vector2(150, 0),
+        };
+        var cryptVisit3 = new Node2D { Name = "BossCrypt" };
+        cryptVisit3.AddChild(spawnerVisit3);
+        ISceneRunner runnerVisit3 = ISceneRunner.Load(cryptVisit3, autoFree: true);
+        await runnerVisit3.AwaitIdleFrame();
+
+        AssertInt(cryptVisit3.GetChildren().OfType<Pawn>().Count(p => p.Faction == Faction.Enemy)).IsEqual(0);
+        Corpse settledCorpse3 = cryptVisit3.GetChildren().OfType<Corpse>().Single();
+        AssertThat(settledCorpse3.GlobalPosition).IsEqual(defeatedPos);
+        AssertString(settledCorpse3.Animation.ToString()).IsEqual("death_left");
+        AssertBool(settledCorpse3.IsPlaying()).IsFalse();
+        AssertInt(settledCorpse3.Frame).IsEqual(4);
 
         // 2. Kill pawn and tear down the room in the same frame before deferred QueueFree finishes.
         Pawn player2 = SpecWorld.InstantiatePawn(SpecScenes.Player, Vector2.Zero);
@@ -222,6 +257,47 @@ public sealed partial class OwnershipSpawnerSpec
         string sameFrameKey = OwnershipSpawnerStateStore.BuildKey("SameFrameCrypt", "guardian");
         AssertBool(OwnershipSpawner.DefaultStore.TryLoad(sameFrameKey, out OwnershipSpawnerState? sameFrameState)).IsTrue();
         AssertBool(sameFrameState!.IsAlive).IsFalse();
+        AssertObject(sameFrameState.Corpse).IsNotNull();
+
+        // 3. Defeated pawn without a death clip persists Corpse = null and spawns no corpse on reload.
+        Pawn player3 = SpecWorld.InstantiatePawn(SpecScenes.Player, Vector2.Zero);
+        var noDeathSpawner1 = new OwnershipSpawner
+        {
+            SpawnId = "specter",
+            PawnScene = wolfScene,
+            Position = new Vector2(150, 0),
+        };
+        var noDeathRoom1 = new Node2D { Name = "NoDeathCrypt" };
+        noDeathRoom1.AddChild(player3);
+        noDeathRoom1.AddChild(noDeathSpawner1);
+        ISceneRunner noDeathRunner1 = ISceneRunner.Load(noDeathRoom1, autoFree: true);
+        await noDeathRunner1.AwaitIdleFrame();
+
+        Pawn noDeathWolf = noDeathSpawner1.OwnedPawn!;
+        noDeathWolf.SetPhysicsProcess(false);
+        noDeathWolf.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D)).SpriteFrames = new SpriteFrames();
+        GameMaster.Instance.ApplyHit(new HitInfo(player3, noDeathWolf, noDeathWolf.Health, Vector2.Zero));
+        noDeathRoom1.QueueFree();
+        await noDeathRunner1.AwaitIdleFrame();
+
+        string noDeathKey = OwnershipSpawnerStateStore.BuildKey("NoDeathCrypt", "specter");
+        AssertBool(OwnershipSpawner.DefaultStore.TryLoad(noDeathKey, out OwnershipSpawnerState? noDeathState)).IsTrue();
+        AssertBool(noDeathState!.IsAlive).IsFalse();
+        AssertObject(noDeathState.Corpse).IsNull();
+
+        var noDeathSpawner2 = new OwnershipSpawner
+        {
+            SpawnId = "specter",
+            PawnScene = wolfScene,
+            Position = new Vector2(150, 0),
+        };
+        var noDeathRoom2 = new Node2D { Name = "NoDeathCrypt" };
+        noDeathRoom2.AddChild(noDeathSpawner2);
+        ISceneRunner noDeathRunner2 = ISceneRunner.Load(noDeathRoom2, autoFree: true);
+        await noDeathRunner2.AwaitIdleFrame();
+
+        AssertInt(noDeathRoom2.GetChildren().OfType<Corpse>().Count()).IsEqual(0);
+        AssertObject(noDeathSpawner2.RestoredCorpse).IsNull();
     }
 
     [TestCase]
