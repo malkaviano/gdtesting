@@ -6,22 +6,27 @@ using GdTesting.Simulation.Persistence;
 namespace GdTesting.Scenes.World;
 
 /// <summary>
-/// Autoload orchestrator composing scene transitions, player spawning, and combat resolution.
+/// Autoload orchestrator composing scene transitions, active player placement/tracking, and combat resolution.
 /// </summary>
 public partial class GameMaster : Node
 {
-    public const string DefaultPlayerScenePath = PlayerSpawner.DefaultPlayerScenePath;
+    public const string DefaultPlayerScenePath = PlayerStore.DefaultPlayerScenePath;
 
     public static GameMaster Instance { get; private set; } = null!;
 
     public SceneTransitionStore Transitions { get; }
-    public PlayerSpawner Spawner { get; }
+    public PlayerStore PlayerStore { get; }
     public CombatSystem Combat { get; }
+
+    /// <summary>
+    /// Safe non-owning pointer to the active player <see cref="Pawn"/> in the current scene, auto-cleared when exiting the tree.
+    /// </summary>
+    public Pawn? Player => PlayerStore.CurrentPlayer;
 
     public GameMaster()
     {
         Transitions = new SceneTransitionStore();
-        Spawner = new PlayerSpawner(Transitions);
+        PlayerStore = new PlayerStore(Transitions);
         Combat = new CombatSystem();
     }
 
@@ -30,7 +35,7 @@ public partial class GameMaster : Node
     public override void _ExitTree()
     {
         Combat.Clear();
-        Spawner.Clear();
+        PlayerStore.Clear();
         Transitions.Clear();
 
         if (ReferenceEquals(Instance, this))
@@ -39,11 +44,11 @@ public partial class GameMaster : Node
         }
     }
 
-    /// <summary>Delegates registration of a <see cref="PlayerSpawn"/> to <see cref="Spawner"/>.</summary>
-    public void RegisterPlayerSpawn(PlayerSpawn spawn) => Spawner.RegisterPlayerSpawn(spawn);
+    /// <summary>Delegates registration of a <see cref="PlayerStart"/> to <see cref="PlayerStore"/>.</summary>
+    public void RegisterPlayerStart(PlayerStart start) => PlayerStore.RegisterPlayerStart(start);
 
-    /// <summary>Delegates player spawning for <paramref name="sceneRoot"/> to <see cref="Spawner"/>.</summary>
-    public Pawn? SpawnPlayerForScene(Node sceneRoot) => Spawner.SpawnPlayerForScene(sceneRoot);
+    /// <summary>Delegates canonical player placement for <paramref name="sceneRoot"/> to <see cref="PlayerStore"/>.</summary>
+    public Pawn? PlacePlayerForScene(Node sceneRoot) => PlayerStore.PlacePlayerForScene(sceneRoot);
 
     /// <summary>Delegates combat hit resolution to <see cref="Combat"/>.</summary>
     public void ApplyHit(HitInfo hit) => Combat.ApplyHit(hit);

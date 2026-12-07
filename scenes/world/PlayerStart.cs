@@ -8,25 +8,25 @@ using GdTesting.Simulation.Persistence;
 namespace GdTesting.Scenes.World;
 
 /// <summary>
-/// Editor-visible spawn marker designating where the player <see cref="Pawns.Pawn"/> enters a map scene.
+/// Editor-visible entry marker designating where the player <see cref="Pawns.Pawn"/> enters a map scene.
 /// </summary>
 [Tool, GlobalClass]
-public partial class PlayerSpawn : Marker2D
+public partial class PlayerStart : Marker2D
 {
     private static readonly Color MarkerFill = new(0.20f, 0.85f, 0.72f, 0.28f);
     private static readonly Color MarkerOutline = new(0.25f, 0.95f, 0.80f, 0.90f);
     private static readonly Rect2 BodySilhouette = new(-7.0f, -26.0f, 14.0f, 26.0f);
 
-    private string _spawnId = SceneTransitionStore.DefaultSpawnId;
+    private string _startId = SceneTransitionStore.DefaultSpawnId;
     private FacingDirection _initialFacing = PawnState.DefaultFacing;
 
     [Export]
-    public string SpawnId
+    public string StartId
     {
-        get => _spawnId;
+        get => _startId;
         set
         {
-            _spawnId = value ?? string.Empty;
+            _startId = value ?? string.Empty;
             NotifyEditorChanged();
         }
     }
@@ -42,9 +42,6 @@ public partial class PlayerSpawn : Marker2D
         }
     }
 
-    [Export]
-    public PackedScene? PlayerScene { get; set; }
-
     public override void _Ready()
     {
         if (Engine.IsEditorHint())
@@ -53,23 +50,23 @@ public partial class PlayerSpawn : Marker2D
             return;
         }
 
-        GameMaster.Instance?.RegisterPlayerSpawn(this);
+        GameMaster.Instance?.RegisterPlayerStart(this);
     }
 
     public override string[] _GetConfigurationWarnings()
     {
         var warnings = new List<string>();
-        if (string.IsNullOrWhiteSpace(_spawnId))
+        if (string.IsNullOrWhiteSpace(_startId))
         {
-            warnings.Add("SpawnId cannot be empty.");
+            warnings.Add("StartId cannot be empty.");
         }
         else if ((Owner ?? GetParent()) is { } root)
         {
-            string normalized = _spawnId.Trim();
-            int matches = CountMatchingSpawns(root, normalized);
+            string normalized = _startId.Trim();
+            int matches = CountMatchingStarts(root, normalized);
             if (matches > 1)
             {
-                warnings.Add($"Duplicate PlayerSpawn SpawnId '{normalized}' in scene '{root.Name}'.");
+                warnings.Add($"Duplicate PlayerStart StartId '{normalized}' in scene '{root.Name}'.");
             }
         }
 
@@ -112,16 +109,16 @@ public partial class PlayerSpawn : Marker2D
         }
     }
 
-    private static int CountMatchingSpawns(Node node, string normalizedSpawnId)
+    private static int CountMatchingStarts(Node node, string normalizedStartId)
     {
-        int count = node is PlayerSpawn spawn
-            && string.Equals(spawn.SpawnId.Trim(), normalizedSpawnId, StringComparison.OrdinalIgnoreCase)
+        int count = node is PlayerStart start
+            && string.Equals(start.StartId.Trim(), normalizedStartId, StringComparison.OrdinalIgnoreCase)
                 ? 1
                 : 0;
         int childCount = node.GetChildCount();
         for (int i = 0; i < childCount; i++)
         {
-            count += CountMatchingSpawns(node.GetChild(i), normalizedSpawnId);
+            count += CountMatchingStarts(node.GetChild(i), normalizedStartId);
         }
 
         return count;

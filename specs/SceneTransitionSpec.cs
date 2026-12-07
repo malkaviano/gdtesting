@@ -136,6 +136,7 @@ public sealed class SceneTransitionSpec
         store.Clear();
 
         var hubPlayer = hub.GetNode<Pawn>(SceneNodeNames.Player);
+        AssertObject(GameMaster.Instance.Player).IsSame(hubPlayer);
         var hubEquipment = (HumanEquipment)hubPlayer.Equipment;
         ulong hubPlayerId = hubPlayer.GetInstanceId();
         Guid hubPlayerUuid = hubPlayer.Id;
@@ -172,6 +173,7 @@ public sealed class SceneTransitionSpec
         Pawn[] arenaPlayers = arena.GetChildren().OfType<Pawn>().Where(p => p.Faction == Faction.Player).ToArray();
         AssertInt(arenaPlayers.Length).IsEqual(1);
         Pawn arenaPlayer = arenaPlayers[0];
+        AssertObject(GameMaster.Instance.Player).IsSame(arenaPlayer);
         ulong arenaPlayerId = arenaPlayer.GetInstanceId();
         AssertBool(arenaPlayerId != hubPlayerId).IsTrue();
         AssertThat(arenaPlayer.Id).IsEqual(hubPlayerUuid);
@@ -222,6 +224,7 @@ public sealed class SceneTransitionSpec
         Pawn[] returnedPlayers = returnedHub.GetChildren().OfType<Pawn>().Where(p => p.Faction == Faction.Player).ToArray();
         AssertInt(returnedPlayers.Length).IsEqual(1);
         Pawn returnedPlayer = returnedPlayers[0];
+        AssertObject(GameMaster.Instance.Player).IsSame(returnedPlayer);
         AssertBool(returnedPlayer.GetInstanceId() != arenaPlayerId).IsTrue();
         AssertThat(returnedPlayer.Id).IsEqual(hubPlayerUuid);
 

@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using GdUnit4;
@@ -17,7 +16,7 @@ namespace GdTesting.Specs;
 
 [TestSuite]
 [RequireGodotRuntime]
-public sealed class PlayerSpawnSpec
+public sealed class PlayerStartSpec
 {
     private static readonly string[] MapScenes =
     [
@@ -32,15 +31,17 @@ public sealed class PlayerSpawnSpec
     ];
 
     [AfterTest]
-    public void ClearTransitions()
+    public void ClearWorldState()
     {
         OwnershipSpawner.DefaultStore.Clear();
         GameMaster.Instance?.Transitions.Clear();
     }
 
     [TestCase]
-    public async Task AllMapScenesAuthorPlayerSpawnWithoutDirectPlayerInstanceAndSpawnAtRuntime()
+    public async Task AllMapScenesAuthorPlayerStartWithoutDirectPlayerInstanceAndPlaceAtRuntime()
     {
+        AssertObject(typeof(PlayerStart).GetProperty("PlayerScene")).IsNull();
+
         foreach (string scenePath in MapScenes)
         {
             PackedScene packed = ResourceLoader.Load<PackedScene>(scenePath);
@@ -48,7 +49,7 @@ public sealed class PlayerSpawnSpec
 
             SceneState state = packed.GetState();
             int nodeCount = state.GetNodeCount();
-            bool hasPlayerSpawn = false;
+            bool hasPlayerStart = false;
             bool hasDirectPlayer = false;
             for (int i = 0; i < nodeCount; i++)
             {
@@ -58,14 +59,14 @@ public sealed class PlayerSpawnSpec
                     hasDirectPlayer = true;
                 }
 
-                if (nodeName == nameof(PlayerSpawn))
+                if (nodeName == nameof(PlayerStart))
                 {
-                    hasPlayerSpawn = true;
+                    hasPlayerStart = true;
                 }
             }
 
             AssertBool(hasDirectPlayer).IsFalse();
-            AssertBool(hasPlayerSpawn).IsTrue();
+            AssertBool(hasPlayerStart).IsTrue();
 
             ISceneRunner runner = ISceneRunner.Load(scenePath, autoFree: true);
             await runner.AwaitIdleFrame();
@@ -73,44 +74,50 @@ public sealed class PlayerSpawnSpec
             Node root = runner.Scene();
             Pawn[] players = root.GetChildren().OfType<Pawn>().Where(p => p.Faction == Faction.Player).ToArray();
             AssertInt(players.Length).IsEqual(1);
-            var spawn = root.GetNode<PlayerSpawn>(nameof(PlayerSpawn));
-            AssertThat(players[0].GlobalPosition).IsEqual(spawn.GlobalPosition);
+            var start = root.GetNode<PlayerStart>(nameof(PlayerStart));
+            AssertThat(players[0].GlobalPosition).IsEqual(start.GlobalPosition);
+            AssertObject(GameMaster.Instance.Player).IsSame(players[0]);
+
+            root.QueueFree();
+            await runner.AwaitIdleFrame();
+            AssertObject(GameMaster.Instance.Player).IsNull();
         }
     }
 
     [TestCase]
-    public async Task MultiSpawnMapSelectsDefaultOrTargetSpawnAppliesFacingAndHydratesSnapshot()
+    public async Task MultiStartMapSelectsDefaultOrTargetStartAppliesFacingHydratesSnapshotAndClearsPlayerPointerOnExit()
     {
         var tree = (SceneTree)Engine.GetMainLoop();
 
-        static Node2D CreateTwoSpawnMap()
+        static Node2D CreateTwoStartMap()
         {
-            var root = new Node2D { Name = "MultiSpawnMap" };
-            root.AddChild(new PlayerSpawn
+            var root = new Node2D { Name = "MultiStartMap" };
+            root.AddChild(new PlayerStart
             {
-                Name = "DefaultSpawn",
-                SpawnId = SceneTransitionStore.DefaultSpawnId,
+                Name = "DefaultStart",
+                StartId = SceneTransitionStore.DefaultSpawnId,
                 InitialFacing = FacingDirection.Left,
                 Position = new Vector2(40, 60),
             });
-            root.AddChild(new PlayerSpawn
+            root.AddChild(new PlayerStart
             {
-                Name = "EastSpawn",
-                SpawnId = "east_gate",
+                Name = "EastStart",
+                StartId = "east_gate",
                 InitialFacing = FacingDirection.Down,
                 Position = new Vector2(220, 80),
             });
             return root;
         }
 
-        // 1. Fresh entry without snapshot picks "default" and applies InitialFacing.
-        Node2D freshMap = CreateTwoSpawnMap();
+        // 1. Fresh entry without snapshot picks "default", applies InitialFacing, and updates GameMaster.Player.
+        Node2D freshMap = CreateTwoStartMap();
         try
         {
             tree.Root.AddChild(freshMap);
             await freshMap.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
 
             var player = freshMap.GetNode<Pawn>(SceneNodeNames.Player);
+            AssertObject(GameMaster.Instance.Player).IsSame(player);
             AssertThat(player.GlobalPosition).IsEqual(new Vector2(40, 60));
             AssertThat(player.Facing).IsEqual(FacingDirection.Left);
             AssertThat(player.Hurtbox.ActiveFacing).IsEqual(FacingDirection.Left);
@@ -121,7 +128,9 @@ public sealed class PlayerSpawnSpec
             await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
         }
 
-        // 2. Entry with staged snapshot targeting "east_gate" spawns at east_gate and preserves snapshot state.
+        AssertObject(GameMaster.Instance.Player).IsNull();
+
+        // 2. Entry with staged snapshot targeting "east_gate" places player at east_gate and preserves snapshot state.
         Guid playerId = ValueGenerator.NewUuid(seed: 909);
         var snapshot = new PawnSnapshot(
             PawnSnapshot.CurrentSchemaVersion,
@@ -133,7 +142,7 @@ public sealed class PlayerSpawnSpec
             new PlayerControllerSnapshot(ActiveSlot: 1));
         GameMaster.Instance.Transitions.StagePawnSnapshot(snapshot, "east_gate");
 
-        Node2D targetMap = CreateTwoSpawnMap();
+        Node2D targetMap = CreateTwoStartMap();
         try
         {
             tree.Root.AddChild(targetMap);
@@ -141,6 +150,7 @@ public sealed class PlayerSpawnSpec
 
             var player = targetMap.GetNode<Pawn>(SceneNodeNames.Player);
             var equipment = (HumanEquipment)player.Equipment;
+            AssertObject(GameMaster.Instance.Player).IsSame(player);
             AssertThat(player.GlobalPosition).IsEqual(new Vector2(220, 80));
             AssertThat(player.Id).IsEqual(playerId);
             AssertInt(player.Health).IsEqual(33);
@@ -157,15 +167,18 @@ public sealed class PlayerSpawnSpec
             await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
         }
 
-        // 3. Unknown targetSpawnId falls back cleanly to "default".
+        AssertObject(GameMaster.Instance.Player).IsNull();
+
+        // 3. Unknown targetStartId falls back cleanly to "default".
         GameMaster.Instance.Transitions.StagePawnSnapshot(snapshot, "nonexistent");
-        Node2D fallbackMap = CreateTwoSpawnMap();
+        Node2D fallbackMap = CreateTwoStartMap();
         try
         {
             tree.Root.AddChild(fallbackMap);
             await fallbackMap.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
 
             var player = fallbackMap.GetNode<Pawn>(SceneNodeNames.Player);
+            AssertObject(GameMaster.Instance.Player).IsSame(player);
             AssertThat(player.GlobalPosition).IsEqual(new Vector2(40, 60));
             AssertInt(player.Health).IsEqual(33);
         }
@@ -174,15 +187,17 @@ public sealed class PlayerSpawnSpec
             fallbackMap.QueueFree();
             await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
         }
+
+        AssertObject(GameMaster.Instance.Player).IsNull();
     }
 
     [TestCase]
-    public async Task TeleportPadStagesConfiguredTargetSpawnIdAlongsideSnapshot()
+    public async Task TeleportPadStagesConfiguredTargetStartIdAlongsideSnapshot()
     {
         Pawn player = SpecWorld.InstantiatePawn(SpecScenes.Player);
         TeleportPad bearPad = SpecWorld.InstantiateTeleportPad(Vector2.Right * 120);
         bearPad.TargetScenePath = SpecScenes.BrownBearArena;
-        bearPad.TargetSpawnId = "east_gate";
+        bearPad.TargetStartId = "east_gate";
         bearPad.SceneChanger = _ => Error.Ok;
         (ISceneRunner runner, _) = await SpecWorld.CreateWorldAsync(player, bearPad);
 
@@ -194,20 +209,20 @@ public sealed class PlayerSpawnSpec
     }
 
     [TestCase]
-    public void PlayerSpawnReportsEmptyAndDuplicateSpawnIdWarnings()
+    public void PlayerStartReportsEmptyAndDuplicateStartIdWarnings()
     {
         var root = new Node2D { Name = "WarnMap" };
-        var spawnA = new PlayerSpawn { SpawnId = "" };
-        root.AddChild(spawnA);
-        AssertInt(spawnA._GetConfigurationWarnings().Length).IsEqual(1);
+        var startA = new PlayerStart { StartId = "" };
+        root.AddChild(startA);
+        AssertInt(startA._GetConfigurationWarnings().Length).IsEqual(1);
 
-        spawnA.SpawnId = "north";
-        var spawnB = new PlayerSpawn { SpawnId = "NORTH" };
-        root.AddChild(spawnB);
+        startA.StartId = "north";
+        var startB = new PlayerStart { StartId = "NORTH" };
+        root.AddChild(startB);
 
-        string[] warnings = spawnA._GetConfigurationWarnings();
+        string[] warnings = startA._GetConfigurationWarnings();
         AssertInt(warnings.Length).IsEqual(1);
-        AssertString(warnings[0]).Contains("Duplicate PlayerSpawn SpawnId");
+        AssertString(warnings[0]).Contains("Duplicate PlayerStart StartId");
 
         root.Free();
     }
