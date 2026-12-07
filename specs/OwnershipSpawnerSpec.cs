@@ -28,7 +28,6 @@ public sealed partial class OwnershipSpawnerSpec
         (SpecScenes.SpiderArena, "Spider", "spider"),
         (SpecScenes.WerewolfArena, "Werewolf", "werewolf"),
         (SpecScenes.WolfArena, SceneNodeNames.Wolf, "wolf"),
-        (SpecScenes.ZombieArena, "Zombie", "zombie"),
     ];
 
     [AfterTest]
@@ -415,7 +414,6 @@ public sealed partial class OwnershipSpawnerSpec
     {
         var pairSpawner = new PairTestSpawner
         {
-            SpawnId = "twin_pack",
             PawnScene = GD.Load<PackedScene>(SpecScenes.Wolf),
             InitialFacing = FacingDirection.Down,
             Position = new Vector2(100, 50),
@@ -452,7 +450,7 @@ public sealed partial class OwnershipSpawnerSpec
 
         string[] duplicateWarnings = spawnerA._GetConfigurationWarnings();
         AssertInt(duplicateWarnings.Length).IsEqual(1);
-        AssertString(duplicateWarnings[0]).Contains("Duplicate PawnSpawner SpawnId");
+        AssertString(duplicateWarnings[0]).Contains("Duplicate OwnershipSpawner SpawnId");
 
         root.Free();
     }
@@ -532,6 +530,9 @@ public sealed partial class OwnershipSpawnerSpec
     private sealed partial class PairTestSpawner : PawnSpawner
     {
         private readonly List<Pawn> _spawned = [];
+
+        public PackedScene? PawnScene { get; set; }
+        public FacingDirection InitialFacing { get; set; } = FacingDirection.Down;
 
         public override IReadOnlyList<Pawn> ActivePawns => _spawned;
 

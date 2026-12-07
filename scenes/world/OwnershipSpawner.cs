@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using GdTesting.Scenes.Pawns;
+using GdTesting.Simulation;
+using GdTesting.Simulation.Pawns;
 using GdTesting.Simulation.Persistence;
 
 namespace GdTesting.Scenes.World;
@@ -12,6 +14,8 @@ namespace GdTesting.Scenes.World;
 [Tool, GlobalClass]
 public partial class OwnershipSpawner : PawnSpawner
 {
+    public const string DefaultSpawnId = "default";
+
     private static readonly Color OwnershipFill = new(0.95f, 0.58f, 0.18f, 0.28f);
     private static readonly Color OwnershipOutline = new(1.00f, 0.72f, 0.25f, 0.90f);
 
@@ -20,12 +24,48 @@ public partial class OwnershipSpawner : PawnSpawner
     /// </summary>
     public static OwnershipSpawnerStateStore DefaultStore { get; } = new();
 
+    private string _spawnId = DefaultSpawnId;
+    private PackedScene? _pawnScene;
+    private FacingDirection _initialFacing = PawnState.DefaultFacing;
     private Pawn? _ownedPawn;
     private Corpse? _restoredCorpse;
     private Action? _pawnExitingHandler;
     private string? _activePersistenceKey;
     private bool _hasSpawned;
     private bool _statePersisted;
+
+    [Export]
+    public string SpawnId
+    {
+        get => _spawnId;
+        set
+        {
+            _spawnId = value ?? string.Empty;
+            NotifyEditorChanged();
+        }
+    }
+
+    [Export]
+    public PackedScene? PawnScene
+    {
+        get => _pawnScene;
+        set
+        {
+            _pawnScene = value;
+            NotifyEditorChanged();
+        }
+    }
+
+    [Export]
+    public FacingDirection InitialFacing
+    {
+        get => _initialFacing;
+        set
+        {
+            _initialFacing = value;
+            NotifyEditorChanged();
+        }
+    }
 
     /// <summary>
     /// Store backing this spawner's serialized state (defaults to <see cref="DefaultStore"/>; override for isolated scopes or saves).
@@ -60,6 +100,39 @@ public partial class OwnershipSpawner : PawnSpawner
         }
 
         base._ExitTree();
+    }
+
+    protected override void DrawEditorOverlay()
+    {
+        var center = new Vector2(0.0f, -13.0f);
+        var unit = _initialFacing.ToUnitVector();
+        var dir = new Vector2(unit.X, unit.Y);
+        Vector2 tip = center + dir * 9.0f;
+        Vector2 side = new(-dir.Y, dir.X);
+        DrawLine(center, tip, MarkerOutline, 1.5f);
+        DrawLine(tip, tip - dir * 3.0f + side * 2.5f, MarkerOutline, 1.5f);
+        DrawLine(tip, tip - dir * 3.0f - side * 2.5f, MarkerOutline, 1.5f);
+    }
+
+    protected override void ValidateConfiguration(List<string> warnings)
+    {
+        if (string.IsNullOrWhiteSpace(_spawnId))
+        {
+            warnings.Add("SpawnId cannot be empty.");
+        }
+        else if (ResolveSceneRoot() is { } root)
+        {
+            string normalized = _spawnId.Trim();
+            if (CountMatchingSpawners(root, normalized) > 1)
+            {
+                warnings.Add($"Duplicate OwnershipSpawner SpawnId '{normalized}' in scene '{root.Name}'.");
+            }
+        }
+
+        if (_pawnScene is null)
+        {
+            warnings.Add("PawnScene must be assigned.");
+        }
     }
 
     public override IReadOnlyList<Pawn> SpawnInto(Node sceneRoot)
@@ -109,6 +182,30 @@ public partial class OwnershipSpawner : PawnSpawner
             facing: InitialFacing);
         TrackOwnedPawn(pawn, key);
         return [pawn];
+    }
+
+    private string ResolvePersistenceKey(Node sceneRoot)
+    {
+        ArgumentNullException.ThrowIfNull(sceneRoot);
+        string sceneScope = !string.IsNullOrWhiteSpace(sceneRoot.SceneFilePath)
+            ? sceneRoot.SceneFilePath
+            : sceneRoot.Name.ToString();
+        return OwnershipSpawnerStateStore.BuildKey(sceneScope, _spawnId);
+    }
+
+    private static int CountMatchingSpawners(Node node, string normalizedSpawnId)
+    {
+        int count = node is OwnershipSpawner spawner
+            && string.Equals(spawner.SpawnId.Trim(), normalizedSpawnId, StringComparison.OrdinalIgnoreCase)
+                ? 1
+                : 0;
+        int childCount = node.GetChildCount();
+        for (int i = 0; i < childCount; i++)
+        {
+            count += CountMatchingSpawners(node.GetChild(i), normalizedSpawnId);
+        }
+
+        return count;
     }
 
     private void TrackOwnedPawn(Pawn pawn, string persistenceKey)

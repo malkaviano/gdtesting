@@ -2,7 +2,7 @@
 
 [ext_resource type="PackedScene" uid="uid://bik6qxn6duwqt" path="res://scenes/enemies/zombie.tscn" id="2_enemy"]
 [ext_resource type="PackedScene" uid="uid://trgj33twqb8y" path="res://scenes/world/teleport_pad.tscn" id="3_pad"]
-[ext_resource type="Script" uid="uid://db65wvpldbqgt" path="res://scenes/world/OwnershipSpawner.cs" id="ownership_spawner"]
+[ext_resource type="Script" uid="uid://ua0i2lac2grb" path="res://scenes/world/RandomSpawner.cs" id="3_smoje"]
 [ext_resource type="Script" uid="uid://b3vkkhb5082fm" path="res://scenes/world/PlayerStart.cs" id="player_start"]
 
 [node name="ZombieArena" type="Node2D" unique_id=1017869629]
@@ -15,11 +15,12 @@ DestinationLabel = "Hub"
 PadTint = Color(1, 0.88, 0.45, 1)
 
 [node name="PlayerStart" type="Marker2D" parent="." unique_id=1713011087]
-position = Vector2(92, 96)
+position = Vector2(33, 66)
 script = ExtResource("player_start")
 
-[node name="EnemySpawner" type="Marker2D" parent="." unique_id=239407943]
-position = Vector2(282, 99)
-script = ExtResource("ownership_spawner")
-SpawnId = "zombie"
-PawnScene = ExtResource("2_enemy")
+[node name="RandomSpawner" type="Marker2D" parent="." unique_id=851287039]
+position = Vector2(211, 94)
+script = ExtResource("3_smoje")
+PawnScenes = Array[PackedScene]([ExtResource("2_enemy")])
+SpawnCount = 3
+metadata/_custom_type_script = "uid://ua0i2lac2grb"

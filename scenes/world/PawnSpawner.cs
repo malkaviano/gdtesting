@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using Godot;
 using GdTesting.Scenes.Pawns;
 using GdTesting.Simulation;
-using GdTesting.Simulation.Pawns;
-using GdTesting.Simulation.Persistence;
 
 namespace GdTesting.Scenes.World;
 
@@ -14,50 +12,12 @@ namespace GdTesting.Scenes.World;
 [Tool]
 public abstract partial class PawnSpawner : Marker2D
 {
-    public const string DefaultSpawnId = "default";
-
     private static readonly Color DefaultFill = new(0.92f, 0.32f, 0.28f, 0.28f);
     private static readonly Color DefaultOutline = new(0.98f, 0.42f, 0.36f, 0.90f);
     private static readonly Rect2 BodySilhouette = new(-7.0f, -26.0f, 14.0f, 26.0f);
 
-    private string _spawnId = DefaultSpawnId;
-    private PackedScene? _pawnScene;
-    private FacingDirection _initialFacing = PawnState.DefaultFacing;
     private Node? _boundSceneRoot;
     private Action? _sceneRootReadyHandler;
-
-    [Export]
-    public string SpawnId
-    {
-        get => _spawnId;
-        set
-        {
-            _spawnId = value ?? string.Empty;
-            NotifyEditorChanged();
-        }
-    }
-
-    [Export]
-    public PackedScene? PawnScene
-    {
-        get => _pawnScene;
-        set
-        {
-            _pawnScene = value;
-            NotifyEditorChanged();
-        }
-    }
-
-    [Export]
-    public FacingDirection InitialFacing
-    {
-        get => _initialFacing;
-        set
-        {
-            _initialFacing = value;
-            NotifyEditorChanged();
-        }
-    }
 
     /// <summary>
     /// Live pawns currently managed by this spawner.
@@ -66,7 +26,6 @@ public abstract partial class PawnSpawner : Marker2D
 
     protected virtual Color MarkerFill => DefaultFill;
     protected virtual Color MarkerOutline => DefaultOutline;
-    protected virtual bool RequiresPawnScene => true;
 
     public override void _Ready()
     {
@@ -102,15 +61,7 @@ public abstract partial class PawnSpawner : Marker2D
         DrawCircle(Vector2.Zero, 2.5f, MarkerOutline);
         DrawRect(BodySilhouette, MarkerFill, filled: true);
         DrawRect(BodySilhouette, MarkerOutline, filled: false, width: 1.0f);
-
-        var center = new Vector2(0.0f, -13.0f);
-        var unit = _initialFacing.ToUnitVector();
-        var dir = new Vector2(unit.X, unit.Y);
-        Vector2 tip = center + dir * 9.0f;
-        Vector2 side = new(-dir.Y, dir.X);
-        DrawLine(center, tip, MarkerOutline, 1.5f);
-        DrawLine(tip, tip - dir * 3.0f + side * 2.5f, MarkerOutline, 1.5f);
-        DrawLine(tip, tip - dir * 3.0f - side * 2.5f, MarkerOutline, 1.5f);
+        DrawEditorOverlay();
     }
 
     /// <summary>
@@ -118,37 +69,15 @@ public abstract partial class PawnSpawner : Marker2D
     /// </summary>
     public abstract IReadOnlyList<Pawn> SpawnInto(Node sceneRoot);
 
+    protected virtual void DrawEditorOverlay()
+    {
+    }
+
     protected virtual void ValidateConfiguration(List<string> warnings)
     {
-        if (string.IsNullOrWhiteSpace(_spawnId))
-        {
-            warnings.Add("SpawnId cannot be empty.");
-        }
-        else if (ResolveSceneRoot() is { } root)
-        {
-            string normalized = _spawnId.Trim();
-            if (CountMatchingSpawners(root, normalized) > 1)
-            {
-                warnings.Add($"Duplicate PawnSpawner SpawnId '{normalized}' in scene '{root.Name}'.");
-            }
-        }
-
-        if (RequiresPawnScene && _pawnScene is null)
-        {
-            warnings.Add("PawnScene must be assigned.");
-        }
     }
 
     protected Node? ResolveSceneRoot() => Owner ?? GetParent();
-
-    protected string ResolvePersistenceKey(Node sceneRoot)
-    {
-        ArgumentNullException.ThrowIfNull(sceneRoot);
-        string sceneScope = !string.IsNullOrWhiteSpace(sceneRoot.SceneFilePath)
-            ? sceneRoot.SceneFilePath
-            : sceneRoot.Name.ToString();
-        return OwnershipSpawnerStateStore.BuildKey(sceneScope, _spawnId);
-    }
 
     protected Pawn InstantiateAndAddPawn(
         Node sceneRoot,
@@ -182,21 +111,6 @@ public abstract partial class PawnSpawner : Marker2D
             QueueRedraw();
             UpdateConfigurationWarnings();
         }
-    }
-
-    private static int CountMatchingSpawners(Node node, string normalizedSpawnId)
-    {
-        int count = node is PawnSpawner spawner
-            && string.Equals(spawner.SpawnId.Trim(), normalizedSpawnId, StringComparison.OrdinalIgnoreCase)
-                ? 1
-                : 0;
-        int childCount = node.GetChildCount();
-        for (int i = 0; i < childCount; i++)
-        {
-            count += CountMatchingSpawners(node.GetChild(i), normalizedSpawnId);
-        }
-
-        return count;
     }
 
     private void ScheduleSpawnOnSceneReady()
