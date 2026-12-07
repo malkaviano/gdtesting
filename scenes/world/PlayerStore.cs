@@ -114,6 +114,7 @@ public sealed class PlayerStore
             : entryPose.GlobalPosition;
         sceneRoot.AddChild(player);
         player.GlobalPosition = entryPose.GlobalPosition;
+        player.GetNodeOrNull<Camera2D>(nameof(Camera2D))?.ResetSmoothing();
 
         if (pendingSnapshot is not null)
         {

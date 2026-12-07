@@ -541,4 +541,31 @@ public sealed class PlayerSceneSpec
         AssertBool(player.IsAttacking).IsTrue();
         AssertString(anim.Animation.ToString()).IsEqual("attack_right");
     }
+
+    [TestCase]
+    public async Task PlayerCameraIsCurrentFollowsMovementAndSnapsOnSceneEntry()
+    {
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.Hub, autoFree: true);
+        await runner.AwaitIdleFrame();
+
+        Node hub = runner.Scene();
+        var player = hub.GetNode<Pawn>(SceneNodeNames.Player);
+        var camera = player.GetNode<Camera2D>(nameof(Camera2D));
+
+        AssertBool(camera.Enabled).IsTrue();
+        AssertBool(camera.IsCurrent()).IsTrue();
+        AssertThat(camera.Position).IsEqual(new Vector2(0, -14));
+        AssertBool(camera.PositionSmoothingEnabled).IsTrue();
+
+        Vector2 startCenter = camera.GetScreenCenterPosition();
+        AssertFloat(startCenter.DistanceTo(player.GlobalPosition + new Vector2(0, -14))).IsLessEqual(0.5f);
+
+        runner.SimulateKeyPress(Key.Right);
+        await runner.AwaitMillis(250);
+        runner.SimulateKeyRelease(Key.Right);
+        await runner.AwaitIdleFrame();
+
+        AssertThat(camera.GlobalPosition).IsEqual(player.GlobalPosition + new Vector2(0, -14));
+        AssertFloat(camera.GetScreenCenterPosition().X).IsGreater(startCenter.X + 4.0f);
+    }
 }

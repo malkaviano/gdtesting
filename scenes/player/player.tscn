@@ -92,4 +92,9 @@ InitialWeapon = 1
 [node name="Off" parent="EquipmentManager" index="1"]
 InitialWeapon = 9
 
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(0, -14)
+position_smoothing_enabled = true
+position_smoothing_speed = 8.0
+
 [editable path="EquipmentManager"]
