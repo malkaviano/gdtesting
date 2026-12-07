@@ -23,6 +23,7 @@ public sealed class SceneTransitionSpec
     [AfterTest]
     public void ClearTransitionStore()
     {
+        OwnershipSpawner.DefaultStore.Clear();
         GameMaster.Instance?.Transitions.Clear();
     }
 

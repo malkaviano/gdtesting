@@ -1,8 +1,9 @@
 [gd_scene format=3 uid="uid://bgpfh0abgb1tc"]
 
-[ext_resource type="Script" path="res://scenes/world/PlayerSpawn.cs" id="player_spawn"]
 [ext_resource type="PackedScene" uid="uid://bik6qxn6duwqt" path="res://scenes/enemies/zombie.tscn" id="2_enemy"]
-[ext_resource type="PackedScene" path="res://scenes/world/teleport_pad.tscn" id="3_pad"]
+[ext_resource type="PackedScene" uid="uid://trgj33twqb8y" path="res://scenes/world/teleport_pad.tscn" id="3_pad"]
+[ext_resource type="Script" uid="uid://db65wvpldbqgt" path="res://scenes/world/OwnershipSpawner.cs" id="ownership_spawner"]
+[ext_resource type="Script" uid="uid://bcgs7hiwecbb6" path="res://scenes/world/PlayerSpawn.cs" id="player_spawn"]
 
 [node name="ZombieArena" type="Node2D" unique_id=1017869629]
 y_sort_enabled = true
@@ -17,5 +18,8 @@ PadTint = Color(1, 0.88, 0.45, 1)
 position = Vector2(92, 96)
 script = ExtResource("player_spawn")
 
-[node name="Zombie" parent="." unique_id=239407943 instance=ExtResource("2_enemy")]
-position = Vector2(235, 96)
+[node name="EnemySpawner" type="Marker2D" parent="." unique_id=239407943]
+position = Vector2(282, 99)
+script = ExtResource("ownership_spawner")
+SpawnId = "zombie"
+PawnScene = ExtResource("2_enemy")

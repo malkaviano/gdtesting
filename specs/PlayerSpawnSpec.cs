@@ -34,6 +34,7 @@ public sealed class PlayerSpawnSpec
     [AfterTest]
     public void ClearTransitions()
     {
+        OwnershipSpawner.DefaultStore.Clear();
         GameMaster.Instance?.Transitions.Clear();
     }
 

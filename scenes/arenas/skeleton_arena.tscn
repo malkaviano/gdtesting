@@ -1,9 +1,10 @@
 [gd_scene format=3 uid="uid://bj56jdhfhcw44"]
 
-[ext_resource type="Script" path="res://scenes/world/PlayerSpawn.cs" id="player_spawn"]
 [ext_resource type="PackedScene" uid="uid://dxvbl1kxxm48l" path="res://scenes/enemies/skeleton.tscn" id="2_enemy"]
 [ext_resource type="PackedScene" uid="uid://trgj33twqb8y" path="res://scenes/world/teleport_pad.tscn" id="3_pad"]
 [ext_resource type="PackedScene" path="res://scenes/props/barrel_24px.tscn" id="4_p3qgn"]
+[ext_resource type="Script" uid="uid://db65wvpldbqgt" path="res://scenes/world/OwnershipSpawner.cs" id="ownership_spawner"]
+[ext_resource type="Script" uid="uid://bcgs7hiwecbb6" path="res://scenes/world/PlayerSpawn.cs" id="player_spawn"]
 
 [node name="SkeletonArena" type="Node2D" unique_id=1164504343]
 y_sort_enabled = true
@@ -18,8 +19,11 @@ PadTint = Color(1, 0.88, 0.45, 1)
 position = Vector2(92, 96)
 script = ExtResource("player_spawn")
 
-[node name="Skeleton" parent="." unique_id=1463380464 instance=ExtResource("2_enemy")]
+[node name="EnemySpawner" type="Marker2D" parent="." unique_id=1463380464]
 position = Vector2(235, 96)
+script = ExtResource("ownership_spawner")
+SpawnId = "skeleton"
+PawnScene = ExtResource("2_enemy")
 
 [node name="Barrel24" parent="." unique_id=584225324 instance=ExtResource("4_p3qgn")]
 position = Vector2(172, 73)

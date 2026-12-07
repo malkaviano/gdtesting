@@ -13,6 +13,13 @@ namespace GdTesting.Specs;
 [RequireGodotRuntime]
 public sealed class TeleportHubSceneSpec
 {
+    [AfterTest]
+    public void ClearWorldState()
+    {
+        OwnershipSpawner.DefaultStore.Clear();
+        GameMaster.Instance?.Transitions.Clear();
+    }
+
     [TestCase]
     public async Task HubHasNoEnemiesAndSevenValidTwoWayArenaPads()
     {

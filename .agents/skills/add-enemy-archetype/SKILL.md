@@ -31,7 +31,7 @@ Follow this workflow to add a new enemy without creating duplicate `CharacterBod
    - Add a separate direct child `HurtboxArea` (`Area2D`) on `enemy_hurtbox` with mask `0`. Put the damage-receiving shape or polygon under this area. On the pawn's `Hurtbox` component, point `SimpleHurtbox.Collider` at that shape, or assign both directional shapes on `OrientedHurtbox`. An optional `HurtboxCenter` marker goes directly under the pawn. See the [layer table](../../../agents/architecture.md#2d-physics-layers-and-masks), [mage](../../../scenes/enemies/mage.tscn), and [brown bear](../../../scenes/enemies/brown_bear.tscn).
 
 4. **Demo World & Arena Isolation**
-   - Create a dedicated arena `scenes/arenas/<name>_arena.tscn` linked from `scenes/demo_world.tscn` via `TeleportPad` without spawning enemies into the Hub directly.
+   - Create a dedicated arena `scenes/arenas/<name>_arena.tscn` with `ReturnPad`, `PlayerSpawn`, and an `OwnershipSpawner` (`EnemySpawner` referencing `res://scenes/enemies/<name>.tscn`, rather than embedding the enemy scene directly) linked from `scenes/demo_world.tscn` via `TeleportPad` without spawning enemies into the Hub directly.
 
 5. **Write Simulation Tests & GdUnit4 Scene Specs**
    - Add xUnit simulation tests in `tests/GdTesting.Simulation.Tests/WeaponTests.cs` and `PawnStateTests.cs`.
