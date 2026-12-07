@@ -59,13 +59,9 @@ public sealed class SkeletonSceneSpec
         float expectedPushX,
         float expectedPushY)
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.SkeletonArena, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var world = runner.Scene();
-        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
-        var skeleton = world.GetNode<Pawn>(SceneNodeNames.Skeleton);
-        skeleton.Position = player.Position + new Vector2(spawnOffsetX, spawnOffsetY);
+        var (runner, _, player, _) = await SpecWorld.CreateDuelAsync(
+            SpecScenes.Skeleton,
+            enemyOffset: new Vector2(spawnOffsetX, spawnOffsetY));
         Vector2 start = player.Position;
         var expectedPush = new Vector2(expectedPushX, expectedPushY);
 
@@ -79,12 +75,7 @@ public sealed class SkeletonSceneSpec
     [TestCase(22, 23)]
     public async Task FirstAxeChopHitsStationaryPlayerOnDiagonal(float offsetX, float offsetY)
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.SkeletonArena, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var world = runner.Scene();
-        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
-        var skeleton = world.GetNode<Pawn>(SceneNodeNames.Skeleton);
+        var (_, world, player, skeleton) = await SpecWorld.CreateDuelAsync(SpecScenes.Skeleton);
         // Offset the collider centers so each case favors a different cardinal swing.
         skeleton.GlobalPosition += player.BodyCenter - skeleton.BodyCenter + new Vector2(offsetX, offsetY);
 
@@ -102,17 +93,13 @@ public sealed class SkeletonSceneSpec
     [TestCase]
     public async Task SkeletonIsDefeatedInTwoCrossbowShots()
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.SkeletonArena, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var world = runner.Scene();
-        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
-        var skeleton = world.GetNode<Pawn>(SceneNodeNames.Skeleton);
+        var (runner, world, player, skeleton) = await SpecWorld.CreateDuelAsync(
+            SpecScenes.Skeleton,
+            enemyOffset: Vector2.Right * 44,
+            pauseEnemy: true);
         var controller = (PlayerController)player.Controller!;
 
-        skeleton.SetPhysicsProcess(false);
         skeleton.Simulation.SetFacing(FacingDirection.Right);
-        skeleton.Position = player.Position + Vector2.Right * 44;
         controller.SelectSlot(2);
         player.Simulation.SetFacing(FacingDirection.Right);
 
@@ -127,7 +114,7 @@ public sealed class SkeletonSceneSpec
             }
         }
 
-        AssertObject(world.GetNodeOrNull(SceneNodeNames.Skeleton)).IsNull();
+        AssertBool(GodotObject.IsInstanceValid(skeleton)).IsFalse();
         AssertInt(world.GetChildren().OfType<Pawn>().Count(pawn => pawn.Faction == Faction.Enemy)).IsEqual(0);
 
         var corpse = world.GetChildren().OfType<Corpse>().Single();
@@ -162,11 +149,7 @@ public sealed class SkeletonSceneSpec
         var noDeath = new SpriteFrames();
         AssertObject(Corpse.ResolveDeathAnimation(noDeath, FacingDirection.Down)).IsNull();
 
-        ISceneRunner wolfRunner = ISceneRunner.Load(SpecScenes.WolfArena, autoFree: true);
-        await wolfRunner.AwaitIdleFrame();
-        var world = wolfRunner.Scene();
-        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
-        var wolf = world.GetNode<Pawn>(SceneNodeNames.Wolf);
+        var (wolfRunner, world, player, wolf) = await SpecWorld.CreateDuelAsync(SpecScenes.Wolf, pauseEnemy: true);
         wolf.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D)).SpriteFrames = noDeath;
         GameMaster.Instance.ApplyHit(new GdTesting.Scenes.Combat.HitInfo(player, wolf, wolf.Health, Vector2.Zero));
         await wolfRunner.AwaitIdleFrame();

@@ -24,8 +24,7 @@ public sealed class WeaponCatalogSpec
     [TestCase]
     public async Task AllCatalogWeaponsAndCombinedSpritesLoadValidAnimations()
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.Hub, autoFree: true);
-        await runner.AwaitIdleFrame();
+        var (_, world) = await SpecWorld.CreateEmptyAsync();
 
         Weapon unarmed = WeaponCatalog.CreateWeapon(WeaponId.None);
         AssertObject(unarmed).IsInstanceOf<UnarmedWeapon>();
@@ -46,7 +45,7 @@ public sealed class WeaponCatalogSpec
                 PackedScene? projectileScene = ResourceLoader.Load<PackedScene>(emitter.ProjectileScenePath);
                 AssertObject(projectileScene).IsNotNull();
                 var projectile = projectileScene!.Instantiate<Projectile>();
-                runner.Scene().AddChild(projectile);
+                world.AddChild(projectile);
                 AssertDirectionalAnimations(projectile.SpriteFrames, projectile.AnimationPrefix);
             }
 
@@ -99,7 +98,7 @@ public sealed class WeaponCatalogSpec
                 PackedScene? projectileScene = ResourceLoader.Load<PackedScene>(combinedEmitter.ProjectileScenePath);
                 AssertObject(projectileScene).IsNotNull();
                 var projectile = projectileScene!.Instantiate<Projectile>();
-                runner.Scene().AddChild(projectile);
+                world.AddChild(projectile);
                 AssertDirectionalAnimations(projectile.SpriteFrames, projectile.AnimationPrefix);
             }
         }
@@ -108,12 +107,7 @@ public sealed class WeaponCatalogSpec
     [TestCase]
     public async Task CustomWeaponDefinitionOverridesRuntimePawnCombatStats()
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.ZombieArena, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var world = runner.Scene();
-        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
-        var zombie = world.GetNode<Pawn>(SceneNodeNames.Zombie);
+        var (runner, _, player, zombie) = await SpecWorld.CreateDuelAsync(SpecScenes.Zombie);
 
         WeaponDefinition original = zombie.Equipment.ActiveLoadout.Main!;
         var editedDefinition = new WeaponDefinition(
@@ -228,12 +222,7 @@ public sealed class WeaponCatalogSpec
     [TestCase]
     public async Task SwappingMeleeWeaponUpdatesMeleeControllerEngagementRange()
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.SkeletonArena, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var world = runner.Scene();
-        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
-        var skeleton = world.GetNode<Pawn>(SceneNodeNames.Skeleton);
+        var (runner, _, player, skeleton) = await SpecWorld.CreateDuelAsync(SpecScenes.Skeleton);
         var skeletonEquipment = (MainWeaponEquipment)skeleton.Equipment;
 
         // ~11 px surface gap (27 px center offset) is inside Longsword (14 px) but outside SkeletonAxe (4 px).
@@ -264,12 +253,7 @@ public sealed class WeaponCatalogSpec
     [TestCase]
     public async Task SwappingRangedWeaponUpdatesRangedControllerEngagementRange()
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.SpiderArena, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var world = runner.Scene();
-        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
-        var spider = world.GetNode<Pawn>(SceneNodeNames.Spider);
+        var (runner, _, player, spider) = await SpecWorld.CreateDuelAsync(SpecScenes.Spider);
         var spiderEquipment = (MainWeaponEquipment)spider.Equipment;
         WeaponDefinition spiderVenom = WeaponCatalog.Get(WeaponId.SpiderVenom);
         var longRangeVenom = new WeaponDefinition(
@@ -318,12 +302,7 @@ public sealed class WeaponCatalogSpec
     [TestCase]
     public async Task RangedControllerHoldsFireWhenLineOfSightIsBlocked()
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.SpiderArena, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var world = runner.Scene();
-        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
-        var spider = world.GetNode<Pawn>(SceneNodeNames.Spider);
+        var (runner, world, player, spider) = await SpecWorld.CreateDuelAsync(SpecScenes.Spider);
         spider.Position = player.Position + Vector2.Right * 70;
         spider.Equipment.Equip(WeaponId.SpiderVenom);
 
@@ -348,12 +327,7 @@ public sealed class WeaponCatalogSpec
     [TestCase]
     public async Task MeleeControllerAlignsDiagonallyToLandStrike()
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.SkeletonArena, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var world = runner.Scene();
-        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
-        var skeleton = world.GetNode<Pawn>(SceneNodeNames.Skeleton);
+        var (runner, _, player, skeleton) = await SpecWorld.CreateDuelAsync(SpecScenes.Skeleton);
 
         skeleton.GlobalPosition += player.BodyCenter - skeleton.BodyCenter + new Vector2(23, 22);
 

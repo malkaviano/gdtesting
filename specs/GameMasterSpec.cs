@@ -20,10 +20,9 @@ public sealed class GameMasterSpec
     [TestCase]
     public async Task IsRegisteredAsAutoloadInSceneTree()
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.SkeletonArena, autoFree: true);
-        await runner.AwaitIdleFrame();
+        var (_, world) = await SpecWorld.CreateEmptyAsync();
 
-        GameMaster? autoload = runner.Scene().GetTree().Root.GetNodeOrNull<GameMaster>(nameof(GameMaster));
+        GameMaster? autoload = world.GetTree().Root.GetNodeOrNull<GameMaster>(nameof(GameMaster));
         AssertObject(autoload).IsNotNull();
         AssertObject(GameMaster.Instance).IsSame(autoload);
     }
@@ -31,13 +30,7 @@ public sealed class GameMasterSpec
     [TestCase]
     public async Task ApplyHitCoordinatesPawnDamageVfxHoldKnockbackAndCorpseDeathOnce()
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.WolfArena, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var arena = runner.Scene();
-        var player = arena.GetNode<Pawn>(SceneNodeNames.Player);
-        var wolf = arena.GetNode<Pawn>(SceneNodeNames.Wolf);
-        wolf.SetPhysicsProcess(false);
+        var (_, arena, player, wolf) = await SpecWorld.CreateDuelAsync(SpecScenes.Wolf, pauseEnemy: true);
 
         Vector2 start = wolf.GlobalPosition;
         var impactScene = GD.Load<PackedScene>(FireboltImpactPath);
@@ -59,13 +52,7 @@ public sealed class GameMasterSpec
         AssertInt(arena.GetChildren().OfType<GpuParticles2D>().Count(p => p.SceneFilePath == FireboltImpactPath)).IsEqual(1);
 
         // Now test lethal hit + corpse spawn on Skeleton and repeat-hit guard in same frame.
-        ISceneRunner skeletonRunner = ISceneRunner.Load(SpecScenes.SkeletonArena, autoFree: true);
-        await skeletonRunner.AwaitIdleFrame();
-
-        var skArena = skeletonRunner.Scene();
-        var skPlayer = skArena.GetNode<Pawn>(SceneNodeNames.Player);
-        var skeleton = skArena.GetNode<Pawn>(SceneNodeNames.Skeleton);
-        skeleton.SetPhysicsProcess(false);
+        var (_, skArena, skPlayer, skeleton) = await SpecWorld.CreateDuelAsync(SpecScenes.Skeleton, pauseEnemy: true);
 
         var lethalHit = new HitInfo(skPlayer, skeleton, skeleton.Health, Vector2.Zero, CausesBloodSplash: true);
         GameMaster.Instance.ApplyHit(lethalHit);
@@ -80,16 +67,11 @@ public sealed class GameMasterSpec
     [TestCase]
     public async Task ApplyHitDestroysFragilePropWithoutDebrisAndIgnoresRepeatHits()
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.SkeletonArena, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var arena = runner.Scene();
-        var player = arena.GetNode<Pawn>(SceneNodeNames.Player);
-        var barrel = GD.Load<PackedScene>("res://scenes/props/barrel.tscn").Instantiate<DestructibleProp>();
+        Pawn player = SpecWorld.InstantiatePawn(SpecScenes.Player);
+        DestructibleProp barrel = SpecWorld.InstantiateProp(SpecScenes.Barrel, Vector2.Right * 32);
         barrel.DestroyedTexture = null;
         barrel.MaxHealth = 1;
-        arena.AddChild(barrel);
-        await runner.AwaitIdleFrame();
+        (ISceneRunner runner, _) = await SpecWorld.CreateWorldAsync(player, barrel);
 
         var hit = new HitInfo(player, barrel, 1, Vector2.Zero);
         GameMaster.Instance.ApplyHit(hit);
@@ -106,17 +88,18 @@ public sealed class GameMasterSpec
     [TestCase]
     public async Task GameMasterReleasesHoldOnAttackerDeathTreeExitAndOwnershipTransfer()
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.ZombieArena, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var arena = runner.Scene();
-        var player = arena.GetNode<Pawn>(SceneNodeNames.Player);
-        var zombieA = arena.GetNode<Pawn>(SceneNodeNames.Zombie);
-        var zombieB = GD.Load<PackedScene>(SpecScenes.Zombie).Instantiate<Pawn>();
-        arena.AddChild(zombieB);
-        zombieA.SetPhysicsProcess(false);
-        zombieB.SetPhysicsProcess(false);
-        await runner.AwaitIdleFrame();
+        Pawn player = SpecWorld.InstantiatePawn(SpecScenes.Player);
+        Pawn zombieA = SpecWorld.InstantiatePawn(SpecScenes.Zombie, new Vector2(40, 0));
+        Pawn zombieB = SpecWorld.InstantiatePawn(SpecScenes.Zombie, new Vector2(80, 0));
+        (ISceneRunner runner, _) = await SpecWorld.CreateWorldAsync(
+            () =>
+            {
+                zombieA.SetPhysicsProcess(false);
+                zombieB.SetPhysicsProcess(false);
+            },
+            player,
+            zombieA,
+            zombieB);
 
         // Transferring hold from zombieA to zombieB prevents zombieA's death from clearing zombieB's hold.
         GameMaster.Instance.ApplyHit(new HitInfo(zombieA, player, 0, Vector2.Zero, HoldDurationSeconds: 2.0));

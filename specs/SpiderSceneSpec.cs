@@ -57,12 +57,7 @@ public sealed class SpiderSceneSpec
     [TestCase(60, -50)]
     public async Task SpiderSpitsVenomAndHitsPlayerFromAllDirections(float offsetX, float offsetY)
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.SpiderArena, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var world = runner.Scene();
-        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
-        var spider = world.GetNode<Pawn>(SceneNodeNames.Spider);
+        var (runner, world, player, spider) = await SpecWorld.CreateDuelAsync(SpecScenes.Spider);
         spider.Position = player.Position + new Vector2(offsetX, offsetY);
         spider.Equipment.Equip(WeaponId.SpiderVenom);
 
@@ -75,12 +70,8 @@ public sealed class SpiderSceneSpec
     [TestCase]
     public async Task VenomSpritePointsAlongItsWorldSpaceFlight()
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.SpiderArena, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var arena = (Node2D)runner.Scene();
+        var (_, arena, spider) = await SpecWorld.CreatePawnWorldAsync(SpecScenes.Spider, pausePawn: true);
         arena.Rotation = 0.3f;
-        var spider = arena.GetNode<Pawn>(SceneNodeNames.Spider);
         WeaponDefinition weapon = spider.Equipment.ActiveLoadout.Main!;
         var aim = new System.Numerics.Vector2(-3, -4);
         ProjectileLauncher.Fire(weapon.ProjectileEmitter!, spider, spider.BodyCenter, FacingDirection.Up, aim, new ProjectileSpec(135, 2), 0);
@@ -94,12 +85,7 @@ public sealed class SpiderSceneSpec
     [TestCase]
     public async Task SpiderChasesIntoRangeThenSpitsVenom()
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.SpiderArena, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var world = runner.Scene();
-        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
-        var spider = world.GetNode<Pawn>(SceneNodeNames.Spider);
+        var (runner, _, player, spider) = await SpecWorld.CreateDuelAsync(SpecScenes.Spider);
         spider.Position = player.Position + new Vector2(130, 0);
         spider.Equipment.Equip(WeaponId.SpiderVenom);
 
@@ -112,16 +98,12 @@ public sealed class SpiderSceneSpec
     [TestCase]
     public async Task SpiderIsDefeatedInTwoCrossbowShots()
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.SpiderArena, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var world = runner.Scene();
-        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
-        var spider = world.GetNode<Pawn>(SceneNodeNames.Spider);
+        var (runner, world, player, spider) = await SpecWorld.CreateDuelAsync(
+            SpecScenes.Spider,
+            enemyOffset: Vector2.Right * 70,
+            pauseEnemy: true);
         var controller = (PlayerController)player.Controller!;
 
-        spider.SetPhysicsProcess(false);
-        spider.Position = player.Position + Vector2.Right * 70;
         controller.SelectSlot(2);
         player.Simulation.SetFacing(FacingDirection.Right);
 
@@ -136,7 +118,7 @@ public sealed class SpiderSceneSpec
             }
         }
 
-        AssertObject(world.GetNodeOrNull(SceneNodeNames.Spider)).IsNull();
+        AssertBool(GodotObject.IsInstanceValid(spider)).IsFalse();
         AssertInt(world.GetChildren().OfType<Pawn>().Count(pawn => pawn.Faction == Faction.Enemy)).IsEqual(0);
 
         var corpse = world.GetChildren().OfType<Corpse>().Single();

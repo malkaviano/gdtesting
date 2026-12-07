@@ -43,7 +43,7 @@ public sealed class BloodSplashSpec
     [TestCase(SpecScenes.Zombie, true)]
     [TestCase(SpecScenes.Werewolf, true)]
     [TestCase(SpecScenes.BrownBear, true)]
-    [TestCase("res://scenes/enemies/mage.tscn", true)]
+    [TestCase(SpecScenes.Mage, true)]
     public void PawnScenesConfigureExpectedShowBloodSplashAndScene(string scenePath, bool expected)
     {
         var pawn = GD.Load<PackedScene>(scenePath).Instantiate<Pawn>();
@@ -67,13 +67,7 @@ public sealed class BloodSplashSpec
         AttackInput attack,
         uint waitMillis)
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.WolfArena, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var arena = runner.Scene();
-        var player = arena.GetNode<Pawn>(SceneNodeNames.Player);
-        var wolf = arena.GetNode<Pawn>(SceneNodeNames.Wolf);
-        wolf.SetPhysicsProcess(false);
+        var (runner, arena, player, wolf) = await SpecWorld.CreateDuelAsync(SpecScenes.Wolf, pauseEnemy: true);
 
         wolf.GlobalPosition = player.BodyCenter + Vector2.Right * 60 - (wolf.BodyCenter - wolf.GlobalPosition);
         await runner.AwaitIdleFrame();
@@ -107,14 +101,8 @@ public sealed class BloodSplashSpec
         int distance,
         uint waitMillis)
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.SkeletonArena, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var arena = runner.Scene();
-        var player = arena.GetNode<Pawn>(SceneNodeNames.Player);
-        var skeleton = arena.GetNode<Pawn>(SceneNodeNames.Skeleton);
+        var (runner, arena, player, skeleton) = await SpecWorld.CreateDuelAsync(SpecScenes.Skeleton, pauseEnemy: true);
         AssertBool(skeleton.ShowBloodSplash).IsFalse();
-        skeleton.SetPhysicsProcess(false);
 
         skeleton.GlobalPosition = player.BodyCenter + Vector2.Right * distance - (skeleton.BodyCenter - skeleton.GlobalPosition);
         await runner.AwaitIdleFrame();
@@ -138,20 +126,14 @@ public sealed class BloodSplashSpec
         AssertBool(splashes.Contains(BloodSplashPath)).IsFalse();
     }
 
-    [TestCase("res://scenes/arenas/mage_arena.tscn", "Mage", 950u, "res://scenes/effects/firebolt_impact.tscn")]
-    [TestCase(SpecScenes.SpiderArena, SceneNodeNames.Spider, 1100u, "res://scenes/effects/venom_splash.tscn")]
+    [TestCase(SpecScenes.Mage, 950u, "res://scenes/effects/firebolt_impact.tscn")]
+    [TestCase(SpecScenes.Spider, 1100u, "res://scenes/effects/venom_splash.tscn")]
     public async Task NonBleedingProjectilesSpawnOwnImpactWithoutBloodSplash(
-        string arenaScene,
-        string enemyName,
+        string enemyScene,
         uint waitMillis,
         string expectedImpactScene)
     {
-        ISceneRunner runner = ISceneRunner.Load(arenaScene, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var arena = runner.Scene();
-        var player = arena.GetNode<Pawn>(SceneNodeNames.Player);
-        var enemy = arena.GetNode<Pawn>(enemyName);
+        var (runner, arena, player, enemy) = await SpecWorld.CreateDuelAsync(enemyScene);
         player.GlobalPosition += enemy.BodyCenter + Vector2.Right * 80 - player.BodyCenter;
 
         var splashes = new List<string>();

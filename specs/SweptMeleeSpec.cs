@@ -18,13 +18,7 @@ public sealed class SweptMeleeSpec
     [TestCase]
     public async Task LongswordThrustHitsTargetEarlyInTravelOnceAndCanHitAgainAfterCooldown()
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.BrownBearArena, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var world = runner.Scene();
-        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
-        var bear = world.GetNode<Pawn>(SceneNodeNames.BrownBear);
-        bear.SetPhysicsProcess(false);
+        var (runner, _, player, bear) = await SpecWorld.CreateDuelAsync(SpecScenes.BrownBear, pauseEnemy: true);
 
         ((PlayerController)player.Controller!).SelectSlot(1);
         player.Simulation.SetFacing(FacingDirection.Right);
@@ -51,13 +45,7 @@ public sealed class SweptMeleeSpec
     [TestCase]
     public async Task WolfPounceHitsTargetPlacedAlongJumpPathWithoutMultiHit()
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.WolfArena, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var world = runner.Scene();
-        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
-        var wolf = world.GetNode<Pawn>(SceneNodeNames.Wolf);
-        player.SetPhysicsProcess(false);
+        var (runner, _, player, wolf) = await SpecWorld.CreateDuelAsync(SpecScenes.Wolf, pausePlayer: true);
 
         wolf.Simulation.SetFacing(FacingDirection.Right);
         Vector2 wolfFront = SurfaceTrace.FindFrontSurface(wolf.Hurtbox, FacingDirection.Right);
@@ -75,13 +63,7 @@ public sealed class SweptMeleeSpec
     [TestCase]
     public async Task SweptMeleeQueryCatchesTargetStrictlyBetweenStepEndpoints()
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.SpiderArena, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var world = runner.Scene();
-        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
-        var spider = world.GetNode<Pawn>(SceneNodeNames.Spider);
-        spider.SetPhysicsProcess(false);
+        var (runner, world, player, spider) = await SpecWorld.CreateDuelAsync(SpecScenes.Spider, pauseEnemy: true);
 
         var sweptStrike = new SweptMeleeEffect(
             TriggerTimeSeconds: 0.0,
@@ -114,14 +96,10 @@ public sealed class SweptMeleeSpec
     [TestCase]
     public async Task ContinuousCanReachDetectsTargetAnywhereAlongLungeCorridor()
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.WolfArena, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var world = runner.Scene();
-        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
-        var wolf = world.GetNode<Pawn>(SceneNodeNames.Wolf);
-        player.SetPhysicsProcess(false);
-        wolf.SetPhysicsProcess(false);
+        var (runner, _, player, wolf) = await SpecWorld.CreateDuelAsync(
+            SpecScenes.Wolf,
+            pauseEnemy: true,
+            pausePlayer: true);
 
         AttackMove bite = wolf.EquippedWeapon.PrimaryAttack!;
         var strike = (SweptMeleeEffect)bite.Effect!;

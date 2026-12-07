@@ -36,9 +36,9 @@ Follow this workflow to add a new enemy without creating duplicate `CharacterBod
 5. **Write Simulation Tests & GdUnit4 Scene Specs**
    - Add xUnit simulation tests in `tests/GdTesting.Simulation.Tests/WeaponTests.cs` and `PawnStateTests.cs`.
    - Create `specs/<Name>SceneSpec.cs` verifying:
-     - Default `Faction`, `WeaponKind`, `Equipment.ActiveLoadout.MainId`, `MeleeChaseController`/`RangedChaseController`, `Equipment.ActiveLoadout.Main` (`EngagementRange`), `MaxHealth`, `MoveSpeed`, and `AnimatedSprite2D` offset.
-     - Approaching from outside colliders and hitting the player across all 4 cardinal directions (plus diagonals for aimed projectiles). Call `Equipment.Equip(WeaponId.<Weapon>)` right after repositioning if spawning inside `EngagementRange`.
-     - Defeating the enemy in the expected number of hits.
+     - Default `Faction`, `WeaponKind`, `Equipment.ActiveLoadout.MainId`, `MeleeChaseController`/`RangedChaseController`, `Equipment.ActiveLoadout.Main` (`EngagementRange`), `MaxHealth`, `MoveSpeed`, and `AnimatedSprite2D` offset (load `<name>.tscn` directly).
+     - Approaching from outside colliders and hitting the player across all 4 cardinal directions (plus diagonals for aimed projectiles). Build an isolated synthetic world with `SpecWorld.CreateDuelAsync(...)` from `specs/SceneFixtures.cs` rather than loading `*_arena.tscn`, and call `Equipment.Equip(WeaponId.<Weapon>)` right after repositioning if spawning inside `EngagementRange`.
+     - Defeating the enemy in the expected number of hits using `SpecWorld.CreateDuelAsync(...)`.
 
 6. **Update Docs & Validate**
    - Update `agents/architecture.md`, `agents/sprites.md`, and `docs/weapons.md` in English.

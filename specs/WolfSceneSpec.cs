@@ -83,13 +83,9 @@ public sealed class WolfSceneSpec
         float expectedPushX,
         float expectedPushY)
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.WolfArena, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var world = runner.Scene();
-        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
-        var wolf = world.GetNode<Pawn>(SceneNodeNames.Wolf);
-        wolf.Position = player.Position + new Vector2(spawnOffsetX, spawnOffsetY);
+        var (runner, _, player, _) = await SpecWorld.CreateDuelAsync(
+            SpecScenes.Wolf,
+            enemyOffset: new Vector2(spawnOffsetX, spawnOffsetY));
         Vector2 start = player.Position;
         var expectedPush = new Vector2(expectedPushX, expectedPushY);
 
@@ -102,16 +98,12 @@ public sealed class WolfSceneSpec
     [TestCase]
     public async Task WolfIsDefeatedInTwoHits()
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.WolfArena, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var world = runner.Scene();
-        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
-        var wolf = world.GetNode<Pawn>(SceneNodeNames.Wolf);
+        var (runner, world, player, wolf) = await SpecWorld.CreateDuelAsync(
+            SpecScenes.Wolf,
+            enemyOffset: Vector2.Left * 60,
+            pauseEnemy: true);
         var controller = (PlayerController)player.Controller!;
 
-        wolf.SetPhysicsProcess(false);
-        wolf.Position = player.Position + Vector2.Left * 60;
         controller.SelectSlot(2);
         player.Simulation.SetFacing(FacingDirection.Left);
 
@@ -126,7 +118,7 @@ public sealed class WolfSceneSpec
             }
         }
 
-        AssertObject(world.GetNodeOrNull(SceneNodeNames.Wolf)).IsNull();
+        AssertBool(GodotObject.IsInstanceValid(wolf)).IsFalse();
         AssertInt(world.GetChildren().OfType<Pawn>().Count(pawn => pawn.Faction == Faction.Enemy)).IsEqual(0);
 
         var corpse = world.GetChildren().OfType<Corpse>().Single();

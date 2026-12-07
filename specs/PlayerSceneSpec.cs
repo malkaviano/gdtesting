@@ -153,12 +153,7 @@ public sealed class PlayerSceneSpec
     [TestCase]
     public async Task WarhammerSlotUsesHeavySwingAndTwoStageGroundSlam()
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.WerewolfArena, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var player = runner.Scene().GetNode<Pawn>(SceneNodeNames.Player);
-        var target = runner.Scene().GetNode<Pawn>(SceneNodeNames.Werewolf);
-        target.SetPhysicsProcess(false);
+        var (runner, _, player, target) = await SpecWorld.CreateDuelAsync(SpecScenes.Werewolf, pauseEnemy: true);
         target.Simulation.SetFacing(FacingDirection.Left);
         target.Hurtbox.SetFacing(FacingDirection.Left);
         var anim = player.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
@@ -201,12 +196,7 @@ public sealed class PlayerSceneSpec
     [TestCase]
     public async Task MaceSlotUsesSwingAndOverheadSlamMoveset()
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.WerewolfArena, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var player = runner.Scene().GetNode<Pawn>(SceneNodeNames.Player);
-        var target = runner.Scene().GetNode<Pawn>(SceneNodeNames.Werewolf);
-        target.SetPhysicsProcess(false);
+        var (runner, _, player, target) = await SpecWorld.CreateDuelAsync(SpecScenes.Werewolf, pauseEnemy: true);
         target.Simulation.SetFacing(FacingDirection.Left);
         target.Hurtbox.SetFacing(FacingDirection.Left);
         var anim = player.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
@@ -248,12 +238,7 @@ public sealed class PlayerSceneSpec
     [TestCase]
     public async Task LongswordAndShortswordSlotUsesSlashAndExtendedRangePairedCut()
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.WerewolfArena, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var player = runner.Scene().GetNode<Pawn>(SceneNodeNames.Player);
-        var target = runner.Scene().GetNode<Pawn>(SceneNodeNames.Werewolf);
-        target.SetPhysicsProcess(false);
+        var (runner, _, player, target) = await SpecWorld.CreateDuelAsync(SpecScenes.Werewolf, pauseEnemy: true);
         target.Simulation.SetFacing(FacingDirection.Left);
         target.Hurtbox.SetFacing(FacingDirection.Left);
         var sprite = player.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
@@ -288,13 +273,7 @@ public sealed class PlayerSceneSpec
     [TestCase]
     public async Task LongswordAndDaggerSecondarySwipesThenThrowsDagger()
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.WerewolfArena, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var world = runner.Scene();
-        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
-        var target = world.GetNode<Pawn>(SceneNodeNames.Werewolf);
-        target.SetPhysicsProcess(false);
+        var (runner, world, player, target) = await SpecWorld.CreateDuelAsync(SpecScenes.Werewolf, pauseEnemy: true);
         var sprite = player.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
         await runner.SimulateKeyPressed(Key.Key6).AwaitInputProcessed();
         AssertString(sprite.SpriteFrames.ResourcePath).IsEqual("res://assets/sprites/character_1h_longsword_dagger_frames.tres");
@@ -326,13 +305,7 @@ public sealed class PlayerSceneSpec
         FacingDirection facing,
         string expectedProjectileAnimation)
     {
-        var world = new Node2D();
-        ISceneRunner runner = ISceneRunner.Load(world, autoFree: true);
-        var player = GD.Load<PackedScene>(SpecScenes.Player).Instantiate<Pawn>();
-        var target = GD.Load<PackedScene>(SpecScenes.Skeleton).Instantiate<Pawn>();
-        world.AddChild(player);
-        world.AddChild(target);
-        target.SetPhysicsProcess(false);
+        var (runner, world, player, target) = await SpecWorld.CreateDuelAsync(SpecScenes.Skeleton, pauseEnemy: true);
         target.GlobalPosition += player.BodyCenter - target.BodyCenter + new Vector2(offsetX, offsetY);
         await runner.SimulateKeyPressed(Key.Key6).AwaitInputProcessed();
         player.Simulation.SetFacing(facing);
@@ -397,11 +370,7 @@ public sealed class PlayerSceneSpec
     [TestCase]
     public async Task PawnAnnouncesShotsWhileWeaponEffectsIsDetached()
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.Hub, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var world = runner.Scene();
-        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
+        var (runner, world, player) = await SpecWorld.CreatePlayerWorldAsync();
         ((PlayerController)player.Controller!).SelectSlot(2);
         int notifications = 0;
         player.EffectTriggered += _ => notifications++;
@@ -429,11 +398,7 @@ public sealed class PlayerSceneSpec
     [TestCase]
     public async Task CrossbowReleasesOneIndependentBoltOnTheFireTime()
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.Hub, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var world = runner.Scene();
-        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
+        var (runner, world, player) = await SpecWorld.CreatePlayerWorldAsync();
         var controller = (PlayerController)player.Controller!;
 
         AssertBool(controller.SelectSlot(2)).IsTrue();
@@ -529,11 +494,7 @@ public sealed class PlayerSceneSpec
     [TestCase]
     public async Task RightClickWithCrossbowFiresOnceAfterLanding()
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.Hub, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var world = runner.Scene();
-        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
+        var (runner, world, player) = await SpecWorld.CreatePlayerWorldAsync();
         var controller = (PlayerController)player.Controller!;
         controller.SelectSlot(2);
         var anim = player.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));

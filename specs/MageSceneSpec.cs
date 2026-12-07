@@ -23,10 +23,7 @@ public sealed class MageSceneSpec
     [TestCase(60, -40, FacingDirection.Right)]
     public async Task FireboltHitsPlayerFromStaffTip(int x, int y, FacingDirection facing)
     {
-        var runner = ISceneRunner.Load("res://scenes/arenas/mage_arena.tscn", autoFree: true);
-        await runner.AwaitIdleFrame();
-        var mage = runner.Scene().GetNode<Pawn>("Mage");
-        var player = runner.Scene().GetNode<Pawn>("Player");
+        var (runner, world, player, mage) = await SpecWorld.CreateDuelAsync(SpecScenes.Mage);
         var sprite = mage.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
         var caster = mage.GetNode<SpellCaster>(nameof(SpellCaster));
         WeaponDefinition staff = mage.Equipment.ActiveLoadout.Main!;
@@ -60,17 +57,13 @@ public sealed class MageSceneSpec
         AssertBool(releases[0].Aim.IsEqualApprox((targetPosition - releases[0].Origin).Normalized())).IsTrue();
         AssertString(sprite.Animation.ToString()).IsEqual($"idle_{facing.ToAnimationSuffix()}");
         AssertInt(player.Health).IsEqual(player.MaxHealth - 1);
-        AssertInt(runner.Scene().GetChildren().OfType<Projectile>().Count()).IsEqual(0);
+        AssertInt(world.GetChildren().OfType<Projectile>().Count()).IsEqual(0);
     }
 
     [TestCase]
     public async Task DodgedFireboltKeepsItsAimAndExpires()
     {
-        var runner = ISceneRunner.Load("res://scenes/arenas/mage_arena.tscn", autoFree: true);
-        await runner.AwaitIdleFrame();
-        var arena = runner.Scene();
-        var mage = arena.GetNode<Pawn>("Mage");
-        var player = arena.GetNode<Pawn>("Player");
+        var (runner, arena, player, mage) = await SpecWorld.CreateDuelAsync(SpecScenes.Mage);
         player.GlobalPosition = mage.GlobalPosition + Vector2.Right * 80;
         await runner.AwaitMillis(120);
         AssertBool(mage.IsAttacking).IsTrue();
@@ -86,10 +79,7 @@ public sealed class MageSceneSpec
     [TestCase]
     public async Task DefeatingMageDuringWindupCancelsRelease()
     {
-        var runner = ISceneRunner.Load("res://scenes/arenas/mage_arena.tscn", autoFree: true);
-        await runner.AwaitIdleFrame();
-        var mage = runner.Scene().GetNode<Pawn>("Mage");
-        var player = runner.Scene().GetNode<Pawn>("Player");
+        var (runner, world, player, mage) = await SpecWorld.CreateDuelAsync(SpecScenes.Mage);
         player.GlobalPosition = mage.GlobalPosition + Vector2.Right * 65;
         int releases = 0;
         mage.GetNode<SpellCaster>(nameof(SpellCaster)).CastReleased += (_, _) => releases++;
@@ -99,7 +89,7 @@ public sealed class MageSceneSpec
         await runner.AwaitMillis(400);
         AssertBool(GodotObject.IsInstanceValid(mage)).IsFalse();
         AssertInt(releases).IsEqual(0);
-        var corpse = runner.Scene().GetChildren().OfType<Corpse>().Single();
+        var corpse = world.GetChildren().OfType<Corpse>().Single();
         AssertInt(corpse.ZIndex).IsEqual(Corpse.GroundZIndex);
         await runner.AwaitMillis(250);
         AssertBool(corpse.IsPlaying()).IsFalse();
@@ -109,11 +99,7 @@ public sealed class MageSceneSpec
     [TestCase]
     public async Task MageReceivesMeleeImpactWhileCasting()
     {
-        var runner = ISceneRunner.Load("res://scenes/arenas/mage_arena.tscn", autoFree: true);
-        await runner.AwaitIdleFrame();
-        var arena = runner.Scene();
-        var mage = arena.GetNode<Pawn>("Mage");
-        var player = arena.GetNode<Pawn>("Player");
+        var (runner, arena, player, mage) = await SpecWorld.CreateDuelAsync(SpecScenes.Mage);
         Vector2 start = mage.GlobalPosition;
         player.GlobalPosition = start + Vector2.Left * 22;
         ((HumanEquipment)player.Equipment).EquipLoadout(WeaponId.Mace);

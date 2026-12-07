@@ -59,13 +59,9 @@ public sealed class WerewolfSceneSpec
         float expectedPushX,
         float expectedPushY)
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.WerewolfArena, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var world = runner.Scene();
-        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
-        var werewolf = world.GetNode<Pawn>(SceneNodeNames.Werewolf);
-        werewolf.Position = player.Position + new Vector2(spawnOffsetX, spawnOffsetY);
+        var (runner, _, player, _) = await SpecWorld.CreateDuelAsync(
+            SpecScenes.Werewolf,
+            enemyOffset: new Vector2(spawnOffsetX, spawnOffsetY));
         Vector2 start = player.Position;
         var expectedPush = new Vector2(expectedPushX, expectedPushY);
 
@@ -79,16 +75,12 @@ public sealed class WerewolfSceneSpec
     [TestCase]
     public async Task WerewolfIsDefeatedInFourCrossbowShots()
     {
-        ISceneRunner runner = ISceneRunner.Load(SpecScenes.WerewolfArena, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var world = runner.Scene();
-        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
-        var werewolf = world.GetNode<Pawn>(SceneNodeNames.Werewolf);
+        var (runner, world, player, werewolf) = await SpecWorld.CreateDuelAsync(
+            SpecScenes.Werewolf,
+            enemyOffset: Vector2.Right * 80,
+            pauseEnemy: true);
         var controller = (PlayerController)player.Controller!;
 
-        werewolf.SetPhysicsProcess(false);
-        werewolf.Position = player.Position + Vector2.Right * 80;
         controller.SelectSlot(2);
         player.Simulation.SetFacing(FacingDirection.Right);
 
@@ -103,7 +95,7 @@ public sealed class WerewolfSceneSpec
             }
         }
 
-        AssertObject(world.GetNodeOrNull(SceneNodeNames.Werewolf)).IsNull();
+        AssertBool(GodotObject.IsInstanceValid(werewolf)).IsFalse();
         AssertInt(world.GetChildren().OfType<Pawn>().Count(pawn => pawn.Faction == Faction.Enemy)).IsEqual(0);
 
         var corpse = world.GetChildren().OfType<Corpse>().Single();

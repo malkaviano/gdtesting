@@ -128,11 +128,7 @@ public sealed class EquipmentManagerSpec
     [TestCase]
     public async Task UnauthoredMainOffPairFallsBackToMainSpriteAndExecutesSecondaryMove()
     {
-        var runner = ISceneRunner.Load(SpecScenes.Hub, autoFree: true);
-        await runner.AwaitIdleFrame();
-
-        var world = runner.Scene();
-        var player = world.GetNode<Pawn>(SceneNodeNames.Player);
+        var (runner, world, player) = await SpecWorld.CreatePlayerWorldAsync();
         var sprite = player.GetNode<AnimatedSprite2D>(nameof(AnimatedSprite2D));
 
         var playerEquipment = (HumanEquipment)player.Equipment;
@@ -184,7 +180,7 @@ public sealed class EquipmentManagerSpec
     [TestCase]
     public async Task MageUsesHumanEquipmentWithStaffAndRestoresSnapshots()
     {
-        var runner = ISceneRunner.Load("res://scenes/enemies/mage.tscn", autoFree: true);
+        var runner = ISceneRunner.Load(SpecScenes.Mage, autoFree: true);
         await runner.AwaitIdleFrame();
         var mage = (Pawn)runner.Scene();
         var equipment = (HumanEquipment)mage.Equipment;
@@ -233,15 +229,14 @@ public sealed class EquipmentManagerSpec
     [TestCase]
     public async Task EnemyWithEmptyInitialWeaponSlotSpawnsUnarmedWithoutAttacking()
     {
-        var runner = ISceneRunner.Load(SpecScenes.Hub, autoFree: true);
-        await runner.AwaitIdleFrame();
+        var (runner, world, _) = await SpecWorld.CreatePlayerWorldAsync();
 
-        var wolf = GD.Load<PackedScene>(SpecScenes.Wolf).Instantiate<Pawn>();
+        var wolf = SpecWorld.InstantiatePawn(SpecScenes.Wolf, Vector2.Right * 24);
         try
         {
             var wolfEquipment = wolf.GetNode<MainWeaponEquipment>("EquipmentManager");
             wolfEquipment.MainWeapon!.InitialWeapon = WeaponId.None;
-            runner.Scene().AddChild(wolf);
+            world.AddChild(wolf);
             await runner.AwaitIdleFrame();
 
             AssertThat(wolfEquipment.MainWeaponId).IsEqual(WeaponId.None);
@@ -263,19 +258,17 @@ public sealed class EquipmentManagerSpec
     [TestCase]
     public async Task ApplyingSnapshotRequiresTreeMembershipAndInflatesMountedPawn()
     {
-        var runner = ISceneRunner.Load(SpecScenes.Hub, autoFree: true);
-        await runner.AwaitIdleFrame();
-        var source = runner.Scene().GetNode<Pawn>(SceneNodeNames.Player);
+        var (_, world, source) = await SpecWorld.CreatePlayerWorldAsync();
         AssertBool(((HumanEquipment)source.Equipment).EquipLoadout(WeaponId.Mace)).IsTrue();
         PawnSnapshot snapshot = source.CaptureSnapshot();
-        var restored = GD.Load<PackedScene>(SpecScenes.Player).Instantiate<Pawn>();
+        var restored = SpecWorld.InstantiatePawn(SpecScenes.Player);
         try
         {
             var restoredEquipment = (HumanEquipment)restored.Equipment;
             AssertThrown(() => restored.ApplySnapshot(snapshot)).IsInstanceOf<InvalidOperationException>();
             AssertObject(restoredEquipment.MainItem).IsNull();
 
-            runner.Scene().AddChild(restored);
+            world.AddChild(restored);
             restored.ApplySnapshot(snapshot);
             var mace = restoredEquipment.MainItem!;
             AssertString(mace.Definition.Type).IsEqual("Mace");

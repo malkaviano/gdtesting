@@ -28,7 +28,7 @@ public sealed class PlayerSpawnSpec
         SpecScenes.WerewolfArena,
         SpecScenes.WolfArena,
         SpecScenes.ZombieArena,
-        "res://scenes/arenas/mage_arena.tscn",
+        SpecScenes.MageArena,
     ];
 
     [AfterTest]
@@ -178,17 +178,15 @@ public sealed class PlayerSpawnSpec
     [TestCase]
     public async Task TeleportPadStagesConfiguredTargetSpawnIdAlongsideSnapshot()
     {
-        ISceneRunner hubRunner = ISceneRunner.Load(SpecScenes.Hub, autoFree: true);
-        await hubRunner.AwaitIdleFrame();
-
-        Node hub = hubRunner.Scene();
-        var player = hub.GetNode<Pawn>(SceneNodeNames.Player);
-        var bearPad = hub.GetNode<TeleportPad>(SceneNodeNames.BearPad);
+        Pawn player = SpecWorld.InstantiatePawn(SpecScenes.Player);
+        TeleportPad bearPad = SpecWorld.InstantiateTeleportPad(Vector2.Right * 120);
+        bearPad.TargetScenePath = SpecScenes.BrownBearArena;
         bearPad.TargetSpawnId = "east_gate";
         bearPad.SceneChanger = _ => Error.Ok;
+        (ISceneRunner runner, _) = await SpecWorld.CreateWorldAsync(player, bearPad);
 
         player.Position = bearPad.Position;
-        await hubRunner.AwaitMillis(120);
+        await runner.AwaitMillis(120);
 
         AssertBool(GameMaster.Instance.Transitions.HasPendingPawnSnapshot).IsTrue();
         AssertString(GameMaster.Instance.Transitions.PendingSpawnId ?? string.Empty).IsEqual("east_gate");

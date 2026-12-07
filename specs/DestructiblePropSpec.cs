@@ -15,21 +15,16 @@ namespace GdTesting.Specs;
 [RequireGodotRuntime]
 public sealed class DestructiblePropSpec
 {
-    [TestCase(SceneNodeNames.Player, "barrel")]
-    [TestCase(SceneNodeNames.Skeleton, "barrel")]
-    [TestCase(SceneNodeNames.Player, "barrel_24px")]
-    [TestCase(SceneNodeNames.Skeleton, "barrel_24px")]
-    public async Task IntactBarrelBlocksMovementAndDebrisCanBeCrossed(string pawnName, string barrelScene)
+    [TestCase(SpecScenes.Player, SpecScenes.Barrel)]
+    [TestCase(SpecScenes.Skeleton, SpecScenes.Barrel)]
+    [TestCase(SpecScenes.Player, SpecScenes.Barrel24)]
+    [TestCase(SpecScenes.Skeleton, SpecScenes.Barrel24)]
+    public async Task IntactBarrelBlocksMovementAndDebrisCanBeCrossed(string pawnScene, string barrelScene)
     {
-        var runner = ISceneRunner.Load(SpecScenes.SkeletonArena, autoFree: true);
-        await runner.AwaitIdleFrame();
-        var arena = runner.Scene();
-        arena.GetNode<Pawn>(SceneNodeNames.Skeleton).SetPhysicsProcess(false);
-        var pawn = arena.GetNode<Pawn>(pawnName);
-        var barrel = GD.Load<PackedScene>($"res://scenes/props/{barrelScene}.tscn").Instantiate<DestructibleProp>();
-        barrel.Position = pawn.Position + Vector2.Right * 32;
+        Pawn pawn = SpecWorld.InstantiatePawn(pawnScene);
+        DestructibleProp barrel = SpecWorld.InstantiateProp(barrelScene, Vector2.Right * 32);
         barrel.MaxHealth = 2;
-        arena.AddChild(barrel);
+        (ISceneRunner runner, _) = await SpecWorld.CreateWorldAsync(() => pawn.SetPhysicsProcess(false), pawn, barrel);
         var sprite = barrel.GetNode<Sprite2D>(nameof(Sprite2D));
         var collider = barrel.GetNode<CollisionShape2D>("GeometryCollider");
         var intact = sprite.Texture;
@@ -53,20 +48,17 @@ public sealed class DestructiblePropSpec
         AssertBool(pawn.Position.IsEqualApprox(destination)).IsTrue();
     }
 
-    [TestCase("barrel", WeaponId.Longsword, AttackInput.Primary, 22)]
-    [TestCase("barrel", WeaponId.Crossbow, AttackInput.Primary, 55)]
-    [TestCase("barrel", WeaponId.Warhammer, AttackInput.Secondary, 47)]
-    [TestCase("barrel_24px", WeaponId.Longsword, AttackInput.Primary, 22)]
-    [TestCase("barrel_24px", WeaponId.Crossbow, AttackInput.Primary, 55)]
-    [TestCase("barrel_24px", WeaponId.Warhammer, AttackInput.Secondary, 47)]
+    [TestCase(SpecScenes.Barrel, WeaponId.Longsword, AttackInput.Primary, 22)]
+    [TestCase(SpecScenes.Barrel, WeaponId.Crossbow, AttackInput.Primary, 55)]
+    [TestCase(SpecScenes.Barrel, WeaponId.Warhammer, AttackInput.Secondary, 47)]
+    [TestCase(SpecScenes.Barrel24, WeaponId.Longsword, AttackInput.Primary, 22)]
+    [TestCase(SpecScenes.Barrel24, WeaponId.Crossbow, AttackInput.Primary, 55)]
+    [TestCase(SpecScenes.Barrel24, WeaponId.Warhammer, AttackInput.Secondary, 47)]
     public async Task PlayerWeaponCanBreakBarrel(string barrelScene, WeaponId weapon, AttackInput attack, int distance)
     {
-        var runner = ISceneRunner.Load(SpecScenes.Hub, autoFree: true);
-        await runner.AwaitIdleFrame();
-        var player = runner.Scene().GetNode<Pawn>(SceneNodeNames.Player);
-        var barrel = runner.Scene().GetChildren().OfType<DestructibleProp>()
-            .First(prop => prop.SceneFilePath == $"res://scenes/props/{barrelScene}.tscn");
-        barrel.GlobalPosition = player.GlobalPosition + Vector2.Right * distance;
+        Pawn player = SpecWorld.InstantiatePawn(SpecScenes.Player);
+        DestructibleProp barrel = SpecWorld.InstantiateProp(barrelScene, Vector2.Right * distance);
+        (ISceneRunner runner, _) = await SpecWorld.CreateWorldAsync(player, barrel);
         ((HumanEquipment)player.Equipment).EquipLoadout(weapon);
 
         AssertBool(player.TryTriggerAttack(attack)).IsTrue();
@@ -74,7 +66,7 @@ public sealed class DestructiblePropSpec
         AssertBool(GodotObject.IsInstanceValid(barrel)).IsTrue();
         var sprite = barrel.GetNode<Sprite2D>(nameof(Sprite2D));
         var collider = barrel.GetNode<CollisionShape2D>("GeometryCollider");
-        string debrisSize = barrelScene == "barrel_24px" ? "32x24" : "24x16";
+        string debrisSize = barrelScene == SpecScenes.Barrel24 ? "32x24" : "24x16";
         AssertString(sprite.Texture.ResourcePath).IsEqual($"res://assets/sprites/barrel_destroyed_{debrisSize}.png");
         AssertInt((int)barrel.CollisionLayer).IsEqual(0);
         AssertInt((int)barrel.GetNode<Area2D>("HurtboxArea").CollisionLayer).IsEqual(0);

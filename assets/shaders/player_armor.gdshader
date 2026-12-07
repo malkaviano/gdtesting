@@ -119,45 +119,32 @@ bool is_skin_pixel(vec4 sample_col) {
         || col_eq(rgb, vec3(68.0, 36.0, 36.0) / 255.0);
 }
 
-bool has_cardinal_pant_neighbor(sampler2D tex, vec2 uv, vec2 px_size) {
-    return is_pant_fill(texture(tex, uv + vec2(px_size.x, 0.0)))
-        || is_pant_fill(texture(tex, uv + vec2(-px_size.x, 0.0)))
-        || is_pant_fill(texture(tex, uv + vec2(0.0, px_size.y)))
-        || is_pant_fill(texture(tex, uv + vec2(0.0, -px_size.y)));
+bool has_cardinal_pant_neighbor(vec4 nr, vec4 nl, vec4 nd, vec4 nu) {
+    return is_pant_fill(nr)
+        || is_pant_fill(nl)
+        || is_pant_fill(nd)
+        || is_pant_fill(nu);
 }
 
-bool has_cardinal_boot_neighbor(sampler2D tex, vec2 uv, vec2 px_size) {
-    return is_boot_fill(texture(tex, uv + vec2(px_size.x, 0.0)))
-        || is_boot_fill(texture(tex, uv + vec2(-px_size.x, 0.0)))
-        || is_boot_fill(texture(tex, uv + vec2(0.0, px_size.y)))
-        || is_boot_fill(texture(tex, uv + vec2(0.0, -px_size.y)));
+bool has_cardinal_boot_neighbor(vec4 nr, vec4 nl, vec4 nd, vec4 nu) {
+    return is_boot_fill(nr)
+        || is_boot_fill(nl)
+        || is_boot_fill(nd)
+        || is_boot_fill(nu);
 }
 
-bool has_tunic_neighbor(sampler2D tex, vec2 uv, vec2 px_size) {
-    return is_tunic_cloth(texture(tex, uv + vec2(px_size.x, 0.0)))
-        || is_tunic_cloth(texture(tex, uv + vec2(-px_size.x, 0.0)))
-        || is_tunic_cloth(texture(tex, uv + vec2(0.0, px_size.y)))
-        || is_tunic_cloth(texture(tex, uv + vec2(0.0, -px_size.y)));
+bool has_tunic_neighbor(vec4 nr, vec4 nl, vec4 nd, vec4 nu) {
+    return is_tunic_cloth(nr)
+        || is_tunic_cloth(nl)
+        || is_tunic_cloth(nd)
+        || is_tunic_cloth(nu);
 }
 
-bool has_skin_neighbor(sampler2D tex, vec2 uv, vec2 px_size) {
-    return is_skin_pixel(texture(tex, uv + vec2(px_size.x, 0.0)))
-        || is_skin_pixel(texture(tex, uv + vec2(-px_size.x, 0.0)))
-        || is_skin_pixel(texture(tex, uv + vec2(0.0, px_size.y)))
-        || is_skin_pixel(texture(tex, uv + vec2(0.0, -px_size.y)));
-}
-
-bool has_horizontal_belt_neighbor(sampler2D tex, vec2 uv, vec2 px_size) {
-    for (int i = -2; i <= 2; i++) {
-        if (i == 0) {
-            continue;
-        }
-        vec4 s = texture(tex, uv + vec2(float(i) * px_size.x, 0.0));
-        if (s.a > 0.5 && is_belt(s.rgb)) {
-            return true;
-        }
-    }
-    return false;
+bool has_skin_neighbor(vec4 nr, vec4 nl, vec4 nd, vec4 nu) {
+    return is_skin_pixel(nr)
+        || is_skin_pixel(nl)
+        || is_skin_pixel(nd)
+        || is_skin_pixel(nu);
 }
 
 void vertex() {
@@ -172,12 +159,16 @@ void fragment() {
         vec4 result = base;
         vec2 sheet_px = floor(UV / TEXTURE_PIXEL_SIZE);
         vec2 local_px = (sheet_px - frame_region.xy) - (frame_region.zw - vec2(32.0)) * 0.5;
+        vec4 nr = texture(TEXTURE, UV + vec2(TEXTURE_PIXEL_SIZE.x, 0.0));
+        vec4 nl = texture(TEXTURE, UV + vec2(-TEXTURE_PIXEL_SIZE.x, 0.0));
+        vec4 nd = texture(TEXTURE, UV + vec2(0.0, TEXTURE_PIXEL_SIZE.y));
+        vec4 nu = texture(TEXTURE, UV + vec2(0.0, -TEXTURE_PIXEL_SIZE.y));
 
         bool pant_claimed = false;
         if (pants_enabled) {
             int pant_slot = match_pant_slot(base.rgb);
             if (pant_slot < 0 && local_px.y <= 26.5 && is_out_dark(base.rgb)
-                && has_cardinal_pant_neighbor(TEXTURE, UV, TEXTURE_PIXEL_SIZE)) {
+                && has_cardinal_pant_neighbor(nr, nl, nd, nu)) {
                 pant_slot = 0;
             }
             if (pant_slot >= 0) {
@@ -191,7 +182,7 @@ void fragment() {
         if (boots_enabled && !pant_claimed) {
             int boot_slot = match_boot_slot(base.rgb);
             if (boot_slot < 0 && local_px.y >= 24.5 && is_out_dark(base.rgb)
-                && has_cardinal_boot_neighbor(TEXTURE, UV, TEXTURE_PIXEL_SIZE)) {
+                && has_cardinal_boot_neighbor(nr, nl, nd, nu)) {
                 boot_slot = 0;
             }
             if (boot_slot >= 0) {
@@ -205,19 +196,28 @@ void fragment() {
             vec2 torso_px = local_px - torso_offset;
             int tunic_slot = match_tunic_slot(base.rgb);
             bool belt_px = is_belt(base.rgb);
-            bool is_buckle = !belt_px
-                && is_gold(base.rgb)
-                && abs(torso_px.y - 21.0) <= 0.5
-                && has_horizontal_belt_neighbor(TEXTURE, UV, TEXTURE_PIXEL_SIZE);
+            bool is_buckle = false;
+            if (!belt_px && is_gold(base.rgb) && abs(torso_px.y - 21.0) <= 0.5) {
+                for (int i = -2; i <= 2; i++) {
+                    if (i == 0) {
+                        continue;
+                    }
+                    vec4 s = texture(TEXTURE, UV + vec2(float(i) * TEXTURE_PIXEL_SIZE.x, 0.0));
+                    if (s.a > 0.5 && is_belt(s.rgb)) {
+                        is_buckle = true;
+                        break;
+                    }
+                }
+            }
             bool is_collar_cream = (tunic_slot == 6)
                 && torso_px.y <= 17.5
                 && torso_px.x >= 12.0
                 && torso_px.x <= 19.0
-                && has_tunic_neighbor(TEXTURE, UV, TEXTURE_PIXEL_SIZE);
+                && has_tunic_neighbor(nr, nl, nd, nu);
             bool is_cuff_cream = (tunic_slot == 6)
                 && !is_collar_cream
-                && has_tunic_neighbor(TEXTURE, UV, TEXTURE_PIXEL_SIZE)
-                && has_skin_neighbor(TEXTURE, UV, TEXTURE_PIXEL_SIZE);
+                && has_tunic_neighbor(nr, nl, nd, nu)
+                && has_skin_neighbor(nr, nl, nd, nu);
             bool is_torso_mask = (tunic_slot >= 0 && tunic_slot <= 5)
                 || belt_px
                 || is_buckle
