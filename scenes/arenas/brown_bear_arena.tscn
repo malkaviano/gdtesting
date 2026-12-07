@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://bun5fflm31n1h"]
 
-[ext_resource type="PackedScene" uid="uid://bnge2xecih4a7" path="res://scenes/player/player.tscn" id="1_player"]
+[ext_resource type="Script" path="res://scenes/world/PlayerSpawn.cs" id="player_spawn"]
 [ext_resource type="PackedScene" uid="uid://dhnmvdor1mi5i" path="res://scenes/enemies/brown_bear.tscn" id="2_enemy"]
 [ext_resource type="PackedScene" path="res://scenes/world/teleport_pad.tscn" id="3_pad"]
 
@@ -13,8 +13,9 @@ TargetScenePath = "res://scenes/demo_world.tscn"
 DestinationLabel = "Hub"
 PadTint = Color(1, 0.88, 0.45, 1)
 
-[node name="Player" parent="." unique_id=138334743 instance=ExtResource("1_player")]
+[node name="PlayerSpawn" type="Marker2D" parent="." unique_id=138334743]
 position = Vector2(92, 96)
+script = ExtResource("player_spawn")
 
 [node name="BrownBear" parent="." unique_id=1318075546 instance=ExtResource("2_enemy")]
 position = Vector2(235, 96)

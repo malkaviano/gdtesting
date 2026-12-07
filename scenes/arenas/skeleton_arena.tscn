@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://bj56jdhfhcw44"]
 
-[ext_resource type="PackedScene" uid="uid://bnge2xecih4a7" path="res://scenes/player/player.tscn" id="1_player"]
+[ext_resource type="Script" path="res://scenes/world/PlayerSpawn.cs" id="player_spawn"]
 [ext_resource type="PackedScene" uid="uid://dxvbl1kxxm48l" path="res://scenes/enemies/skeleton.tscn" id="2_enemy"]
 [ext_resource type="PackedScene" uid="uid://trgj33twqb8y" path="res://scenes/world/teleport_pad.tscn" id="3_pad"]
 [ext_resource type="PackedScene" path="res://scenes/props/barrel_24px.tscn" id="4_p3qgn"]
@@ -14,8 +14,9 @@ TargetScenePath = "res://scenes/demo_world.tscn"
 DestinationLabel = "Hub"
 PadTint = Color(1, 0.88, 0.45, 1)
 
-[node name="Player" parent="." unique_id=1536004947 instance=ExtResource("1_player")]
+[node name="PlayerSpawn" type="Marker2D" parent="." unique_id=1536004947]
 position = Vector2(92, 96)
+script = ExtResource("player_spawn")
 
 [node name="Skeleton" parent="." unique_id=1463380464 instance=ExtResource("2_enemy")]
 position = Vector2(235, 96)

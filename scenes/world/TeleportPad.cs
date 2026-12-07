@@ -16,6 +16,9 @@ public partial class TeleportPad : Area2D
     public string TargetScenePath { get; set; } = string.Empty;
 
     [Export]
+    public string TargetSpawnId { get; set; } = string.Empty;
+
+    [Export]
     public string DestinationLabel { get; set; } = string.Empty;
 
     [Export]
@@ -66,7 +69,7 @@ public partial class TeleportPad : Area2D
             if (ResourceLoader.Exists(TargetScenePath)
                 && GameMaster.Instance?.Transitions is { } store)
             {
-                store.StagePawnSnapshot(pawn.CaptureSnapshot());
+                store.StagePawnSnapshot(pawn.CaptureSnapshot(), TargetSpawnId);
             }
 
             CallDeferred(MethodName.ChangeScene);

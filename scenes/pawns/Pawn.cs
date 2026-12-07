@@ -124,13 +124,6 @@ public partial class Pawn : CharacterBody2D, IDamageable, IKnockbackable, IHolda
         BindEquipment();
 
         Controller = GetChildren().OfType<PawnController>().FirstOrDefault();
-        if (Faction == Faction.Player
-            && GameMaster.Instance?.Transitions.ConsumePendingPawnSnapshot() is { } pending)
-        {
-            ApplySnapshot(pending);
-            Controller?.Attach(this);
-            return;
-        }
 
         Simulation = new PawnState(
             initialWeapon: null,
@@ -413,6 +406,21 @@ public partial class Pawn : CharacterBody2D, IDamageable, IKnockbackable, IHolda
 
         _anim.Play(ResolvePlayableAnimation(Simulation.CurrentAttackAnimation));
         return true;
+    }
+
+    /// <summary>
+    /// Sets the pawn's facing direction, updating hurtbox orientation, idle animation, and armor visuals.
+    /// </summary>
+    public void SetFacing(FacingDirection facing)
+    {
+        Simulation.SetFacing(facing);
+        ApplyHurtboxFacing(facing);
+        if (!Simulation.IsAttacking && _anim is not null)
+        {
+            _anim.Play(ResolvePlayableAnimation(Simulation.CurrentIdleAnimation));
+        }
+
+        RefreshArmorVisuals(Equipment.ActiveArmor);
     }
 
     /// <summary>
