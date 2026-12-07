@@ -568,4 +568,50 @@ public sealed class PlayerSceneSpec
         AssertThat(camera.GlobalPosition).IsEqual(player.GlobalPosition + new Vector2(0, -14));
         AssertFloat(camera.GetScreenCenterPosition().X).IsGreater(startCenter.X + 4.0f);
     }
+
+    [TestCase]
+    public async Task PlayerCameraStartsZoomedOut2xAndScrollWheelClampsBetweenMinAndMax()
+    {
+        ISceneRunner runner = ISceneRunner.Load(SpecScenes.Hub, autoFree: true);
+        await runner.AwaitIdleFrame();
+
+        Node hub = runner.Scene();
+        var camera = hub.GetNode<Pawn>(SceneNodeNames.Player).GetNode<PlayerCamera>(nameof(Camera2D));
+
+        AssertFloat(camera.MinZoom).IsEqualApprox(0.5f, 0.001f);
+        AssertFloat(camera.MaxZoom).IsEqualApprox(1.0f, 0.001f);
+        AssertFloat(camera.TargetZoom).IsEqualApprox(0.5f, 0.001f);
+        AssertBool(camera.Zoom.IsEqualApprox(new Vector2(0.5f, 0.5f))).IsTrue();
+
+        // WheelDown at MinZoom stays clamped at 0.5f.
+        await runner.SimulateMouseButtonPressed(MouseButton.WheelDown).AwaitInputProcessed();
+        AssertFloat(camera.TargetZoom).IsEqualApprox(0.5f, 0.001f);
+
+        // Single WheelUp steps toward MaxZoom and smoothly approaches 0.6f.
+        await runner.SimulateMouseButtonPressed(MouseButton.WheelUp).AwaitInputProcessed();
+        AssertFloat(camera.TargetZoom).IsEqualApprox(0.6f, 0.001f);
+        await runner.AwaitMillis(350);
+        AssertFloat(camera.Zoom.X).IsEqualApprox(0.6f, 0.05f);
+
+        // Repeated WheelUp clamps at MaxZoom (1.0f).
+        for (int i = 0; i < 10; i++)
+        {
+            await runner.SimulateMouseButtonPressed(MouseButton.WheelUp).AwaitInputProcessed();
+        }
+
+        AssertFloat(camera.TargetZoom).IsEqualApprox(1.0f, 0.001f);
+        await runner.AwaitMillis(450);
+        AssertFloat(camera.Zoom.X).IsEqualApprox(1.0f, 0.02f);
+        AssertFloat(camera.Zoom.Y).IsEqualApprox(1.0f, 0.02f);
+
+        // Repeated WheelDown clamps back at MinZoom (0.5f).
+        for (int i = 0; i < 10; i++)
+        {
+            await runner.SimulateMouseButtonPressed(MouseButton.WheelDown).AwaitInputProcessed();
+        }
+
+        AssertFloat(camera.TargetZoom).IsEqualApprox(0.5f, 0.001f);
+        await runner.AwaitMillis(450);
+        AssertFloat(camera.Zoom.X).IsEqualApprox(0.5f, 0.02f);
+    }
 }

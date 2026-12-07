@@ -10,6 +10,7 @@
 [ext_resource type="Script" uid="uid://bo4653p88o17f" path="res://scenes/pawns/HelmetOverlay.cs" id="helmet_overlay"]
 [ext_resource type="Script" uid="uid://c15ipui1nvhwb" path="res://scenes/combat/SimpleHurtbox.cs" id="hurtbox"]
 [ext_resource type="Script" uid="uid://ggm0yq3l6f0a" path="res://scenes/debug/PawnPreview.cs" id="pawn_preview"]
+[ext_resource type="Script" path="res://scenes/player/PlayerCamera.cs" id="player_camera"]
 [ext_resource type="SpriteFrames" uid="uid://cq1hir7umtabf" path="res://assets/sprites/character_sprite_frames.tres" id="unarmed_frames"]
 [ext_resource type="Script" uid="uid://byw1tqnm3cqdl" path="res://scenes/weapons/WeaponEffects.cs" id="weapon_effects"]
 
@@ -94,7 +95,9 @@ InitialWeapon = 9
 
 [node name="Camera2D" type="Camera2D" parent="."]
 position = Vector2(0, -14)
+zoom = Vector2(0.5, 0.5)
 position_smoothing_enabled = true
 position_smoothing_speed = 8.0
+script = ExtResource("player_camera")
 
 [editable path="EquipmentManager"]
