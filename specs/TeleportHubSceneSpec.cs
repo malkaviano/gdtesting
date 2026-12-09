@@ -44,7 +44,7 @@ public sealed class TeleportHubSceneSpec
             await arenaRunner.AwaitIdleFrame();
 
             var arena = arenaRunner.Scene();
-            AssertInt(arena.GetChildren().OfType<Pawn>().Count(pawn => pawn.Faction == Faction.Player)).IsEqual(1);
+            AssertInt(arena.GetChildren().OfType<Pawn>().Count(pawn => pawn.Faction == Faction.Ally)).IsEqual(1);
             AssertInt(arena.GetChildren().OfType<Pawn>().Count(pawn => pawn.Faction == Faction.Enemy)).IsGreaterEqual(1);
 
             var returnPad = arena.GetChildren().OfType<TeleportPad>().Single();

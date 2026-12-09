@@ -10,6 +10,7 @@
 [ext_resource type="Script" uid="uid://st0g6q5mel75" path="res://scenes/combat/HurtboxCenter.cs" id="hurtbox_center"]
 [ext_resource type="Script" uid="uid://c8fs1nvkthgvt" path="res://scenes/combat/MirroredHurtboxPolygon.cs" id="mirrored_polygon"]
 [ext_resource type="Script" uid="uid://ggm0yq3l6f0a" path="res://scenes/debug/PawnPreview.cs" id="pawn_preview"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/target_sensors.tscn" id="target_sensors"]
 [ext_resource type="Script" uid="uid://byw1tqnm3cqdl" path="res://scenes/weapons/WeaponEffects.cs" id="weapon_effects"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_2medl"]
@@ -82,5 +83,7 @@ disabled = true
 
 [node name="MainWeapon" parent="EquipmentManager" index="0"]
 InitialWeapon = 15
+
+[node name="TargetSensors" parent="." unique_id=199303072 instance=ExtResource("target_sensors")]
 
 [editable path="EquipmentManager"]

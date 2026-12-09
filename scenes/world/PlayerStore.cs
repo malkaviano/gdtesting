@@ -67,7 +67,7 @@ public sealed class PlayerStore
         ArgumentNullException.ThrowIfNull(player);
 
         string? normalizedTarget = NormalizeScenePath(targetScenePath);
-        if (player.Faction != Faction.Player
+        if (player.Faction != Faction.Ally
             || !player.IsAlive
             || normalizedTarget is null
             || !ResourceLoader.Exists(normalizedTarget))
@@ -323,7 +323,7 @@ public sealed class PlayerStore
     {
         foreach (Pawn pawn in sceneRoot.GetChildren().OfType<Pawn>())
         {
-            if (pawn.Faction == Faction.Player && GodotObject.IsInstanceValid(pawn) && !pawn.IsQueuedForDeletion())
+            if (pawn.Faction == Faction.Ally && GodotObject.IsInstanceValid(pawn) && !pawn.IsQueuedForDeletion())
             {
                 return true;
             }

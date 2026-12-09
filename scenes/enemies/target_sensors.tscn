@@ -1,0 +1,33 @@
+[gd_scene format=3 uid="uid://bvfcxoksere7l"]
+
+[ext_resource type="Script" uid="uid://b3e4j2wpi17ej" path="res://scenes/enemies/TargetSensors.cs" id="script"]
+
+[sub_resource type="CircleShape2D" id="DetectCircle"]
+resource_local_to_scene = true
+radius = 150.0
+
+[sub_resource type="CircleShape2D" id="PursueCircle"]
+resource_local_to_scene = true
+radius = 240.0
+
+[node name="TargetSensors" type="Node2D" unique_id=1057422367]
+show_behind_parent = true
+script = ExtResource("script")
+
+[node name="DetectArea" type="Area2D" parent="." unique_id=1947934265]
+collision_layer = 0
+collision_mask = 4
+input_pickable = false
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="DetectArea" unique_id=419530423]
+shape = SubResource("DetectCircle")
+
+[node name="PursueArea" type="Area2D" parent="." unique_id=1176577696]
+collision_layer = 0
+collision_mask = 4
+input_pickable = false
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PursueArea" unique_id=1838700516]
+shape = SubResource("PursueCircle")

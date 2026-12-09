@@ -1,21 +1,40 @@
 using Godot;
 using GdTesting.Scenes.Combat;
 using GdTesting.Scenes.Pawns;
+using GdTesting.Simulation;
 using GdTesting.Simulation.AI;
 using GdTesting.Simulation.Pawns;
 
 namespace GdTesting.Scenes.Enemies;
 
 /// <summary>
-/// Base AI controller resolving the nearest hostile pawn and delegating attack-specific engagement checks.
+/// Base AI controller that keeps one hostile through detect/pursue hysteresis and delegates engagement checks.
 /// </summary>
 public abstract partial class EnemyController : PawnController
 {
-    public Pawn? TargetOverride { get; set; }
+    private readonly TargetTracker<Pawn> _targets = new();
+    private ITargetSensors? _sensors;
+
+    public override void Attach(Pawn pawn)
+    {
+        base.Attach(pawn);
+        _sensors = FindSensors(pawn)
+            ?? throw new InvalidOperationException(
+                $"Pawn '{pawn.Name}' requires a child node implementing {nameof(ITargetSensors)}.");
+        _sensors.ConfigureFor(pawn);
+        _targets.Clear();
+    }
 
     public override PawnIntent ReadIntent(Pawn pawn, double delta)
     {
-        Pawn? target = HostileTargetSensor.FindNearest(pawn, TargetOverride);
+        ITargetSensors sensors = _sensors
+            ?? throw new InvalidOperationException(
+                $"EnemyController on '{pawn.Name}' was used before {nameof(Attach)}.");
+
+        Pawn? target = _targets.Update(
+            isStillValid: candidate => IsTrackable(pawn, candidate),
+            isInPursueSensor: sensors.IsInPursueRange,
+            findNearestInDetectSensor: () => sensors.FindNearestDetected(pawn));
         if (target is null || !pawn.CanAttack)
         {
             return default;
@@ -39,4 +58,24 @@ public abstract partial class EnemyController : PawnController
         System.Numerics.Vector2 toTarget,
         PawnIntent intent,
         double delta);
+
+    private static ITargetSensors? FindSensors(Pawn pawn)
+    {
+        int childCount = pawn.GetChildCount();
+        for (int i = 0; i < childCount; i++)
+        {
+            if (pawn.GetChild(i) is ITargetSensors sensors)
+            {
+                return sensors;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool IsTrackable(Pawn self, Pawn candidate) =>
+        GodotObject.IsInstanceValid(candidate)
+        && !candidate.IsQueuedForDeletion()
+        && candidate.IsAlive
+        && self.Faction.IsHostileTo(candidate.Faction);
 }

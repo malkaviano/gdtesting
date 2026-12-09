@@ -8,6 +8,7 @@
 [ext_resource type="SpriteFrames" uid="uid://bcbwvb7eygj7i" path="res://assets/sprites/mage_frames.tres" id="frames"]
 [ext_resource type="Script" uid="uid://c15ipui1nvhwb" path="res://scenes/combat/SimpleHurtbox.cs" id="hurtbox"]
 [ext_resource type="Script" uid="uid://722um2qibq5w" path="res://scenes/pawns/Pawn.cs" id="pawn"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/target_sensors.tscn" id="target_sensors"]
 
 [sub_resource type="RectangleShape2D" id="Feet"]
 size = Vector2(12, 8)
@@ -59,6 +60,8 @@ script = ExtResource("caster")
 
 [node name="Main" parent="EquipmentManager" index="0"]
 InitialWeapon = 21
+
+[node name="TargetSensors" parent="." unique_id=2128384374 instance=ExtResource("target_sensors")]
 
 [connection signal="CastReleased" from="SpellCaster" to="Firebolt" method="Cast"]
 

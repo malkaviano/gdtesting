@@ -7,7 +7,7 @@ Testing architecture, commands, and conventions for C# gameplay code and Godot 4
 1. **Pure Simulation (`simulation/GdTesting.Simulation/` → `tests/GdTesting.Simulation.Tests/`, xUnit)**
    - Targets pure `.NET` (`net10.0`) with **zero** `GodotSharp` or Godot engine dependencies (use `System.Numerics.Vector2`, pure C# types).
    - Both `simulation/` and `tests/` contain `.gdignore` so Godot skips them during resource scanning.
-   - Put all deterministic gameplay rules here: movement math, facing resolution, explicit `WeaponCatalog` / `WeaponDefinition` / `WeaponId` definitions, weapon movesets (`Weapon` / `ConfiguredWeapon`), attack clocks in seconds (`PawnState`), projectiles (`ProjectileFlight`), health (`HealthState`), and AI policies (`ChaseAndStrikeBrain`).
+   - Put all deterministic gameplay rules here: movement math, facing resolution, explicit `WeaponCatalog` / `WeaponDefinition` / `WeaponId` definitions, weapon movesets (`Weapon` / `ConfiguredWeapon`), attack clocks in seconds (`PawnState`), projectiles (`ProjectileFlight`), health (`HealthState`), and AI policies (`ChaseAndStrikeBrain`, `TargetTracker<TTarget>`).
 
 2. **Scene Integration Specs (`specs/`, GdUnit4 in `GdTesting.csproj`)**
    - Runs inside a real headless Godot runtime via `gdUnit4.api`, `gdUnit4.test.adapter`, and `ISceneRunner.Load(...)`.

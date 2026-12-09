@@ -36,7 +36,7 @@ public sealed class PlayerSceneSpec
         AssertBool(gizmos.ShowAllDirectionsInEditor).IsFalse();
         AssertBool(gizmos.ShowGizmosInGame).IsFalse();
         AssertInt(controller.Loadout.Count).IsEqual(9);
-        AssertThat(player.Faction).IsEqual(Faction.Player);
+        AssertThat(player.Faction).IsEqual(Faction.Ally);
         AssertInt(player.MaxHealth).IsGreater(0);
         AssertInt(player.Health).IsEqual(player.MaxHealth);
         AssertThat(anim.Offset).IsEqual(new Vector2(0, -14));

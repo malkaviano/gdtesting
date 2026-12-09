@@ -16,8 +16,19 @@ public static class PhysicsLayers
 
     public static uint AttackMaskFor(Faction attackerFaction) => attackerFaction switch
     {
-        Faction.Player => EnemyHurtbox | Destroyable,
+        Faction.Ally => EnemyHurtbox | Destroyable,
         Faction.Enemy => AllyHurtbox | Destroyable,
+        _ => 0u,
+    };
+
+    /// <summary>
+    /// Body layer an observer monitors to notice hostile pawns.
+    /// Enemies watch <see cref="AllyBody"/> and allies watch <see cref="EnemyBody"/>.
+    /// </summary>
+    public static uint HostileBodyMaskFor(Faction observerFaction) => observerFaction switch
+    {
+        Faction.Ally => EnemyBody,
+        Faction.Enemy => AllyBody,
         _ => 0u,
     };
 }

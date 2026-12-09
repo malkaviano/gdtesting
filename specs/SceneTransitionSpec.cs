@@ -152,7 +152,7 @@ public sealed class SceneTransitionSpec
             AssertBool(GodotObject.IsInstanceValid(hub)).IsFalse();
             AssertBool(store.HasPendingPawnSnapshot).IsFalse();
 
-            Pawn[] arenaPlayers = arena.GetChildren().OfType<Pawn>().Where(p => p.Faction == Faction.Player).ToArray();
+            Pawn[] arenaPlayers = arena.GetChildren().OfType<Pawn>().Where(p => p.Faction == Faction.Ally).ToArray();
             AssertInt(arenaPlayers.Length).IsEqual(1);
             Pawn arenaPlayer = arenaPlayers[0];
             AssertObject(GameMaster.Instance.Player).IsSame(arenaPlayer);
@@ -193,7 +193,7 @@ public sealed class SceneTransitionSpec
             AssertBool(GodotObject.IsInstanceValid(arena)).IsFalse();
             AssertBool(store.HasPendingPawnSnapshot).IsFalse();
 
-            Pawn[] returnedPlayers = returnedHub.GetChildren().OfType<Pawn>().Where(p => p.Faction == Faction.Player).ToArray();
+            Pawn[] returnedPlayers = returnedHub.GetChildren().OfType<Pawn>().Where(p => p.Faction == Faction.Ally).ToArray();
             AssertInt(returnedPlayers.Length).IsEqual(1);
             Pawn returnedPlayer = returnedPlayers[0];
             AssertObject(GameMaster.Instance.Player).IsSame(returnedPlayer);

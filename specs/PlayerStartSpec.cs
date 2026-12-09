@@ -73,7 +73,7 @@ public sealed partial class PlayerStartSpec
             await runner.AwaitIdleFrame();
 
             Node root = runner.Scene();
-            Pawn[] players = root.GetChildren().OfType<Pawn>().Where(p => p.Faction == Faction.Player).ToArray();
+            Pawn[] players = root.GetChildren().OfType<Pawn>().Where(p => p.Faction == Faction.Ally).ToArray();
             AssertInt(players.Length).IsEqual(1);
             var start = root.GetNode<PlayerStart>(nameof(PlayerStart));
             AssertThat(players[0].GlobalPosition).IsEqual(start.GlobalPosition);

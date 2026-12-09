@@ -86,7 +86,7 @@ public partial class TeleportPad : Area2D, ISceneEntry
         if (_triggered
             || string.IsNullOrWhiteSpace(TargetScenePath)
             || body is not Pawn pawn
-            || pawn.Faction != Faction.Player
+            || pawn.Faction != Faction.Ally
             || !pawn.IsAlive)
         {
             return;
