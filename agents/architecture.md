@@ -46,9 +46,9 @@ Overview of the C# (`net10.0`) and Godot `4.7.2` Mono project structure, boundar
 ## Godot Project Settings (`project.godot`)
 
 - **Main scene (Hub):** `res://scenes/demo_world.tscn` (enemy-free hub with seven two-way `TeleportPad`s leading to individual arenas in `scenes/arenas/`).
-- **Viewport:** `320×180` px with `default_texture_filter=0` (nearest-neighbor crisp pixel rendering)
+- **Viewport:** `640×360` px with `default_texture_filter=0` (nearest-neighbor crisp pixel rendering). The default window is `1280×720`, an integer 2× scale of that base.
 - **Renderer & features:** `4.7`, `C#`, `Forward Plus`
-- **Player pawn (`scenes/player/player.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Ally`, `y_sort_enabled = true`, `texture_filter = 1`, `motion_mode = 1`), `AnimatedSprite2D` offset `(0, -14)`, child `PlayerCamera` (`Camera2D`) at `(0, -14)` starting at `zoom = (0.5, 0.5)` with mouse-wheel zoom clamped between `MinZoom = 0.5` and `MaxZoom = 1.0` and position smoothing enabled, an 8×7 px rectangular movement footprint, a capsule hurtbox (radius 8 px, height 26 px, centered at `(0, -12)`), and child `PlayerController`.
+- **Player pawn (`scenes/player/player.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Ally`, `y_sort_enabled = true`, `texture_filter = 1`, `motion_mode = 1`), `AnimatedSprite2D` offset `(0, -14)`, child `PlayerCamera` (`Camera2D`) at `(0, -14)` starting at `zoom = (1, 1)` with mouse-wheel zoom clamped between `MinZoom = 0.5` and `MaxZoom = 1.0` and position smoothing enabled, an 8×7 px rectangular movement footprint, a capsule hurtbox (radius 8 px, height 26 px, centered at `(0, -12)`), and child `PlayerController`.
 - **Brown bear pawn (`scenes/enemies/brown_bear.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Enemy`, `motion_mode = 1`), `AnimatedSprite2D` offset `(0, -17)`, an `OrientedHurtbox` with a side polygon that mirrors the muzzle about local X = 0 and a 34×37 px front/back capsule at `(0, -17.5)`, a shared `HurtboxCenter` at the same point, and child `MeleeChaseController`.
 - **Wolf pawn (`scenes/enemies/wolf.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Enemy`, `MoveSpeed = 52.0`, `MaxHealth = 2`, `motion_mode = 1`), `AnimatedSprite2D` offset `(0, -13)`, a horizontal `CollisionPolygon2D` and a vertical `CapsuleShape2D` selected by `OrientedHurtbox`, and child `MeleeChaseController`.
 - **Spider pawn (`scenes/enemies/spider.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Enemy`, `MoveSpeed = 42.0`, `MaxHealth = 2`, `motion_mode = 1`), top-down `AnimatedSprite2D` offset `(0, -10)`, a capsule footprint, a circular hurtbox (`radius = 10.0` at `(0, -10)`), and child `RangedChaseController`.
@@ -60,14 +60,14 @@ Overview of the C# (`net10.0`) and Godot `4.7.2` Mono project structure, boundar
 
 The editor numbers layers from 1. In scene files, `collision_layer` stores the bits an object belongs to, and `collision_mask` selects the layers it checks.
 
-| Editor layer | Name in `project.godot` | Bit value | Role in the scene layout |
-| --- | --- | ---: | --- |
-| 1 | `static` | 1 | Solid world geometry that blocks movement, including the barrel's `StaticBody2D`. |
-| 2 | `destroyable` | 2 | Damage-receiving area of a breakable prop, such as the barrel's `HurtboxArea`. |
-| 3 | `ally_body` | 4 | Physical body of a pawn on the player's side, used for movement collisions. |
-| 4 | `enemy_body` | 8 | Physical body of an enemy pawn, used for movement collisions. |
-| 5 | `ally_hurtbox` | 16 | Area on an allied pawn where an enemy attack can register a hit. |
-| 6 | `enemy_hurtbox` | 32 | Area on an enemy pawn where an allied attack can register a hit. |
+| Editor layer | Name in `project.godot` | Bit value | Role in the scene layout                                                          |
+| ------------ | ----------------------- | --------: | --------------------------------------------------------------------------------- |
+| 1            | `static`                |         1 | Solid world geometry that blocks movement, including the barrel's `StaticBody2D`. |
+| 2            | `destroyable`           |         2 | Damage-receiving area of a breakable prop, such as the barrel's `HurtboxArea`.    |
+| 3            | `ally_body`             |         4 | Physical body of a pawn on the player's side, used for movement collisions.       |
+| 4            | `enemy_body`            |         8 | Physical body of an enemy pawn, used for movement collisions.                     |
+| 5            | `ally_hurtbox`          |        16 | Area on an allied pawn where an enemy attack can register a hit.                  |
+| 6            | `enemy_hurtbox`         |        32 | Area on an enemy pawn where an allied attack can register a hit.                  |
 
 Each pawn defines its movement footprint and damage-receiving shapes independently. Its direct child `GeometryCollider` is the footprint used by the `CharacterBody2D` for movement. The body mask is `13` (`static | ally_body | enemy_body`). Its direct child `HurtboxArea` is an `Area2D` with its own damage-receiving shape or directional shapes. The area's mask is `0` because the attack initiates the query. The sibling `Hurtbox` component references the shapes inside that area. Combat centers and surface distances come from this component.
 

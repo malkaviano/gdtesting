@@ -95,7 +95,7 @@ InitialWeapon = 9
 
 [node name="Camera2D" type="Camera2D" parent="."]
 position = Vector2(0, -14)
-zoom = Vector2(0.5, 0.5)
+zoom = Vector2(1, 1)
 position_smoothing_enabled = true
 position_smoothing_speed = 8.0
 script = ExtResource("player_camera")
