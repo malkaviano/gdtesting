@@ -29,6 +29,7 @@ public sealed partial class PlayerStartSpec
         SpecScenes.WolfArena,
         SpecScenes.ZombieArena,
         SpecScenes.MageArena,
+        SpecScenes.VillageYard,
     ];
 
     [AfterTest]

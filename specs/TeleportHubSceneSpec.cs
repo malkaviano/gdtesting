@@ -23,7 +23,7 @@ public sealed class TeleportHubSceneSpec
     }
 
     [TestCase]
-    public async Task HubHasNoEnemiesAndSevenValidTwoWayArenaPads()
+    public async Task HubHasNoEnemiesAndEightValidTwoWayPads()
     {
         ISceneRunner hubRunner = ISceneRunner.Load(SpecScenes.Hub, autoFree: true);
         await hubRunner.AwaitIdleFrame();
@@ -32,8 +32,8 @@ public sealed class TeleportHubSceneSpec
         AssertInt(hub.GetChildren().OfType<Pawn>().Count(pawn => pawn.Faction == Faction.Enemy)).IsEqual(0);
 
         var pads = hub.GetChildren().OfType<TeleportPad>().ToArray();
-        AssertInt(pads.Length).IsEqual(7);
-        AssertInt(pads.Select(p => p.TargetScenePath).Distinct(StringComparer.OrdinalIgnoreCase).Count()).IsEqual(7);
+        AssertInt(pads.Length).IsEqual(8);
+        AssertInt(pads.Select(p => p.TargetScenePath).Distinct(StringComparer.OrdinalIgnoreCase).Count()).IsEqual(8);
 
         foreach (TeleportPad pad in pads)
         {
@@ -45,7 +45,17 @@ public sealed class TeleportHubSceneSpec
 
             var arena = arenaRunner.Scene();
             AssertInt(arena.GetChildren().OfType<Pawn>().Count(pawn => pawn.Faction == Faction.Ally)).IsEqual(1);
-            AssertInt(arena.GetChildren().OfType<Pawn>().Count(pawn => pawn.Faction == Faction.Enemy)).IsGreaterEqual(1);
+            bool isYard = pad.TargetScenePath == SpecScenes.VillageYard;
+            int enemies = arena.GetChildren().OfType<Pawn>().Count(pawn => pawn.Faction == Faction.Enemy);
+            if (isYard)
+            {
+                AssertInt(enemies).IsEqual(0);
+                AssertInt(arena.GetChildren().OfType<StaticBody2D>().Count()).IsGreater(0);
+            }
+            else
+            {
+                AssertInt(enemies).IsGreaterEqual(1);
+            }
 
             var returnPad = arena.GetChildren().OfType<TeleportPad>().Single();
             AssertString(returnPad.TargetScenePath).IsEqual(SpecScenes.Hub);

@@ -32,6 +32,7 @@ internal static class SpecScenes
     public const string WerewolfArena = "res://scenes/arenas/werewolf_arena.tscn";
     public const string WolfArena = "res://scenes/arenas/wolf_arena.tscn";
     public const string ZombieArena = "res://scenes/arenas/zombie_arena.tscn";
+    public const string VillageYard = "res://scenes/arenas/village_yard.tscn";
 }
 
 internal static class SceneNodeNames

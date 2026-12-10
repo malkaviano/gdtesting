@@ -59,3 +59,9 @@ position = Vector2(113, 55)
 TargetScenePath = "res://scenes/arenas/mage_arena.tscn"
 DestinationLabel = "Mage"
 PadTint = Color(0.7, 0.57, 0.91, 1)
+
+[node name="YardPad" parent="." instance=ExtResource("2_pad")]
+position = Vector2(160, 188)
+TargetScenePath = "res://scenes/arenas/village_yard.tscn"
+DestinationLabel = "Yard"
+PadTint = Color(0.72, 0.58, 0.36, 1)

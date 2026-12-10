@@ -45,7 +45,7 @@ Overview of the C# (`net10.0`) and Godot `4.7.2` Mono project structure, boundar
 
 ## Godot Project Settings (`project.godot`)
 
-- **Main scene (Hub):** `res://scenes/demo_world.tscn` (enemy-free hub with seven two-way `TeleportPad`s leading to individual arenas in `scenes/arenas/`).
+- **Main scene (Hub):** `res://scenes/demo_world.tscn` (enemy-free hub with eight two-way `TeleportPad`s leading to individual arenas in `scenes/arenas/`, including `village_yard.tscn` for the small ground marks and clutter).
 - **Viewport:** `640×360` px with `default_texture_filter=0` (nearest-neighbor crisp pixel rendering). The default window is `1280×720`, an integer 2× scale of that base.
 - **Renderer & features:** `4.7`, `C#`, `Forward Plus`
 - **Player pawn (`scenes/player/player.tscn`):** `Pawn` (`CharacterBody2D`, `Faction = Ally`, `y_sort_enabled = true`, `texture_filter = 1`, `motion_mode = 1`), `AnimatedSprite2D` offset `(0, -14)`, child `PlayerCamera` (`Camera2D`) at `(0, -14)` starting at `zoom = (1, 1)` with mouse-wheel zoom clamped between `MinZoom = 0.5` and `MaxZoom = 1.0` and position smoothing enabled, an 8×7 px rectangular movement footprint, a capsule hurtbox (radius 8 px, height 26 px, centered at `(0, -12)`), and child `PlayerController`.

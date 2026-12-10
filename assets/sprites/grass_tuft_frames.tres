@@ -1,0 +1,39 @@
+[gd_resource type="SpriteFrames" format=3 uid="uid://315dx5q44kgo"]
+
+[ext_resource type="Texture2D" uid="uid://divhnvbnd6xkr" path="res://assets/sprites/grass_tuft_16x16.png" id="atlas"]
+
+[sub_resource type="AtlasTexture" id="sway_0"]
+atlas = ExtResource("atlas")
+region = Rect2(0, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="sway_1"]
+atlas = ExtResource("atlas")
+region = Rect2(16, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="sway_2"]
+atlas = ExtResource("atlas")
+region = Rect2(32, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="sway_3"]
+atlas = ExtResource("atlas")
+region = Rect2(48, 0, 16, 16)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("sway_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("sway_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("sway_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("sway_3")
+}],
+"loop": 1,
+"name": &"sway",
+"speed": 4.0
+}]

@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://bi1aepu0mpt15"]
+
+[ext_resource type="SpriteFrames" uid="uid://315dx5q44kgo" path="res://assets/sprites/grass_tuft_frames.tres" id="frames"]
+
+[node name="GrassTuft" type="AnimatedSprite2D" unique_id=1890733819]
+z_index = -1
+texture_filter = 1
+sprite_frames = ExtResource("frames")
+animation = &"sway"
+autoplay = "sway"
+speed_scale = 0.5
+offset = Vector2(0, -8)
