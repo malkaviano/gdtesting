@@ -13,6 +13,13 @@
 [ext_resource type="PackedScene" path="res://scenes/props/fence_post.tscn" id="post"]
 [ext_resource type="PackedScene" path="res://scenes/props/grain_sack.tscn" id="sack"]
 [ext_resource type="PackedScene" path="res://scenes/props/stool.tscn" id="stool"]
+[ext_resource type="PackedScene" path="res://scenes/props/wattle_corner.tscn" id="wattle_corner"]
+[ext_resource type="PackedScene" path="res://scenes/props/wattle_straight.tscn" id="wattle_straight"]
+[ext_resource type="PackedScene" path="res://scenes/props/wattle_end.tscn" id="wattle_end"]
+[ext_resource type="PackedScene" path="res://scenes/props/field_gate_open.tscn" id="field_gate_open"]
+[ext_resource type="PackedScene" path="res://scenes/props/field_gate_closed.tscn" id="field_gate_closed"]
+[ext_resource type="PackedScene" path="res://scenes/props/haystack.tscn" id="haystack"]
+[ext_resource type="PackedScene" path="res://scenes/props/handcart.tscn" id="handcart"]
 
 [node name="VillageYard" type="Node2D" unique_id=1755340065]
 y_sort_enabled = true
@@ -291,3 +298,60 @@ position = Vector2(156, 200)
 
 [node name="Stool" parent="." unique_id=1481416692 instance=ExtResource("stool")]
 position = Vector2(176, 164)
+
+[node name="CartTrack1" parent="." instance=ExtResource("dirt")]
+position = Vector2(296, 188)
+
+[node name="CartTrack2" parent="." instance=ExtResource("dirt")]
+position = Vector2(301, 178)
+
+[node name="CartTrack3" parent="." instance=ExtResource("dirt")]
+position = Vector2(306, 169)
+
+[node name="CartTrack4" parent="." instance=ExtResource("dirt")]
+position = Vector2(309, 159)
+
+[node name="CartTrack5" parent="." instance=ExtResource("dirt")]
+position = Vector2(312, 149)
+
+[node name="CartTrack6" parent="." instance=ExtResource("dirt")]
+position = Vector2(313, 139)
+
+[node name="CartTrack7" parent="." instance=ExtResource("dirt")]
+position = Vector2(313, 130)
+
+[node name="CartTrack8" parent="." instance=ExtResource("dirt")]
+position = Vector2(316, 121)
+
+[node name="CartTrack9" parent="." instance=ExtResource("dirt")]
+position = Vector2(322, 114)
+
+[node name="CartTrack10" parent="." instance=ExtResource("dirt")]
+position = Vector2(331, 109)
+
+[node name="WattleTurn" parent="." instance=ExtResource("wattle_corner")]
+position = Vector2(152, 136)
+
+[node name="WestPanel" parent="." instance=ExtResource("wattle_straight")]
+position = Vector2(192, 136)
+
+[node name="ClosedFieldGate" parent="." instance=ExtResource("field_gate_closed")]
+position = Vector2(232, 136)
+
+[node name="MiddlePanel" parent="." instance=ExtResource("wattle_straight")]
+position = Vector2(272, 136)
+
+[node name="CartEntrance" parent="." instance=ExtResource("field_gate_open")]
+position = Vector2(312, 136)
+
+[node name="EastPanel" parent="." instance=ExtResource("wattle_straight")]
+position = Vector2(352, 136)
+
+[node name="WattleEnd" parent="." instance=ExtResource("wattle_end")]
+position = Vector2(388, 136)
+
+[node name="Haystack" parent="." instance=ExtResource("haystack")]
+position = Vector2(165, 123)
+
+[node name="Handcart" parent="." instance=ExtResource("handcart")]
+position = Vector2(343, 108)
