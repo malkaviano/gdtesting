@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/water_jug_16x16.png" id="tex"]
+
+[node name="WaterJug" type="Sprite2D"]
+texture_filter = 1
+offset = Vector2(0, -8)
+texture = ExtResource("tex")
