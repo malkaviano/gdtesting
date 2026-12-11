@@ -34,6 +34,7 @@
 [ext_resource type="PackedScene" path="res://scenes/props/wayside_shrine.tscn" id="shrine"]
 [ext_resource type="PackedScene" path="res://scenes/props/blacksmith_shop.tscn" id="smithy"]
 [ext_resource type="PackedScene" path="res://scenes/props/anvil.tscn" id="anvil"]
+[ext_resource type="PackedScene" path="res://scenes/props/chapel.tscn" id="chapel"]
 
 [node name="VillageYard" type="Node2D" unique_id=1755340065]
 y_sort_enabled = true
@@ -565,3 +566,23 @@ position = Vector2(634, 168)
 
 [node name="Anvil" parent="." instance=ExtResource("anvil")]
 position = Vector2(652, 202)
+
+[node name="ChapelTrack1" parent="." instance=ExtResource("dirt")]
+position = Vector2(82, 189)
+
+[node name="ChapelTrack2" parent="." instance=ExtResource("dirt")]
+position = Vector2(67, 181)
+flip_h = true
+
+[node name="ChapelTrack3" parent="." instance=ExtResource("dirt")]
+position = Vector2(52, 173)
+
+[node name="ChapelTrack4" parent="." instance=ExtResource("dirt")]
+position = Vector2(37, 165)
+flip_h = true
+
+[node name="ChapelTrack5" parent="." instance=ExtResource("dirt")]
+position = Vector2(23, 155)
+
+[node name="Chapel" parent="." instance=ExtResource("chapel")]
+position = Vector2(38, 148)
