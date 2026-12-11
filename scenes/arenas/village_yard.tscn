@@ -32,6 +32,8 @@
 [ext_resource type="PackedScene" path="res://scenes/props/bread_oven.tscn" id="oven"]
 [ext_resource type="PackedScene" path="res://scenes/props/notice_board.tscn" id="notice_board"]
 [ext_resource type="PackedScene" path="res://scenes/props/wayside_shrine.tscn" id="shrine"]
+[ext_resource type="PackedScene" path="res://scenes/props/blacksmith_shop.tscn" id="smithy"]
+[ext_resource type="PackedScene" path="res://scenes/props/anvil.tscn" id="anvil"]
 
 [node name="VillageYard" type="Node2D" unique_id=1755340065]
 y_sort_enabled = true
@@ -536,3 +538,30 @@ position = Vector2(423, 80)
 
 [node name="MarketStall" parent="." instance=ExtResource("market_stall")]
 position = Vector2(340, 251)
+
+[node name="SmithyTrack1" parent="." instance=ExtResource("dirt")]
+position = Vector2(546, 202)
+
+[node name="SmithyTrack2" parent="." instance=ExtResource("dirt")]
+position = Vector2(563, 200)
+flip_h = true
+
+[node name="SmithyTrack3" parent="." instance=ExtResource("dirt")]
+position = Vector2(580, 197)
+
+[node name="SmithyTrack4" parent="." instance=ExtResource("dirt")]
+position = Vector2(597, 193)
+flip_h = true
+
+[node name="SmithyTrack5" parent="." instance=ExtResource("dirt")]
+position = Vector2(612, 188)
+
+[node name="SmithyTrack6" parent="." instance=ExtResource("dirt")]
+position = Vector2(625, 182)
+flip_h = true
+
+[node name="BlacksmithShop" parent="." instance=ExtResource("smithy")]
+position = Vector2(634, 168)
+
+[node name="Anvil" parent="." instance=ExtResource("anvil")]
+position = Vector2(652, 202)

@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/anvil_24x24.png" id="anvil"]
+
+[node name="Anvil" type="StaticBody2D"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+texture = ExtResource("anvil")
+offset = Vector2(0, -12)
+
+[node name="GeometryCollider" type="CollisionPolygon2D" parent="."]
+polygon = PackedVector2Array(-10, -5, -6, -8, 7, -8, 11, -6, 11, -3, 7, 0, -8, 0, -10, -2)
