@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Texture2D" path="res://assets/sprites/chapel_112x104.png" id="chapel"]
+[ext_resource type="SpriteFrames" path="res://assets/sprites/wool_banner_frames.tres" id="banner"]
 
 [node name="Chapel" type="StaticBody2D"]
 y_sort_enabled = true
@@ -13,6 +14,14 @@ texture = ExtResource("chapel")
 offset = Vector2(-24, -52)
 region_enabled = true
 region_rect = Rect2(0, 0, 56, 104)
+
+[node name="WoolBanner" type="AnimatedSprite2D" parent="WestFrontage"]
+position = Vector2(-34, -44)
+texture_filter = 1
+sprite_frames = ExtResource("banner")
+animation = &"billow"
+autoplay = "billow"
+offset = Vector2(0, 16)
 
 [node name="EastFrontage" type="Sprite2D" parent="."]
 texture_filter = 1

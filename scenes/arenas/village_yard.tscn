@@ -15,6 +15,7 @@
 [ext_resource type="PackedScene" path="res://scenes/props/handcart.tscn" id="handcart"]
 [ext_resource type="PackedScene" path="res://scenes/props/haystack.tscn" id="haystack"]
 [ext_resource type="PackedScene" uid="uid://bfjtyle3je2my" path="res://scenes/props/inn_frontage.tscn" id="inn"]
+[ext_resource type="PackedScene" path="res://scenes/props/mill_wheel.tscn" id="mill_wheel"]
 [ext_resource type="PackedScene" path="res://scenes/props/water_jug.tscn" id="jug"]
 [ext_resource type="PackedScene" path="res://scenes/props/chopped_log.tscn" id="log"]
 [ext_resource type="PackedScene" path="res://scenes/props/market_stall.tscn" id="market_stall"]
@@ -632,3 +633,6 @@ position = Vector2(768, 173)
 
 [node name="InnBench" parent="." unique_id=203585685 instance=ExtResource("bench")]
 position = Vector2(738, 181)
+
+[node name="MillWheel" parent="." instance=ExtResource("mill_wheel")]
+position = Vector2(570, 264)

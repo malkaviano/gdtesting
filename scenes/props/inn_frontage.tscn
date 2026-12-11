@@ -3,6 +3,24 @@
 [ext_resource type="Texture2D" uid="uid://bna2d1uuidbg4" path="res://assets/sprites/inn_frontage_128x96.png" id="inn"]
 [ext_resource type="Texture2D" uid="uid://bqqex6tpyfwm0" path="res://assets/sprites/inn_mug_sign_20x22.png" id="sign"]
 
+[sub_resource type="Animation" id="reset"]
+resource_name = "RESET"
+length = 0.0
+tracks/0/type = "value"
+tracks/0/path = NodePath("EastFrontage/MugSign:skew")
+tracks/0/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [0.0]}
+
+[sub_resource type="Animation" id="swing"]
+resource_name = "swing"
+length = 2.0
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/path = NodePath("EastFrontage/MugSign:skew")
+tracks/0/keys = {"times": PackedFloat32Array(0, 0.125, 0.25, 0.375, 0.75, 0.875, 1, 1.125, 1.25, 1.375, 1.75, 1.875), "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1), "update": 1, "values": [0.0, 0.046, 0.091, 0.137, 0.091, 0.046, 0.0, -0.046, -0.091, -0.137, -0.091, -0.046]}
+
+[sub_resource type="AnimationLibrary" id="sign_library"]
+_data = {&"RESET": SubResource("reset"), &"swing": SubResource("swing")}
+
 [node name="InnFrontage" type="StaticBody2D" unique_id=802019707]
 y_sort_enabled = true
 collision_mask = 0
@@ -27,6 +45,10 @@ texture_filter = 1
 position = Vector2(21, -44)
 texture = ExtResource("sign")
 offset = Vector2(0, 11)
+
+[node name="SignAnimation" type="AnimationPlayer" parent="."]
+libraries = {&"": SubResource("sign_library")}
+autoplay = "swing"
 
 [node name="GeometryCollider" type="CollisionPolygon2D" parent="." unique_id=736307436]
 polygon = PackedVector2Array(-58, -2, -58, -10, -49, -18, 57, -18, 58, -12, 41, -1, 33, -1, 33, 0, 7, 0, 7, -1)

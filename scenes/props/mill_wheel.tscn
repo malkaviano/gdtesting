@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="SpriteFrames" path="res://assets/sprites/mill_wheel_frames.tres" id="wheel"]
+[ext_resource type="SpriteFrames" path="res://assets/sprites/millrace_frames.tres" id="water"]
+
+[node name="MillWheel" type="StaticBody2D"]
+y_sort_enabled = true
+collision_layer = 1
+collision_mask = 0
+
+[node name="Millrace" type="AnimatedSprite2D" parent="."]
+z_index = -1
+texture_filter = 1
+sprite_frames = ExtResource("water")
+animation = &"flow"
+autoplay = "flow"
+offset = Vector2(0, -24)
+
+[node name="Wheel" type="AnimatedSprite2D" parent="."]
+position = Vector2(0, -7)
+texture_filter = 1
+sprite_frames = ExtResource("wheel")
+animation = &"turn"
+autoplay = "turn"
+offset = Vector2(0, -17)
+
+[node name="GeometryCollider" type="CollisionPolygon2D" parent="."]
+polygon = PackedVector2Array(-32, -15, 17, -25, 32, -23, 32, -11, -19, 0, -32, -3)
