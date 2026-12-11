@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/woodshed_back_48x32.png" id="wall"]
+[ext_resource type="Texture2D" path="res://assets/sprites/woodshed_front_48x32.png" id="frame"]
+
+[sub_resource type="RectangleShape2D" id="wall_footprint"]
+size = Vector2(38, 4)
+
+[sub_resource type="RectangleShape2D" id="post_footprint"]
+size = Vector2(4, 4)
+
+[node name="Woodshed" type="Node2D"]
+y_sort_enabled = true
+
+[node name="BackWall" type="StaticBody2D" parent="."]
+position = Vector2(0, -13)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="BackWall"]
+texture_filter = 1
+texture = ExtResource("wall")
+offset = Vector2(0, -3)
+
+[node name="WallFoot" type="CollisionShape2D" parent="BackWall"]
+position = Vector2(2, -2)
+shape = SubResource("wall_footprint")
+
+[node name="FrontPosts" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="FrontPosts"]
+texture_filter = 1
+texture = ExtResource("frame")
+offset = Vector2(0, -16)
+
+[node name="LeftFoot" type="CollisionShape2D" parent="FrontPosts"]
+position = Vector2(-20, -2)
+shape = SubResource("post_footprint")
+
+[node name="RightFoot" type="CollisionShape2D" parent="FrontPosts"]
+position = Vector2(18, -2)
+shape = SubResource("post_footprint")

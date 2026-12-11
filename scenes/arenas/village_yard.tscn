@@ -28,6 +28,7 @@
 [ext_resource type="PackedScene" path="res://scenes/props/woodpile.tscn" id="woodpile"]
 [ext_resource type="PackedScene" path="res://scenes/props/market_stall.tscn" id="market_stall"]
 [ext_resource type="PackedScene" path="res://scenes/props/chicken_coop.tscn" id="chicken_coop"]
+[ext_resource type="PackedScene" path="res://scenes/props/woodshed.tscn" id="woodshed"]
 
 [node name="VillageYard" type="Node2D" unique_id=1755340065]
 y_sort_enabled = true
@@ -517,6 +518,9 @@ position = Vector2(503, 137)
 
 [node name="Woodpile" parent="." instance=ExtResource("woodpile")]
 position = Vector2(431, 123)
+
+[node name="Woodshed" parent="." instance=ExtResource("woodshed")]
+position = Vector2(423, 80)
 
 [node name="MarketStall" parent="." instance=ExtResource("market_stall")]
 position = Vector2(340, 251)
