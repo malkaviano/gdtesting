@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/wayside_shrine_24x40.png" id="shrine"]
+
+[node name="WaysideShrine" type="StaticBody2D"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+texture = ExtResource("shrine")
+offset = Vector2(0, -20)
+
+[node name="GeometryCollider" type="CollisionPolygon2D" parent="."]
+polygon = PackedVector2Array(-11, -7, -6, -10, 7, -10, 11, -8, 11, -4, 7, 0, -7, 0, -11, -2)
