@@ -22,6 +22,8 @@
 [ext_resource type="PackedScene" path="res://scenes/props/handcart.tscn" id="handcart"]
 [ext_resource type="PackedScene" path="res://scenes/props/well_curb.tscn" id="well"]
 [ext_resource type="PackedScene" path="res://scenes/props/water_jug.tscn" id="jug"]
+[ext_resource type="PackedScene" path="res://scenes/props/water_trough.tscn" id="trough"]
+[ext_resource type="PackedScene" path="res://scenes/props/dry_stone_wall.tscn" id="wall"]
 
 [node name="VillageYard" type="Node2D" unique_id=1755340065]
 y_sort_enabled = true
@@ -482,3 +484,9 @@ position = Vector2(490, 202)
 
 [node name="WaterJug" parent="." instance=ExtResource("jug")]
 position = Vector2(519, 207)
+
+[node name="WaterTrough" parent="." instance=ExtResource("trough")]
+position = Vector2(400, 171)
+
+[node name="DryStoneWall" parent="." instance=ExtResource("wall")]
+position = Vector2(502, 239)

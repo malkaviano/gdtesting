@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/water_trough_48x16.png" id="tex"]
+
+[node name="WaterTrough" type="StaticBody2D"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+offset = Vector2(0, -8)
+texture = ExtResource("tex")
+
+[node name="GeometryCollider" type="CollisionPolygon2D" parent="."]
+polygon = PackedVector2Array(-21, -7, 18, -11, 21, -9, 20, -5, 15, -3, -15, 0, -20, -1)
