@@ -30,6 +30,7 @@
 [ext_resource type="PackedScene" path="res://scenes/props/chicken_coop.tscn" id="chicken_coop"]
 [ext_resource type="PackedScene" path="res://scenes/props/woodshed.tscn" id="woodshed"]
 [ext_resource type="PackedScene" path="res://scenes/props/bread_oven.tscn" id="oven"]
+[ext_resource type="PackedScene" path="res://scenes/props/notice_board.tscn" id="notice_board"]
 
 [node name="VillageYard" type="Node2D" unique_id=1755340065]
 y_sort_enabled = true
@@ -308,6 +309,9 @@ position = Vector2(461, 200)
 
 [node name="Stool" parent="." unique_id=1481416692 instance=ExtResource("stool")]
 position = Vector2(176, 164)
+
+[node name="NoticeBoard" parent="." instance=ExtResource("notice_board")]
+position = Vector2(142, 182)
 
 [node name="CartTrack1" parent="." instance=ExtResource("dirt")]
 position = Vector2(296, 188)
