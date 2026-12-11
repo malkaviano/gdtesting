@@ -1,0 +1,40 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/market_stall_48x40.png" id="frame"]
+[ext_resource type="PackedScene" path="res://scenes/props/trestle_table.tscn" id="counter"]
+
+[sub_resource type="RectangleShape2D" id="post_footprint"]
+size = Vector2(4, 4)
+
+[node name="MarketStall" type="Node2D"]
+y_sort_enabled = true
+
+[node name="Posts" type="StaticBody2D" parent="."]
+position = Vector2(0, -15)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="Posts"]
+texture_filter = 1
+texture = ExtResource("frame")
+offset = Vector2(0, -4.5)
+region_enabled = true
+region_rect = Rect2(0, 16, 48, 9)
+
+[node name="LeftFoot" type="CollisionShape2D" parent="Posts"]
+position = Vector2(-18, -2)
+shape = SubResource("post_footprint")
+
+[node name="RightFoot" type="CollisionShape2D" parent="Posts"]
+position = Vector2(18, -2)
+shape = SubResource("post_footprint")
+
+[node name="Awning" type="Sprite2D" parent="."]
+position = Vector2(0, -6)
+texture_filter = 1
+texture = ExtResource("frame")
+offset = Vector2(0, -26)
+region_enabled = true
+region_rect = Rect2(0, 0, 48, 16)
+
+[node name="Counter" parent="." instance=ExtResource("counter")]
