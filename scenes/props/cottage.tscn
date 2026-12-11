@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/cottage_80x80.png" id="tex"]
+
+[node name="Cottage" type="StaticBody2D"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+offset = Vector2(0, -40)
+texture = ExtResource("tex")
+
+[node name="GeometryCollider" type="CollisionPolygon2D" parent="."]
+polygon = PackedVector2Array(-34, -4, -8, -17, 31, -15, 32, -13, 6, 0, -34, -2)

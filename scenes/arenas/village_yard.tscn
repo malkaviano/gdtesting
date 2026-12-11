@@ -24,6 +24,8 @@
 [ext_resource type="PackedScene" path="res://scenes/props/water_jug.tscn" id="jug"]
 [ext_resource type="PackedScene" path="res://scenes/props/water_trough.tscn" id="trough"]
 [ext_resource type="PackedScene" path="res://scenes/props/dry_stone_wall.tscn" id="wall"]
+[ext_resource type="PackedScene" path="res://scenes/props/cottage.tscn" id="cottage"]
+[ext_resource type="PackedScene" path="res://scenes/props/woodpile.tscn" id="woodpile"]
 
 [node name="VillageYard" type="Node2D" unique_id=1755340065]
 y_sort_enabled = true
@@ -490,3 +492,23 @@ position = Vector2(400, 171)
 
 [node name="DryStoneWall" parent="." instance=ExtResource("wall")]
 position = Vector2(502, 239)
+
+[node name="DoorstepTrack1" parent="." instance=ExtResource("dirt")]
+position = Vector2(489, 165)
+
+[node name="DoorstepTrack2" parent="." instance=ExtResource("dirt")]
+position = Vector2(486, 156)
+flip_h = true
+
+[node name="DoorstepTrack3" parent="." instance=ExtResource("dirt")]
+position = Vector2(485, 146)
+
+[node name="DoorstepTrack4" parent="." instance=ExtResource("dirt")]
+position = Vector2(486, 136)
+flip_h = true
+
+[node name="Cottage" parent="." instance=ExtResource("cottage")]
+position = Vector2(503, 137)
+
+[node name="Woodpile" parent="." instance=ExtResource("woodpile")]
+position = Vector2(431, 123)
