@@ -1,15 +1,25 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cafvp4g1krsko"]
 
-[ext_resource type="Texture2D" path="res://assets/sprites/cottage_112x80.png" id="tex"]
+[ext_resource type="Texture2D" uid="uid://d3lud81f5r2yt" path="res://assets/sprites/cottage_112x80.png" id="tex"]
 
-[node name="Cottage" type="StaticBody2D"]
-collision_layer = 1
+[node name="Cottage" type="StaticBody2D" unique_id=1133462610]
+y_sort_enabled = true
 collision_mask = 0
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
+[node name="WestFrontage" type="Sprite2D" parent="." unique_id=920704177]
 texture_filter = 1
-offset = Vector2(7, -40)
 texture = ExtResource("tex")
+offset = Vector2(-21, -40)
+region_enabled = true
+region_rect = Rect2(0, 0, 56, 80)
 
-[node name="GeometryCollider" type="CollisionPolygon2D" parent="."]
-polygon = PackedVector2Array(-41, -4, -4, -17, 51, -15, 52, -13, 16, 0, -41, -2)
+[node name="EastFrontage" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -18)
+texture = ExtResource("tex")
+offset = Vector2(35, -22)
+region_enabled = true
+region_rect = Rect2(56, 0, 56, 80)
+
+[node name="GeometryCollider" type="CollisionPolygon2D" parent="." unique_id=244380057]
+polygon = PackedVector2Array(-39, -9, -29, -17, 52, -22, 52, -13, 16, 0, -41, -2)

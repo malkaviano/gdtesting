@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/bench_40x16.png" id="bench"]
+
+[sub_resource type="RectangleShape2D" id="footprint"]
+size = Vector2(36, 5)
+
+[node name="Bench" type="StaticBody2D"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+texture = ExtResource("bench")
+offset = Vector2(0, -8)
+
+[node name="GeometryCollider" type="CollisionShape2D" parent="."]
+position = Vector2(-1, -2.5)
+shape = SubResource("footprint")

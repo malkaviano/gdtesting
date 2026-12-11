@@ -1,40 +1,42 @@
 [gd_scene format=3 uid="uid://c0kkih57u2ug2"]
 
+[ext_resource type="PackedScene" path="res://scenes/props/anvil.tscn" id="anvil"]
+[ext_resource type="PackedScene" path="res://scenes/props/bench.tscn" id="bench"]
 [ext_resource type="PackedScene" path="res://scenes/props/bucket.tscn" id="bucket"]
+[ext_resource type="PackedScene" path="res://scenes/props/chapel.tscn" id="chapel"]
+[ext_resource type="PackedScene" path="res://scenes/props/chicken_coop.tscn" id="chicken_coop"]
+[ext_resource type="PackedScene" uid="uid://cafvp4g1krsko" path="res://scenes/props/cottage.tscn" id="cottage"]
 [ext_resource type="PackedScene" path="res://scenes/props/crate.tscn" id="crate"]
 [ext_resource type="PackedScene" path="res://scenes/props/dirt_patch.tscn" id="dirt"]
+[ext_resource type="PackedScene" path="res://scenes/props/field_gate_closed.tscn" id="field_gate_closed"]
+[ext_resource type="PackedScene" path="res://scenes/props/field_gate_open.tscn" id="field_gate_open"]
 [ext_resource type="PackedScene" path="res://scenes/props/weed_flower.tscn" id="flower"]
 [ext_resource type="PackedScene" uid="uid://bi1aepu0mpt15" path="res://scenes/props/grass_tuft.tscn" id="grass"]
+[ext_resource type="PackedScene" path="res://scenes/props/handcart.tscn" id="handcart"]
+[ext_resource type="PackedScene" path="res://scenes/props/haystack.tscn" id="haystack"]
+[ext_resource type="PackedScene" uid="uid://bfjtyle3je2my" path="res://scenes/props/inn_frontage.tscn" id="inn"]
+[ext_resource type="PackedScene" path="res://scenes/props/water_jug.tscn" id="jug"]
 [ext_resource type="PackedScene" path="res://scenes/props/chopped_log.tscn" id="log"]
+[ext_resource type="PackedScene" path="res://scenes/props/market_stall.tscn" id="market_stall"]
 [ext_resource type="PackedScene" path="res://scenes/props/milestone.tscn" id="milestone"]
+[ext_resource type="PackedScene" path="res://scenes/props/notice_board.tscn" id="notice_board"]
+[ext_resource type="PackedScene" path="res://scenes/props/bread_oven.tscn" id="oven"]
 [ext_resource type="PackedScene" uid="uid://trgj33twqb8y" path="res://scenes/world/teleport_pad.tscn" id="pad"]
 [ext_resource type="PackedScene" path="res://scenes/props/pebble_cluster.tscn" id="pebbles"]
 [ext_resource type="Script" uid="uid://b3vkkhb5082fm" path="res://scenes/world/PlayerStart.cs" id="player_start"]
 [ext_resource type="PackedScene" path="res://scenes/props/fence_post.tscn" id="post"]
 [ext_resource type="PackedScene" path="res://scenes/props/grain_sack.tscn" id="sack"]
-[ext_resource type="PackedScene" path="res://scenes/props/stool.tscn" id="stool"]
-[ext_resource type="PackedScene" path="res://scenes/props/wattle_corner.tscn" id="wattle_corner"]
-[ext_resource type="PackedScene" path="res://scenes/props/wattle_straight.tscn" id="wattle_straight"]
-[ext_resource type="PackedScene" path="res://scenes/props/wattle_end.tscn" id="wattle_end"]
-[ext_resource type="PackedScene" path="res://scenes/props/field_gate_open.tscn" id="field_gate_open"]
-[ext_resource type="PackedScene" path="res://scenes/props/field_gate_closed.tscn" id="field_gate_closed"]
-[ext_resource type="PackedScene" path="res://scenes/props/haystack.tscn" id="haystack"]
-[ext_resource type="PackedScene" path="res://scenes/props/handcart.tscn" id="handcart"]
-[ext_resource type="PackedScene" path="res://scenes/props/well_curb.tscn" id="well"]
-[ext_resource type="PackedScene" path="res://scenes/props/water_jug.tscn" id="jug"]
-[ext_resource type="PackedScene" path="res://scenes/props/water_trough.tscn" id="trough"]
-[ext_resource type="PackedScene" path="res://scenes/props/dry_stone_wall.tscn" id="wall"]
-[ext_resource type="PackedScene" path="res://scenes/props/cottage.tscn" id="cottage"]
-[ext_resource type="PackedScene" path="res://scenes/props/woodpile.tscn" id="woodpile"]
-[ext_resource type="PackedScene" path="res://scenes/props/market_stall.tscn" id="market_stall"]
-[ext_resource type="PackedScene" path="res://scenes/props/chicken_coop.tscn" id="chicken_coop"]
-[ext_resource type="PackedScene" path="res://scenes/props/woodshed.tscn" id="woodshed"]
-[ext_resource type="PackedScene" path="res://scenes/props/bread_oven.tscn" id="oven"]
-[ext_resource type="PackedScene" path="res://scenes/props/notice_board.tscn" id="notice_board"]
 [ext_resource type="PackedScene" path="res://scenes/props/wayside_shrine.tscn" id="shrine"]
 [ext_resource type="PackedScene" path="res://scenes/props/blacksmith_shop.tscn" id="smithy"]
-[ext_resource type="PackedScene" path="res://scenes/props/anvil.tscn" id="anvil"]
-[ext_resource type="PackedScene" path="res://scenes/props/chapel.tscn" id="chapel"]
+[ext_resource type="PackedScene" path="res://scenes/props/stool.tscn" id="stool"]
+[ext_resource type="PackedScene" path="res://scenes/props/water_trough.tscn" id="trough"]
+[ext_resource type="PackedScene" path="res://scenes/props/dry_stone_wall.tscn" id="wall"]
+[ext_resource type="PackedScene" path="res://scenes/props/wattle_corner.tscn" id="wattle_corner"]
+[ext_resource type="PackedScene" path="res://scenes/props/wattle_end.tscn" id="wattle_end"]
+[ext_resource type="PackedScene" path="res://scenes/props/wattle_straight.tscn" id="wattle_straight"]
+[ext_resource type="PackedScene" path="res://scenes/props/well_curb.tscn" id="well"]
+[ext_resource type="PackedScene" path="res://scenes/props/woodpile.tscn" id="woodpile"]
+[ext_resource type="PackedScene" path="res://scenes/props/woodshed.tscn" id="woodshed"]
 
 [node name="VillageYard" type="Node2D" unique_id=1755340065]
 y_sort_enabled = true
@@ -314,275 +316,319 @@ position = Vector2(461, 200)
 [node name="Stool" parent="." unique_id=1481416692 instance=ExtResource("stool")]
 position = Vector2(176, 164)
 
-[node name="NoticeBoard" parent="." instance=ExtResource("notice_board")]
+[node name="NoticeBoard" parent="." unique_id=2056889665 instance=ExtResource("notice_board")]
 position = Vector2(142, 182)
 
-[node name="WaysideShrine" parent="." instance=ExtResource("shrine")]
+[node name="WaysideShrine" parent="." unique_id=1086056987 instance=ExtResource("shrine")]
 position = Vector2(88, 245)
 
-[node name="CartTrack1" parent="." instance=ExtResource("dirt")]
+[node name="CartTrack1" parent="." unique_id=1721861572 instance=ExtResource("dirt")]
 position = Vector2(296, 188)
 
-[node name="CartTrack2" parent="." instance=ExtResource("dirt")]
+[node name="CartTrack2" parent="." unique_id=1976362797 instance=ExtResource("dirt")]
 position = Vector2(301, 178)
 
-[node name="CartTrack3" parent="." instance=ExtResource("dirt")]
+[node name="CartTrack3" parent="." unique_id=782184844 instance=ExtResource("dirt")]
 position = Vector2(306, 169)
 
-[node name="CartTrack4" parent="." instance=ExtResource("dirt")]
+[node name="CartTrack4" parent="." unique_id=135417648 instance=ExtResource("dirt")]
 position = Vector2(309, 159)
 
-[node name="CartTrack5" parent="." instance=ExtResource("dirt")]
+[node name="CartTrack5" parent="." unique_id=26840936 instance=ExtResource("dirt")]
 position = Vector2(312, 149)
 
-[node name="CartTrack6" parent="." instance=ExtResource("dirt")]
+[node name="CartTrack6" parent="." unique_id=2027496744 instance=ExtResource("dirt")]
 position = Vector2(313, 139)
 
-[node name="CartTrack7" parent="." instance=ExtResource("dirt")]
+[node name="CartTrack7" parent="." unique_id=1950168599 instance=ExtResource("dirt")]
 position = Vector2(313, 130)
 
-[node name="CartTrack8" parent="." instance=ExtResource("dirt")]
+[node name="CartTrack8" parent="." unique_id=783088775 instance=ExtResource("dirt")]
 position = Vector2(316, 121)
 
-[node name="CartTrack9" parent="." instance=ExtResource("dirt")]
+[node name="CartTrack9" parent="." unique_id=2003040783 instance=ExtResource("dirt")]
 position = Vector2(322, 114)
 
-[node name="CartTrack10" parent="." instance=ExtResource("dirt")]
+[node name="CartTrack10" parent="." unique_id=965377899 instance=ExtResource("dirt")]
 position = Vector2(331, 109)
 
-[node name="WattleTurn" parent="." instance=ExtResource("wattle_corner")]
+[node name="WattleTurn" parent="." unique_id=684004643 instance=ExtResource("wattle_corner")]
 position = Vector2(152, 136)
 
-[node name="WestPanel" parent="." instance=ExtResource("wattle_straight")]
+[node name="WestPanel" parent="." unique_id=525528391 instance=ExtResource("wattle_straight")]
 position = Vector2(192, 136)
 
-[node name="ClosedFieldGate" parent="." instance=ExtResource("field_gate_closed")]
+[node name="ClosedFieldGate" parent="." unique_id=764966332 instance=ExtResource("field_gate_closed")]
 position = Vector2(232, 136)
 
-[node name="MiddlePanel" parent="." instance=ExtResource("wattle_straight")]
+[node name="MiddlePanel" parent="." unique_id=306645706 instance=ExtResource("wattle_straight")]
 position = Vector2(272, 136)
 
-[node name="CartEntrance" parent="." instance=ExtResource("field_gate_open")]
+[node name="CartEntrance" parent="." unique_id=918954745 instance=ExtResource("field_gate_open")]
 position = Vector2(312, 136)
 
-[node name="EastPanel" parent="." instance=ExtResource("wattle_straight")]
+[node name="EastPanel" parent="." unique_id=1009366132 instance=ExtResource("wattle_straight")]
 position = Vector2(352, 136)
 
-[node name="WattleEnd" parent="." instance=ExtResource("wattle_end")]
+[node name="WattleEnd" parent="." unique_id=594268388 instance=ExtResource("wattle_end")]
 position = Vector2(388, 136)
 
-[node name="Haystack" parent="." instance=ExtResource("haystack")]
+[node name="Haystack" parent="." unique_id=356447891 instance=ExtResource("haystack")]
 position = Vector2(165, 123)
 
-[node name="ChickenCoop" parent="." instance=ExtResource("chicken_coop")]
+[node name="ChickenCoop" parent="." unique_id=1370129660 instance=ExtResource("chicken_coop")]
 position = Vector2(235, 105)
 
-[node name="Handcart" parent="." instance=ExtResource("handcart")]
+[node name="Handcart" parent="." unique_id=705526433 instance=ExtResource("handcart")]
 position = Vector2(343, 108)
 
-[node name="WellSquareGround" type="Node2D" parent="."]
+[node name="WellSquareGround" type="Node2D" parent="." unique_id=42582514]
 position = Vector2(490, 202)
 
-[node name="Dirt1_1" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt1_1" parent="WellSquareGround" unique_id=1514602788 instance=ExtResource("dirt")]
 position = Vector2(-15, -29)
 
-[node name="Dirt1_2" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt1_2" parent="WellSquareGround" unique_id=28768057 instance=ExtResource("dirt")]
 position = Vector2(0, -30)
 flip_h = true
 
-[node name="Dirt1_3" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt1_3" parent="WellSquareGround" unique_id=592382141 instance=ExtResource("dirt")]
 position = Vector2(15, -27)
 
-[node name="Dirt2_1" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt2_1" parent="WellSquareGround" unique_id=1872269920 instance=ExtResource("dirt")]
 position = Vector2(-41, -19)
 flip_h = true
 
-[node name="Dirt2_2" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt2_2" parent="WellSquareGround" unique_id=1238304468 instance=ExtResource("dirt")]
 position = Vector2(-27, -21)
 
-[node name="Dirt2_3" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt2_3" parent="WellSquareGround" unique_id=566731737 instance=ExtResource("dirt")]
 position = Vector2(-13, -19)
 
-[node name="Dirt2_4" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt2_4" parent="WellSquareGround" unique_id=1433015941 instance=ExtResource("dirt")]
 position = Vector2(3, -19)
 flip_h = true
 
-[node name="Dirt2_5" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt2_5" parent="WellSquareGround" unique_id=400282311 instance=ExtResource("dirt")]
 position = Vector2(17, -19)
 
-[node name="Dirt2_6" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt2_6" parent="WellSquareGround" unique_id=1247381660 instance=ExtResource("dirt")]
 position = Vector2(31, -17)
 
-[node name="Dirt3_1" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt3_1" parent="WellSquareGround" unique_id=1987827507 instance=ExtResource("dirt")]
 position = Vector2(-59, -9)
 
-[node name="Dirt3_2" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt3_2" parent="WellSquareGround" unique_id=2104187998 instance=ExtResource("dirt")]
 position = Vector2(-44, -8)
 
-[node name="Dirt3_3" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt3_3" parent="WellSquareGround" unique_id=1699477897 instance=ExtResource("dirt")]
 position = Vector2(-30, -10)
 flip_h = true
 
-[node name="Dirt3_4" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt3_4" parent="WellSquareGround" unique_id=20689245 instance=ExtResource("dirt")]
 position = Vector2(-14, -9)
 
-[node name="Dirt3_5" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt3_5" parent="WellSquareGround" unique_id=988029902 instance=ExtResource("dirt")]
 position = Vector2(1, -9)
 
-[node name="Dirt3_6" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt3_6" parent="WellSquareGround" unique_id=880253560 instance=ExtResource("dirt")]
 position = Vector2(17, -8)
 flip_h = true
 
-[node name="Dirt3_7" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt3_7" parent="WellSquareGround" unique_id=1828016806 instance=ExtResource("dirt")]
 position = Vector2(33, -6)
 
-[node name="Dirt3_8" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt3_8" parent="WellSquareGround" unique_id=1082049730 instance=ExtResource("dirt")]
 position = Vector2(46, -5)
 
-[node name="Dirt4_1" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt4_1" parent="WellSquareGround" unique_id=1073043653 instance=ExtResource("dirt")]
 position = Vector2(-58, 2)
 
-[node name="Dirt4_2" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt4_2" parent="WellSquareGround" unique_id=505518881 instance=ExtResource("dirt")]
 position = Vector2(-43, 3)
 flip_h = true
 
-[node name="Dirt4_3" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt4_3" parent="WellSquareGround" unique_id=1742444819 instance=ExtResource("dirt")]
 position = Vector2(-27, 1)
 
-[node name="Dirt4_4" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt4_4" parent="WellSquareGround" unique_id=152792800 instance=ExtResource("dirt")]
 position = Vector2(-13, 2)
 
-[node name="Dirt4_5" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt4_5" parent="WellSquareGround" unique_id=285726832 instance=ExtResource("dirt")]
 position = Vector2(2, 3)
 flip_h = true
 
-[node name="Dirt4_6" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt4_6" parent="WellSquareGround" unique_id=123170142 instance=ExtResource("dirt")]
 position = Vector2(17, 3)
 
-[node name="Dirt4_7" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt4_7" parent="WellSquareGround" unique_id=803879193 instance=ExtResource("dirt")]
 position = Vector2(32, 4)
 
-[node name="Dirt4_8" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt4_8" parent="WellSquareGround" unique_id=877190331 instance=ExtResource("dirt")]
 position = Vector2(46, 6)
 flip_h = true
 
-[node name="Dirt5_1" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt5_1" parent="WellSquareGround" unique_id=884249120 instance=ExtResource("dirt")]
 position = Vector2(-40, 12)
 flip_h = true
 
-[node name="Dirt5_2" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt5_2" parent="WellSquareGround" unique_id=179477044 instance=ExtResource("dirt")]
 position = Vector2(-25, 13)
 
-[node name="Dirt5_3" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt5_3" parent="WellSquareGround" unique_id=2104996279 instance=ExtResource("dirt")]
 position = Vector2(-11, 12)
 
-[node name="Dirt5_4" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt5_4" parent="WellSquareGround" unique_id=1875013609 instance=ExtResource("dirt")]
 position = Vector2(4, 13)
 flip_h = true
 
-[node name="Dirt5_5" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt5_5" parent="WellSquareGround" unique_id=280179116 instance=ExtResource("dirt")]
 position = Vector2(20, 14)
 
-[node name="Dirt5_6" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt5_6" parent="WellSquareGround" unique_id=1362902147 instance=ExtResource("dirt")]
 position = Vector2(35, 15)
 
-[node name="Dirt6_1" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt6_1" parent="WellSquareGround" unique_id=309164595 instance=ExtResource("dirt")]
 position = Vector2(-21, 22)
 
-[node name="Dirt6_2" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt6_2" parent="WellSquareGround" unique_id=384476041 instance=ExtResource("dirt")]
 position = Vector2(-6, 23)
 
-[node name="Dirt6_3" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt6_3" parent="WellSquareGround" unique_id=1917255720 instance=ExtResource("dirt")]
 position = Vector2(8, 24)
 flip_h = true
 
-[node name="Dirt6_4" parent="WellSquareGround" instance=ExtResource("dirt")]
+[node name="Dirt6_4" parent="WellSquareGround" unique_id=1846117208 instance=ExtResource("dirt")]
 position = Vector2(22, 22)
 
-[node name="WellCurb" parent="." instance=ExtResource("well")]
+[node name="WellCurb" parent="." unique_id=1731459357 instance=ExtResource("well")]
 position = Vector2(490, 202)
 
-[node name="WaterJug" parent="." instance=ExtResource("jug")]
+[node name="WaterJug" parent="." unique_id=1664620688 instance=ExtResource("jug")]
 position = Vector2(519, 207)
 
-[node name="WaterTrough" parent="." instance=ExtResource("trough")]
+[node name="WaterTrough" parent="." unique_id=788483047 instance=ExtResource("trough")]
 position = Vector2(400, 171)
 
-[node name="DryStoneWall" parent="." instance=ExtResource("wall")]
+[node name="DryStoneWall" parent="." unique_id=2080028262 instance=ExtResource("wall")]
 position = Vector2(502, 239)
 
-[node name="DoorstepTrack1" parent="." instance=ExtResource("dirt")]
+[node name="DoorstepTrack1" parent="." unique_id=1055867364 instance=ExtResource("dirt")]
 position = Vector2(489, 165)
 
-[node name="DoorstepTrack2" parent="." instance=ExtResource("dirt")]
+[node name="DoorstepTrack2" parent="." unique_id=1612151172 instance=ExtResource("dirt")]
 position = Vector2(486, 156)
 flip_h = true
 
-[node name="DoorstepTrack3" parent="." instance=ExtResource("dirt")]
+[node name="DoorstepTrack3" parent="." unique_id=697701236 instance=ExtResource("dirt")]
 position = Vector2(485, 146)
 
-[node name="DoorstepTrack4" parent="." instance=ExtResource("dirt")]
+[node name="DoorstepTrack4" parent="." unique_id=1606897631 instance=ExtResource("dirt")]
 position = Vector2(486, 136)
 flip_h = true
 
-[node name="Cottage" parent="." instance=ExtResource("cottage")]
+[node name="Cottage" parent="." unique_id=1948499336 instance=ExtResource("cottage")]
 position = Vector2(503, 137)
 
-[node name="BreadOven" parent="." instance=ExtResource("oven")]
+[node name="BreadOven" parent="." unique_id=957620663 instance=ExtResource("oven")]
 position = Vector2(549, 171)
 
-[node name="Woodpile" parent="." instance=ExtResource("woodpile")]
+[node name="Woodpile" parent="." unique_id=1706160253 instance=ExtResource("woodpile")]
 position = Vector2(431, 123)
 
-[node name="Woodshed" parent="." instance=ExtResource("woodshed")]
+[node name="Woodshed" parent="." unique_id=788856014 instance=ExtResource("woodshed")]
 position = Vector2(423, 80)
 
-[node name="MarketStall" parent="." instance=ExtResource("market_stall")]
+[node name="MarketStall" parent="." unique_id=427792244 instance=ExtResource("market_stall")]
 position = Vector2(340, 251)
 
-[node name="SmithyTrack1" parent="." instance=ExtResource("dirt")]
+[node name="SmithyTrack1" parent="." unique_id=1310086798 instance=ExtResource("dirt")]
 position = Vector2(546, 202)
 
-[node name="SmithyTrack2" parent="." instance=ExtResource("dirt")]
+[node name="SmithyTrack2" parent="." unique_id=1800862816 instance=ExtResource("dirt")]
 position = Vector2(563, 200)
 flip_h = true
 
-[node name="SmithyTrack3" parent="." instance=ExtResource("dirt")]
+[node name="SmithyTrack3" parent="." unique_id=1394428705 instance=ExtResource("dirt")]
 position = Vector2(580, 197)
 
-[node name="SmithyTrack4" parent="." instance=ExtResource("dirt")]
+[node name="SmithyTrack4" parent="." unique_id=1292579987 instance=ExtResource("dirt")]
 position = Vector2(597, 193)
 flip_h = true
 
-[node name="SmithyTrack5" parent="." instance=ExtResource("dirt")]
+[node name="SmithyTrack5" parent="." unique_id=740526854 instance=ExtResource("dirt")]
 position = Vector2(612, 188)
 
-[node name="SmithyTrack6" parent="." instance=ExtResource("dirt")]
+[node name="SmithyTrack6" parent="." unique_id=899077613 instance=ExtResource("dirt")]
 position = Vector2(625, 182)
 flip_h = true
 
-[node name="BlacksmithShop" parent="." instance=ExtResource("smithy")]
+[node name="BlacksmithShop" parent="." unique_id=1543049804 instance=ExtResource("smithy")]
 position = Vector2(634, 168)
 
-[node name="Anvil" parent="." instance=ExtResource("anvil")]
+[node name="Anvil" parent="." unique_id=1357313969 instance=ExtResource("anvil")]
 position = Vector2(652, 202)
 
-[node name="ChapelTrack1" parent="." instance=ExtResource("dirt")]
+[node name="ChapelTrack1" parent="." unique_id=1430600836 instance=ExtResource("dirt")]
 position = Vector2(82, 189)
 
-[node name="ChapelTrack2" parent="." instance=ExtResource("dirt")]
+[node name="ChapelTrack2" parent="." unique_id=797761500 instance=ExtResource("dirt")]
 position = Vector2(67, 181)
 flip_h = true
 
-[node name="ChapelTrack3" parent="." instance=ExtResource("dirt")]
+[node name="ChapelTrack3" parent="." unique_id=907903832 instance=ExtResource("dirt")]
 position = Vector2(52, 173)
 
-[node name="ChapelTrack4" parent="." instance=ExtResource("dirt")]
+[node name="ChapelTrack4" parent="." unique_id=1102629875 instance=ExtResource("dirt")]
 position = Vector2(37, 165)
 flip_h = true
 
-[node name="ChapelTrack5" parent="." instance=ExtResource("dirt")]
+[node name="ChapelTrack5" parent="." unique_id=770689089 instance=ExtResource("dirt")]
 position = Vector2(23, 155)
 
-[node name="Chapel" parent="." instance=ExtResource("chapel")]
+[node name="Chapel" parent="." unique_id=296072805 instance=ExtResource("chapel")]
 position = Vector2(38, 148)
+
+[node name="InnTrack1" parent="." unique_id=1173800628 instance=ExtResource("dirt")]
+position = Vector2(622, 198)
+
+[node name="InnTrack2" parent="." unique_id=1741215046 instance=ExtResource("dirt")]
+position = Vector2(636, 207)
+flip_h = true
+
+[node name="InnTrack3" parent="." unique_id=449232017 instance=ExtResource("dirt")]
+position = Vector2(652, 214)
+
+[node name="InnTrack4" parent="." unique_id=1933777311 instance=ExtResource("dirt")]
+position = Vector2(671, 214)
+flip_h = true
+
+[node name="InnTrack5" parent="." unique_id=1479918510 instance=ExtResource("dirt")]
+position = Vector2(689, 210)
+
+[node name="InnTrack6" parent="." unique_id=1963448059 instance=ExtResource("dirt")]
+position = Vector2(707, 205)
+flip_h = true
+
+[node name="InnTrack7" parent="." unique_id=1772374513 instance=ExtResource("dirt")]
+position = Vector2(724, 199)
+
+[node name="InnTrack8" parent="." unique_id=23879358 instance=ExtResource("dirt")]
+position = Vector2(742, 193)
+flip_h = true
+
+[node name="InnTrack9" parent="." unique_id=367423489 instance=ExtResource("dirt")]
+position = Vector2(759, 189)
+
+[node name="InnTrack10" parent="." unique_id=1563265136 instance=ExtResource("dirt")]
+position = Vector2(775, 182)
+flip_h = true
+
+[node name="InnTrack11" parent="." unique_id=413727168 instance=ExtResource("dirt")]
+position = Vector2(788, 176)
+
+[node name="InnFrontage" parent="." unique_id=1239781685 instance=ExtResource("inn")]
+position = Vector2(768, 173)
+
+[node name="InnBench" parent="." unique_id=203585685 instance=ExtResource("bench")]
+position = Vector2(738, 181)

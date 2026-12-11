@@ -3,13 +3,24 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/chapel_112x104.png" id="chapel"]
 
 [node name="Chapel" type="StaticBody2D"]
+y_sort_enabled = true
 collision_layer = 1
 collision_mask = 0
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
+[node name="WestFrontage" type="Sprite2D" parent="."]
 texture_filter = 1
 texture = ExtResource("chapel")
-offset = Vector2(4, -52)
+offset = Vector2(-24, -52)
+region_enabled = true
+region_rect = Rect2(0, 0, 56, 104)
+
+[node name="EastFrontage" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -24)
+texture = ExtResource("chapel")
+offset = Vector2(32, -28)
+region_enabled = true
+region_rect = Rect2(56, 0, 56, 104)
 
 [node name="GeometryCollider" type="CollisionPolygon2D" parent="."]
 polygon = PackedVector2Array(-47, -3, -47, -8, -10, -27, 56, -27, 56, -21, 19, -2, -6, -2, -7, 0, -26, 0, -26, -2)
