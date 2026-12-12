@@ -23,6 +23,7 @@ internal static class SpecScenes
 
     public const string Barrel = "res://scenes/props/barrel.tscn";
     public const string Barrel24 = "res://scenes/props/barrel_24px.tscn";
+    public const string Crate = "res://scenes/props/crate.tscn";
     public const string TeleportPad = "res://scenes/world/teleport_pad.tscn";
 
     public const string BrownBearArena = "res://scenes/arenas/brown_bear_arena.tscn";

@@ -1,8 +1,8 @@
-"""Draw the small village ground marks and clutter from agents/goal.md.
+"""Draw village ground marks, clutter and crate debris.
 
-Grass and the flower keep a contact shadow. The other props sit on their bottom
-pixels with no shadow oval, so the collider stays on the ground. Grass is a
-4-frame sway strip. Every row is checked against its cell width.
+Grass, flowers and crate debris have contact shadows. Intact props sit on
+their bottom pixels so the collider stays on the ground. Grass uses a
+four-frame sway strip.
 """
 
 from pathlib import Path
@@ -264,6 +264,45 @@ def build_crate():
     ))
 
 
+def build_destroyed_crate():
+    # Keep the intact crate's foot pivot and leave room for the split diagonal brace.
+    image = Image.new("RGBA", (32, 24))
+    draw = ImageDraw.Draw(image)
+    draw.ellipse((3, 18, 28, 23), fill=SHADOW)
+    paint_pixels(draw, (
+        ".................h...",
+        "....a#..........#a#..",
+        "....hw#....h....#aw#.",
+        "...#awa#..#w#..haww#.",
+        "..#swaawss#ws##wwss#.",
+        ".#asssswwsssss#sw#s#.",
+        ".#w#s####ssssss#w#s#.",
+        "#hw#..h..##sh##wa#w#.",
+        "#aw#.#a#..#aw#sww##..",
+        "#wwa#haw##waawww##...",
+        "#hhhaaaaaaaawww##....",
+        "#awwwwwwwwwwwss#.....",
+        ".##############......",
+    ), 6, 11)
+    paint_pixels(draw, (
+        ".ha#......",
+        "#ahha#....",
+        ".#waaha#..",
+        "...#wwahaw",
+        ".....#ww#.",
+        ".......#..",
+    ), 0, 15)
+    paint_pixels(draw, (
+        "......ah#",
+        "....#haa#",
+        "..#haaw#.",
+        ".haww#...",
+        "aw##.....",
+    ), 22, 17)
+    paint_pixels(draw, ("hhaaawwwws#", "#wwwwsss##."), 19, 22)
+    return image
+
+
 def build_bucket():
     # The iron bail clears the open rim. Curved hoops taper with the staves.
     return image_from_rows((
@@ -408,6 +447,7 @@ def main():
         "weed_flower_16x16.png": build_weed_flower(),
         "grain_sack_24x24.png": build_grain_sack(),
         "crate_24x24.png": build_crate(),
+        "crate_destroyed_32x24.png": build_destroyed_crate(),
         "bucket_16x24.png": build_bucket(),
         "stool_24x16.png": build_stool(),
         "chopped_log_24x16.png": build_chopped_log(),
