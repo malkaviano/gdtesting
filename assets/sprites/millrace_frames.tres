@@ -1,6 +1,6 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://cjb6oreegt3x3"]
 
-[ext_resource type="Texture2D" path="res://assets/sprites/millrace_64x48.png" id="atlas"]
+[ext_resource type="Texture2D" uid="uid://dgnmp686jpvs0" path="res://assets/sprites/millrace_64x48.png" id="atlas"]
 
 [sub_resource type="AtlasTexture" id="frame_0"]
 atlas = ExtResource("atlas")
@@ -52,19 +52,44 @@ region = Rect2(704, 0, 64, 48)
 
 [resource]
 animations = [{
-"frames": [{"duration": 1.0, "texture": SubResource("frame_0")},
-{"duration": 1.0, "texture": SubResource("frame_1")},
-{"duration": 1.0, "texture": SubResource("frame_2")},
-{"duration": 1.0, "texture": SubResource("frame_3")},
-{"duration": 1.0, "texture": SubResource("frame_4")},
-{"duration": 1.0, "texture": SubResource("frame_5")},
-{"duration": 1.0, "texture": SubResource("frame_6")},
-{"duration": 1.0, "texture": SubResource("frame_7")},
-{"duration": 1.0, "texture": SubResource("frame_8")},
-{"duration": 1.0, "texture": SubResource("frame_9")},
-{"duration": 1.0, "texture": SubResource("frame_10")},
-{"duration": 1.0, "texture": SubResource("frame_11")}],
-"loop": true,
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("frame_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("frame_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("frame_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("frame_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("frame_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("frame_5")
+}, {
+"duration": 1.0,
+"texture": SubResource("frame_6")
+}, {
+"duration": 1.0,
+"texture": SubResource("frame_7")
+}, {
+"duration": 1.0,
+"texture": SubResource("frame_8")
+}, {
+"duration": 1.0,
+"texture": SubResource("frame_9")
+}, {
+"duration": 1.0,
+"texture": SubResource("frame_10")
+}, {
+"duration": 1.0,
+"texture": SubResource("frame_11")
+}],
+"loop": 1,
 "name": &"flow",
 "speed": 8.0
 }]

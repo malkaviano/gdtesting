@@ -16,3 +16,4 @@ script = ExtResource("controller")
 WalkOffset = Vector2(36, 0)
 PauseSeconds = 2.0
 RoutineIntervalSeconds = 7.0
+SpecialLoopSeconds = 2.0

@@ -1,6 +1,6 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://dw8jhtcgceul2"]
 
-[ext_resource type="Texture2D" path="res://assets/sprites/wool_banner_24x32.png" id="atlas"]
+[ext_resource type="Texture2D" uid="uid://l0vbth5n4ivj" path="res://assets/sprites/wool_banner_24x32.png" id="atlas"]
 
 [sub_resource type="AtlasTexture" id="frame_0"]
 atlas = ExtResource("atlas")
@@ -36,15 +36,32 @@ region = Rect2(168, 0, 24, 32)
 
 [resource]
 animations = [{
-"frames": [{"duration": 1.0, "texture": SubResource("frame_0")},
-{"duration": 1.0, "texture": SubResource("frame_1")},
-{"duration": 1.0, "texture": SubResource("frame_2")},
-{"duration": 1.0, "texture": SubResource("frame_3")},
-{"duration": 1.0, "texture": SubResource("frame_4")},
-{"duration": 1.0, "texture": SubResource("frame_5")},
-{"duration": 1.0, "texture": SubResource("frame_6")},
-{"duration": 1.0, "texture": SubResource("frame_7")}],
-"loop": true,
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("frame_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("frame_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("frame_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("frame_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("frame_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("frame_5")
+}, {
+"duration": 1.0,
+"texture": SubResource("frame_6")
+}, {
+"duration": 1.0,
+"texture": SubResource("frame_7")
+}],
+"loop": 1,
 "name": &"billow",
 "speed": 6.0
 }]

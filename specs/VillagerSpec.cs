@@ -17,8 +17,11 @@ public sealed class VillagerSpec
     [TestCase("child")]
     public async Task NeutralVillagerHasDirectionalLoopsAndReturnsHome(string role)
     {
-        var (_, _, pawn) = await SpecWorld.CreatePawnWorldAsync(
-            $"res://scenes/villagers/{role}.tscn", new Vector2(80, 50), pausePawn: true);
+        var pawn = SpecWorld.InstantiatePawn($"res://scenes/villagers/{role}.tscn", new Vector2(80, 50));
+        var controller = pawn.GetNode<VillagerController>("Controller");
+        controller.RoutineIntervalSeconds = 0;
+        controller.PauseSeconds = 0.5;
+        await SpecWorld.CreateWorldAsync(() => pawn.SetPhysicsProcess(false), pawn);
         AssertThat(pawn.Faction).IsEqual(Faction.Neutral);
         AssertThat(pawn.CollisionLayer).IsEqual(PhysicsLayers.NeutralBody);
         AssertThat(pawn.GetNode<Area2D>("HurtboxArea").CollisionLayer).IsEqual(0u);
@@ -36,7 +39,6 @@ public sealed class VillagerSpec
             }
         }
 
-        var controller = (VillagerController)pawn.Controller!;
         AssertBool(controller.WalkOffset.IsZeroApprox()).IsFalse();
         AssertThat(controller.ReadIntent(pawn, controller.PauseSeconds).MoveDirection)
             .IsEqual(System.Numerics.Vector2.Zero);
@@ -55,7 +57,9 @@ public sealed class VillagerSpec
     {
         var player = SpecWorld.InstantiatePawn(SpecScenes.Player, new Vector2(18, 0));
         var farmer = SpecWorld.InstantiatePawn("res://scenes/villagers/farmer.tscn");
-        farmer.GetNode<VillagerController>("Controller").PauseSeconds = 0.1;
+        var controller = farmer.GetNode<VillagerController>("Controller");
+        controller.PauseSeconds = 0.1;
+        controller.RoutineIntervalSeconds = 0;
         await SpecWorld.CreateWorldAsync(player, farmer);
         AssertBool(player.TestMove(player.GlobalTransform, Vector2.Left * 18)).IsTrue();
 
@@ -90,9 +94,22 @@ public sealed class VillagerSpec
     [TestCase("child", "hop")]
     public async Task EachRoutineAlternatesWithOrdinaryWalks(string role, string activity)
     {
-        var (_, _, pawn) = await SpecWorld.CreatePawnWorldAsync(
-            $"res://scenes/villagers/{role}.tscn", new Vector2(80, 50), pausePawn: true);
-        var controller = (VillagerController)pawn.Controller!;
+        var pawn = SpecWorld.InstantiatePawn($"res://scenes/villagers/{role}.tscn", new Vector2(80, 50));
+        var controller = pawn.GetNode<VillagerController>("Controller");
+
+        // Exercise two cycles independently of the timings chosen for the village.
+        controller.PauseSeconds = 0.25;
+        controller.RoutineIntervalSeconds = 2;
+        controller.SpecialLoopSeconds = 0.5;
+        if (controller is SmithController smith)
+        {
+            smith.AfterHammerPauseSeconds = 0.25;
+        }
+        if (controller is HoodedClerkController clerk)
+        {
+            clerk.FirstPauseSeconds = clerk.SecondPauseSeconds = 0.25;
+        }
+        await SpecWorld.CreateWorldAsync(() => pawn.SetPhysicsProcess(false), pawn);
         AssertThat(pawn.UnarmedFrames!.GetAnimationLoopMode(activity)).IsEqual(SpriteFrames.LoopMode.Linear);
 
         // Advance the controller clock without waiting for two full real-time cycles.
@@ -128,6 +145,41 @@ public sealed class VillagerSpec
         }
 
         AssertInt(completed).IsEqual(2);
+    }
+
+    [TestCase]
+    public async Task SmithUsesSeparateInspectorTimersForWalkingHammeringAndResting()
+    {
+        var smith = SpecWorld.InstantiatePawn("res://scenes/villagers/smith.tscn");
+        var controller = smith.GetNode<SmithController>("Controller");
+        controller.Set(nameof(controller.PauseSeconds), 0.5);
+        controller.Set(nameof(controller.RoutineIntervalSeconds), 1.0);
+        controller.Set(nameof(controller.SpecialLoopSeconds), 0.75);
+        controller.Set(nameof(controller.AfterHammerPauseSeconds), 0.25);
+        await SpecWorld.CreateWorldAsync(() => smith.SetPhysicsProcess(false), smith);
+
+        controller.ReadIntent(smith, 0.5);
+        AssertFloat(controller.ReadIntent(smith, 0.25).MoveDirection.X).IsLess(0);
+        AssertBool(controller.InRoutine).IsFalse();
+        controller.ReadIntent(smith, 0.25);
+        AssertBool(controller.InRoutine).IsTrue();
+        AssertObject(controller.IdleAnimationOverride).IsNull();
+
+        // Travel does not consume the hammer timer.
+        smith.Position = new Vector2(17, -7);
+        controller.ReadIntent(smith, 0.25);
+        controller.ReadIntent(smith, 0.5);
+        AssertString(controller.IdleAnimationOverride!).IsEqual("hammer");
+        controller.ReadIntent(smith, 0.25);
+        AssertObject(controller.IdleAnimationOverride).IsNull();
+        controller.ReadIntent(smith, 0.125);
+        AssertBool(controller.InRoutine).IsTrue();
+        controller.ReadIntent(smith, 0.25);
+        AssertBool(controller.InRoutine).IsFalse();
+
+        controller.RoutineIntervalSeconds = 0;
+        controller.ReadIntent(smith, 1.0);
+        AssertBool(controller.InRoutine).IsFalse();
     }
 
     [TestCase]

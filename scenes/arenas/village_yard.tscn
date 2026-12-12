@@ -5,9 +5,11 @@
 [ext_resource type="PackedScene" path="res://scenes/props/bucket.tscn" id="bucket"]
 [ext_resource type="PackedScene" path="res://scenes/props/chapel.tscn" id="chapel"]
 [ext_resource type="PackedScene" path="res://scenes/props/chicken_coop.tscn" id="chicken_coop"]
+[ext_resource type="PackedScene" path="res://scenes/villagers/child.tscn" id="child"]
+[ext_resource type="PackedScene" path="res://scenes/villagers/hooded_clerk.tscn" id="clerk"]
 [ext_resource type="PackedScene" uid="uid://cafvp4g1krsko" path="res://scenes/props/cottage.tscn" id="cottage"]
 [ext_resource type="PackedScene" path="res://scenes/props/crate.tscn" id="crate"]
-[ext_resource type="PackedScene" path="res://scenes/terrain/village_yard_meadow.tscn" id="meadow"]
+[ext_resource type="PackedScene" path="res://scenes/villagers/farmer.tscn" id="farmer"]
 [ext_resource type="PackedScene" path="res://scenes/props/field_gate_closed.tscn" id="field_gate_closed"]
 [ext_resource type="PackedScene" path="res://scenes/props/field_gate_open.tscn" id="field_gate_open"]
 [ext_resource type="PackedScene" path="res://scenes/props/weed_flower.tscn" id="flower"]
@@ -15,11 +17,12 @@
 [ext_resource type="PackedScene" path="res://scenes/props/handcart.tscn" id="handcart"]
 [ext_resource type="PackedScene" path="res://scenes/props/haystack.tscn" id="haystack"]
 [ext_resource type="PackedScene" uid="uid://bfjtyle3je2my" path="res://scenes/props/inn_frontage.tscn" id="inn"]
-[ext_resource type="PackedScene" path="res://scenes/props/mill_wheel.tscn" id="mill_wheel"]
 [ext_resource type="PackedScene" path="res://scenes/props/water_jug.tscn" id="jug"]
 [ext_resource type="PackedScene" path="res://scenes/props/chopped_log.tscn" id="log"]
 [ext_resource type="PackedScene" path="res://scenes/props/market_stall.tscn" id="market_stall"]
+[ext_resource type="PackedScene" path="res://scenes/terrain/village_yard_meadow.tscn" id="meadow"]
 [ext_resource type="PackedScene" path="res://scenes/props/milestone.tscn" id="milestone"]
+[ext_resource type="PackedScene" path="res://scenes/props/mill_wheel.tscn" id="mill_wheel"]
 [ext_resource type="PackedScene" path="res://scenes/props/notice_board.tscn" id="notice_board"]
 [ext_resource type="PackedScene" path="res://scenes/props/bread_oven.tscn" id="oven"]
 [ext_resource type="PackedScene" uid="uid://trgj33twqb8y" path="res://scenes/world/teleport_pad.tscn" id="pad"]
@@ -28,6 +31,7 @@
 [ext_resource type="PackedScene" path="res://scenes/props/fence_post.tscn" id="post"]
 [ext_resource type="PackedScene" path="res://scenes/props/grain_sack.tscn" id="sack"]
 [ext_resource type="PackedScene" path="res://scenes/props/wayside_shrine.tscn" id="shrine"]
+[ext_resource type="PackedScene" path="res://scenes/villagers/smith.tscn" id="smith"]
 [ext_resource type="PackedScene" path="res://scenes/props/blacksmith_shop.tscn" id="smithy"]
 [ext_resource type="PackedScene" path="res://scenes/props/stool.tscn" id="stool"]
 [ext_resource type="PackedScene" path="res://scenes/props/water_trough.tscn" id="trough"]
@@ -38,15 +42,11 @@
 [ext_resource type="PackedScene" path="res://scenes/props/well_curb.tscn" id="well"]
 [ext_resource type="PackedScene" path="res://scenes/props/woodpile.tscn" id="woodpile"]
 [ext_resource type="PackedScene" path="res://scenes/props/woodshed.tscn" id="woodshed"]
-[ext_resource type="PackedScene" path="res://scenes/villagers/farmer.tscn" id="farmer"]
-[ext_resource type="PackedScene" path="res://scenes/villagers/smith.tscn" id="smith"]
-[ext_resource type="PackedScene" path="res://scenes/villagers/hooded_clerk.tscn" id="clerk"]
-[ext_resource type="PackedScene" path="res://scenes/villagers/child.tscn" id="child"]
 
 [node name="VillageYard" type="Node2D" unique_id=1755340065]
 y_sort_enabled = true
 
-[node name="Meadow" parent="." instance=ExtResource("meadow")]
+[node name="Meadow" parent="." unique_id=1184976461 instance=ExtResource("meadow")]
 position = Vector2(0, 88)
 
 [node name="ReturnPad" parent="." unique_id=1213325839 instance=ExtResource("pad")]
@@ -251,17 +251,39 @@ position = Vector2(768, 173)
 [node name="InnBench" parent="." unique_id=203585685 instance=ExtResource("bench")]
 position = Vector2(738, 181)
 
-[node name="MillWheel" parent="." instance=ExtResource("mill_wheel")]
+[node name="MillWheel" parent="." unique_id=942392859 instance=ExtResource("mill_wheel")]
 position = Vector2(570, 264)
 
-[node name="Farmer" parent="." instance=ExtResource("farmer")]
+[node name="Farmer" parent="." unique_id=700055372 instance=ExtResource("farmer")]
 position = Vector2(272, 105)
 
-[node name="Smith" parent="." instance=ExtResource("smith")]
+[node name="Controller" parent="Farmer" index="5"]
+RoutineIntervalSeconds = 45.0
+SpecialLoopSeconds = 20.0
+
+[node name="Smith" parent="." unique_id=380638255 instance=ExtResource("smith")]
 position = Vector2(620, 210)
 
-[node name="HoodedClerk" parent="." instance=ExtResource("clerk")]
+[node name="Controller" parent="Smith" index="5"]
+AfterHammerPauseSeconds = 2.0
+PauseSeconds = 5.0
+RoutineIntervalSeconds = 90.0
+SpecialLoopSeconds = 30.0
+
+[node name="HoodedClerk" parent="." unique_id=524802651 instance=ExtResource("clerk")]
 position = Vector2(106, 174)
 
-[node name="Child" parent="." instance=ExtResource("child")]
+[node name="Controller" parent="HoodedClerk" index="5"]
+FirstPauseSeconds = 1.0
+SecondPauseSeconds = 3.0
+PauseSeconds = 5.0
+RoutineIntervalSeconds = 30.0
+SpecialLoopSeconds = 10.0
+
+[node name="Child" parent="." unique_id=1813097880 instance=ExtResource("child")]
 position = Vector2(180, 225)
+
+[editable path="Farmer"]
+[editable path="Smith"]
+[editable path="HoodedClerk"]
+[editable path="Child"]

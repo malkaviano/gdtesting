@@ -1,6 +1,6 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://cb6krpml5vclk"]
 
-[ext_resource type="Texture2D" path="res://assets/sprites/wall_torch_16x24.png" id="atlas"]
+[ext_resource type="Texture2D" uid="uid://dgden1xh7d4w6" path="res://assets/sprites/wall_torch_16x24.png" id="atlas"]
 
 [sub_resource type="AtlasTexture" id="frame_0"]
 atlas = ExtResource("atlas")
@@ -28,13 +28,26 @@ region = Rect2(80, 0, 16, 24)
 
 [resource]
 animations = [{
-"frames": [{"duration": 1.0, "texture": SubResource("frame_0")},
-{"duration": 1.0, "texture": SubResource("frame_1")},
-{"duration": 1.0, "texture": SubResource("frame_2")},
-{"duration": 1.0, "texture": SubResource("frame_3")},
-{"duration": 1.0, "texture": SubResource("frame_4")},
-{"duration": 1.0, "texture": SubResource("frame_5")}],
-"loop": true,
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("frame_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("frame_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("frame_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("frame_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("frame_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("frame_5")
+}],
+"loop": 1,
 "name": &"flicker",
 "speed": 9.0
 }]

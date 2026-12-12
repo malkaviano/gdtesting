@@ -5,9 +5,14 @@ namespace GdTesting.Scenes.Villagers;
 
 public partial class SmithController : VillagerController
 {
-    protected override IReadOnlyList<RoutineStop> Routine { get; } =
-    [
-        new(new Vector2(17, -7), FacingDirection.Right, 3.0, "hammer"),
-        new(new Vector2(17, -7), FacingDirection.Right, 0.7),
-    ];
+    [ExportGroup("Smith")]
+    [Export(PropertyHint.Range, "0.1,60,0.1,or_greater,suffix:s")]
+    public double AfterHammerPauseSeconds { get; set; } = 0.7;
+
+    protected override RoutineStop? GetRoutineStop(int index) => index switch
+    {
+        0 => new(new Vector2(17, -7), FacingDirection.Right, SpecialLoopSeconds, "hammer"),
+        1 => new(new Vector2(17, -7), FacingDirection.Right, AfterHammerPauseSeconds),
+        _ => null,
+    };
 }

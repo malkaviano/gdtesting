@@ -74,7 +74,17 @@ Each pawn defines its movement footprint and damage-receiving shapes independent
 
 The four neutral pawns in [the village yard](../scenes/arenas/village_yard.tscn) inherit [villager.tscn](../scenes/villagers/villager.tscn). Their hurtbox areas have no collision layer. `VillagerController` walks from the spawn position to `WalkOffset` relative to that position, pauses for `PauseSeconds` at each end and turns back when blocked.
 
-Each derived controller defines a sequence of stops relative to the spawn position. After `RoutineIntervalSeconds` of ordinary walking and resting, the villager visits these stops in order. Each stop specifies a facing, a duration and an optional looping clip. `Pawn` uses the controller's `IdleAnimationOverride` only on idle steps. Completing the routine or encountering an obstacle restarts the interval and sends the villager home to resume walking. Set the interval to zero to keep the ordinary walk. Moving the coop, anvil or notice board requires adjusting the corresponding stops or spawn position.
+For per-instance timing, expand a villager in `village_yard.tscn` and select its `Controller`. Edit the same node in the individual villager scene to change its defaults. All timers use seconds.
+
+| Inspector group | Property | Effect |
+| --- | --- | --- |
+| Idle and Movement | `RoutineIntervalSeconds` | Total walking and resting time before the next routine. Zero disables routines. |
+| Idle and Movement | `PauseSeconds` | Idle time at either end of the ordinary walk. |
+| Special Loop | `SpecialLoopSeconds` | Animation time at each activity stop, excluding travel. The farmer scatters twice, the child hops at three stops, and the smith and clerk each perform once. |
+| Smith | `AfterHammerPauseSeconds` | Rest at the anvil after hammering. |
+| Clerk | `FirstPauseSeconds`, `SecondPauseSeconds` | Two pauses on the way to the reading spot. |
+
+Each derived controller defines a sequence of stops relative to the spawn position. `Pawn` uses the controller's `IdleAnimationOverride` only on idle steps. Completing the routine or encountering an obstacle restarts the interval and sends the villager home to resume walking. Moving the coop, anvil or notice board requires adjusting the corresponding stops or spawn position.
 
 For example, the mage has a 12×8 px rectangular footprint at its feet and a 26 px tall capsule covering its body. To adjust where the mage can walk, edit `GeometryCollider`. To adjust where a Firebolt or sword can hit it, edit the capsule under `HurtboxArea`. [Mage scene](../scenes/enemies/mage.tscn)
 

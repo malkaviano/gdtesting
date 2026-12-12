@@ -1,6 +1,6 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://75ts7xap6oii"]
 
-[ext_resource type="Texture2D" path="res://assets/sprites/hearth_smoke_24x32.png" id="atlas"]
+[ext_resource type="Texture2D" uid="uid://cxjwey37u5j3j" path="res://assets/sprites/hearth_smoke_24x32.png" id="atlas"]
 
 [sub_resource type="AtlasTexture" id="rise_0"]
 atlas = ExtResource("atlas")
@@ -36,15 +36,32 @@ region = Rect2(168, 0, 24, 32)
 
 [resource]
 animations = [{
-"frames": [{"duration": 1.0, "texture": SubResource("rise_0")},
-{"duration": 1.0, "texture": SubResource("rise_1")},
-{"duration": 1.0, "texture": SubResource("rise_2")},
-{"duration": 1.0, "texture": SubResource("rise_3")},
-{"duration": 1.0, "texture": SubResource("rise_4")},
-{"duration": 1.0, "texture": SubResource("rise_5")},
-{"duration": 1.0, "texture": SubResource("rise_6")},
-{"duration": 1.0, "texture": SubResource("rise_7")}],
-"loop": true,
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("rise_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("rise_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("rise_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("rise_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("rise_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("rise_5")
+}, {
+"duration": 1.0,
+"texture": SubResource("rise_6")
+}, {
+"duration": 1.0,
+"texture": SubResource("rise_7")
+}],
+"loop": 1,
 "name": &"rise",
 "speed": 6.0
 }]
