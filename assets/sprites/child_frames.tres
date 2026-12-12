@@ -82,6 +82,22 @@ region = Rect2(96, 96, 32, 32)
 atlas = ExtResource("atlas")
 region = Rect2(128, 96, 32, 32)
 
+[sub_resource type="AtlasTexture" id="hop_0"]
+atlas = ExtResource("atlas")
+region = Rect2(160, 0, 48, 32)
+
+[sub_resource type="AtlasTexture" id="hop_1"]
+atlas = ExtResource("atlas")
+region = Rect2(160, 32, 48, 32)
+
+[sub_resource type="AtlasTexture" id="hop_2"]
+atlas = ExtResource("atlas")
+region = Rect2(160, 64, 48, 32)
+
+[sub_resource type="AtlasTexture" id="hop_3"]
+atlas = ExtResource("atlas")
+region = Rect2(160, 96, 48, 32)
+
 [resource]
 animations = [{"name": &"idle_down", "speed": 2.0, "loop": true, "frames": [{"duration": 1.0, "texture": SubResource("down_0")}, {"duration": 1.0, "texture": SubResource("down_4")}]},
 {"name": &"walk_down", "speed": 10.0, "loop": true, "frames": [{"duration": 1.0, "texture": SubResource("down_1")}, {"duration": 1.0, "texture": SubResource("down_2")}, {"duration": 1.0, "texture": SubResource("down_3")}, {"duration": 1.0, "texture": SubResource("down_0")}]},
@@ -90,4 +106,5 @@ animations = [{"name": &"idle_down", "speed": 2.0, "loop": true, "frames": [{"du
 {"name": &"idle_right", "speed": 2.0, "loop": true, "frames": [{"duration": 1.0, "texture": SubResource("right_0")}, {"duration": 1.0, "texture": SubResource("right_4")}]},
 {"name": &"walk_right", "speed": 10.0, "loop": true, "frames": [{"duration": 1.0, "texture": SubResource("right_1")}, {"duration": 1.0, "texture": SubResource("right_2")}, {"duration": 1.0, "texture": SubResource("right_3")}, {"duration": 1.0, "texture": SubResource("right_0")}]},
 {"name": &"idle_up", "speed": 2.0, "loop": true, "frames": [{"duration": 1.0, "texture": SubResource("up_0")}, {"duration": 1.0, "texture": SubResource("up_4")}]},
-{"name": &"walk_up", "speed": 10.0, "loop": true, "frames": [{"duration": 1.0, "texture": SubResource("up_1")}, {"duration": 1.0, "texture": SubResource("up_2")}, {"duration": 1.0, "texture": SubResource("up_3")}, {"duration": 1.0, "texture": SubResource("up_0")}]}]
+{"name": &"walk_up", "speed": 10.0, "loop": true, "frames": [{"duration": 1.0, "texture": SubResource("up_1")}, {"duration": 1.0, "texture": SubResource("up_2")}, {"duration": 1.0, "texture": SubResource("up_3")}, {"duration": 1.0, "texture": SubResource("up_0")}]},
+{"name": &"hop", "speed": 8.0, "loop": true, "frames": [{"duration": 1.0, "texture": SubResource("hop_0")}, {"duration": 1.0, "texture": SubResource("hop_1")}, {"duration": 1.0, "texture": SubResource("hop_2")}, {"duration": 1.0, "texture": SubResource("hop_3")}]}]

@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/villagers/villager.tscn" id="villager"]
+[ext_resource type="Script" path="res://scenes/villagers/ChildController.cs" id="controller"]
 [ext_resource type="SpriteFrames" path="res://assets/sprites/child_frames.tres" id="frames"]
 
 [sub_resource type="RectangleShape2D" id="feet"]
@@ -26,5 +27,7 @@ position = Vector2(0, -9)
 shape = SubResource("body")
 
 [node name="Controller" parent="." index="5"]
+script = ExtResource("controller")
 WalkOffset = Vector2(60, 0)
 PauseSeconds = 1.2
+RoutineIntervalSeconds = 5.5

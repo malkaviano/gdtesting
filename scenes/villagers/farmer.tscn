@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/villagers/villager.tscn" id="villager"]
+[ext_resource type="Script" path="res://scenes/villagers/FarmerController.cs" id="controller"]
 [ext_resource type="SpriteFrames" path="res://assets/sprites/farmer_frames.tres" id="frames"]
 
 [node name="Farmer" instance=ExtResource("villager")]
@@ -11,5 +12,7 @@ UnarmedFrames = ExtResource("frames")
 sprite_frames = ExtResource("frames")
 
 [node name="Controller" parent="." index="5"]
+script = ExtResource("controller")
 WalkOffset = Vector2(36, 0)
 PauseSeconds = 2.0
+RoutineIntervalSeconds = 7.0

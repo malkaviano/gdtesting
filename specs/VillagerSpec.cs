@@ -83,4 +83,70 @@ public sealed class VillagerSpec
         AssertFloat(child.Hurtbox.GetLocalBounds(FacingDirection.Down).Size.Y)
             .IsLess(adult.Hurtbox.GetLocalBounds(FacingDirection.Down).Size.Y);
     }
+
+    [TestCase("farmer", "scatter_grain")]
+    [TestCase("smith", "hammer")]
+    [TestCase("hooded_clerk", "read")]
+    [TestCase("child", "hop")]
+    public async Task EachRoutineAlternatesWithOrdinaryWalks(string role, string activity)
+    {
+        var (_, _, pawn) = await SpecWorld.CreatePawnWorldAsync(
+            $"res://scenes/villagers/{role}.tscn", new Vector2(80, 50), pausePawn: true);
+        var controller = (VillagerController)pawn.Controller!;
+        AssertThat(pawn.UnarmedFrames!.GetAnimationLoopMode(activity)).IsEqual(SpriteFrames.LoopMode.Linear);
+
+        // Advance the controller clock without waiting for two full real-time cycles.
+        const double delta = 1.0 / 60;
+        int completed = 0;
+        bool walked = false;
+        bool performed = false;
+        for (int i = 0; i < 60 * 40 && completed < 2; i++)
+        {
+            bool wasInRoutine = controller.InRoutine;
+            var intent = controller.ReadIntent(pawn, delta);
+            Vector2 direction = new(intent.MoveDirection.X, intent.MoveDirection.Y);
+            pawn.Position += direction * (float)(pawn.MoveSpeed * delta);
+            if (!controller.InRoutine && direction != Vector2.Zero)
+            {
+                walked = true;
+            }
+
+            if (controller.IdleAnimationOverride is { } clip)
+            {
+                AssertBool(controller.InRoutine).IsTrue();
+                AssertString(clip).IsEqual(activity);
+                AssertThat(direction).IsEqual(Vector2.Zero);
+                performed = true;
+            }
+
+            if (wasInRoutine && !controller.InRoutine)
+            {
+                AssertBool(walked && performed).IsTrue();
+                completed++;
+                walked = performed = false;
+            }
+        }
+
+        AssertInt(completed).IsEqual(2);
+    }
+
+    [TestCase]
+    public async Task BlockedSmithSkipsHammeringAndRestartsTheInterval()
+    {
+        var player = SpecWorld.InstantiatePawn(SpecScenes.Player, new Vector2(9, -4));
+        var smith = SpecWorld.InstantiatePawn("res://scenes/villagers/smith.tscn");
+        var controller = smith.GetNode<SmithController>("Controller");
+        controller.RoutineIntervalSeconds = 1;
+        await SpecWorld.CreateWorldAsync(() => smith.SetPhysicsProcess(false), player, smith);
+
+        controller.ReadIntent(smith, 1);
+        AssertBool(controller.InRoutine).IsFalse();
+        AssertObject(controller.IdleAnimationOverride).IsNull();
+        player.Position = new Vector2(100, 0);
+        await SpecSceneTree.AwaitPhysicsFramesAsync(2);
+        controller.ReadIntent(smith, 0.5);
+        AssertBool(controller.InRoutine).IsFalse();
+        controller.ReadIntent(smith, 0.5);
+        AssertBool(controller.InRoutine).IsTrue();
+    }
 }

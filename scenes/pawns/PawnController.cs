@@ -11,6 +11,9 @@ public abstract partial class PawnController : Node
 {
     protected Pawn? ControlledPawn { get; private set; }
 
+    /// <summary>Optional clip for a stationary activity during an idle step.</summary>
+    public virtual string? IdleAnimationOverride => null;
+
     /// <summary>
     /// Binds this controller to <paramref name="pawn"/> once the pawn finishes initializing.
     /// </summary>

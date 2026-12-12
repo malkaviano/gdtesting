@@ -174,18 +174,111 @@ def frame(role, view, column):
     return image
 
 
-def write_frames(path, atlas, fps):
+ACTIVITY_WIDTH = 48
+
+
+def working_arm(draw, hand, sleeve, skin):
+    # Replace the hanging profile arm with a bent sleeve and an exposed hand.
+    x, y = hand
+    draw.rectangle((22, 18, 25, 22), "#67382d")
+    elbow = (24, 16) if y < 16 else (23, 20)
+    for width, color in [(5, "#422831"), (3, sleeve)]:
+        draw.line([(24, 17), elbow, hand], color, width=width)
+    draw.rectangle((x - 2, y - 1, x + 1, y + 2), skin, "#512f2b")
+
+
+def scatter_grain(image, i):
+    draw = ImageDraw.Draw(image)
+    working_arm(draw, [(21, 20), (16, 18), (15, 16), (20, 19)][i], "#96b84f", "#ffd39c")
+    kernels = [[], [(13, 17), (11, 16), (12, 19)],
+               [(9, 19), (6, 18), (4, 21), (12, 22)], [(8, 28), (5, 26), (2, 27), (11, 29)]]
+    for x, y in kernels[i]:
+        draw.line((x, y, x + 1, y), "#ffdf66")
+        draw.point((x, y + 1), "#ae592a")
+
+
+def hammer(image, i):
+    draw = ImageDraw.Draw(image)
+    hand = [(28, 14), (25, 10), (30, 13), (31, 15)][i]
+    head = [(33, 6), (21, 3), (38, 6), (38, 7)][i]
+    working_arm(draw, hand, "#cfad87", "#de925f")
+    draw.line([hand, head], "#402330", width=3)
+    draw.line([hand, head], "#e4994e")
+    x, y = head
+    draw.rectangle((x - 3, y - 2, x + 3, y + 2), "#636575", "#252338")
+    draw.line((x - 2, y - 1, x + 2, y - 1), "#d1dbe0")
+    if i == 2:
+        for start, end in [((40, 8), (44, 5)), ((42, 9), (46, 9)), ((35, 9), (33, 7))]:
+            draw.line([start, end], "#ff992a")
+            draw.point(end, "#fff383")
+
+
+def read_book(image, i):
+    draw = ImageDraw.Draw(image)
+    for x in (16, 24):
+        draw.rectangle((x, 17, x + 7, 23), "#892c40", "#472039")
+        draw.rectangle((x + 1, 16, x + 6, 21), "#ffe8ab", "#b8794e")
+        for y in (18, 20):
+            draw.line((x + 2, y, x + 4, y), "#845436")
+    if i in (1, 2):
+        tip = 27 if i == 1 else 20
+        draw.polygon([(23, 17), (tip, 13), (tip, 19), (23, 22)], "#fff6d6", "#c99054")
+    for x in (15, 30):
+        draw.rectangle((x, 20, x + 2, 22), "#ffcfa1", "#62323a")
+
+
+def hop(image, i):
+    if i == 0:
+        return
+    # Keep the shadow at the foot pivot throughout the jump.
+    lift = (0, 4, 7, 4)[i]
+    body = image.copy()
+    for x in range(body.width):
+        for y in range(28, 31):
+            if body.getpixel((x, y))[3] < 255:
+                body.putpixel((x, y), rig.T)
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((0, 0, image.width - 1, CELL - 1), rig.T)
+    draw.ellipse((19, 28, 28, 30), rig.PAL["shd_in"])
+    image.alpha_composite(body, (0, -lift))
+    for x, dx in [(19, -3), (28, 3)]:
+        hand = (x + dx, 22 - lift - (2 if i == 2 else 0))
+        draw.line([(x, 23 - lift), hand], "#185064", width=3)
+        draw.line([(x, 23 - lift), hand], "#81e3cd")
+        draw.point(hand, "#ffce99")
+
+
+# Four poses per activity, packed vertically beside the directional grid.
+ACTIVITIES = {
+    "farmer": ("scatter_grain", "left", scatter_grain, 4),
+    "smith": ("hammer", "right", hammer, 4),
+    "hooded_clerk": ("read", "down", read_book, 4),
+    "child": ("hop", "down", hop, 8),
+}
+
+
+def write_frames(path, atlas, fps, activity, activity_fps):
     lines = ['[gd_resource type="SpriteFrames" format=3]', "",
              f'[ext_resource type="Texture2D" path="res://assets/sprites/{atlas}" id="atlas"]', ""]
     animations = []
+
+    def texture(name, x, y, width):
+        lines.extend([f'[sub_resource type="AtlasTexture" id="{name}"]',
+                      'atlas = ExtResource("atlas")',
+                      f'region = Rect2({x}, {y}, {width}, {CELL})', ""])
+
+    def loop(name, prefix, poses, speed):
+        frames = ", ".join(f'{{"duration": 1.0, "texture": SubResource("{prefix}_{i}")}}' for i in poses)
+        animations.append(f'{{"name": &"{name}", "speed": {speed}.0, "loop": true, "frames": [{frames}]}}')
+
     for row, view in enumerate(DIRECTIONS):
         for col in range(5):
-            lines.extend([f'[sub_resource type="AtlasTexture" id="{view}_{col}"]',
-                          'atlas = ExtResource("atlas")',
-                          f'region = Rect2({col * CELL}, {row * CELL}, {CELL}, {CELL})', ""])
-        for name, poses, speed in (("idle", (0, 4), 2), ("walk", (1, 2, 3, 0), fps)):
-            frames = ", ".join(f'{{"duration": 1.0, "texture": SubResource("{view}_{i}")}}' for i in poses)
-            animations.append(f'{{"name": &"{name}_{view}", "speed": {speed}.0, "loop": true, "frames": [{frames}]}}')
+            texture(f"{view}_{col}", col * CELL, row * CELL, CELL)
+        loop(f"idle_{view}", view, (0, 4), 2)
+        loop(f"walk_{view}", view, (1, 2, 3, 0), fps)
+    for i in range(4):
+        texture(f"{activity}_{i}", 5 * CELL, i * CELL, ACTIVITY_WIDTH)
+    loop(activity, activity, range(4), activity_fps)
     lines.extend(["[resource]", "animations = [" + ",\n".join(animations) + "]", ""])
     path.write_text("\n".join(lines))
 
@@ -195,14 +288,21 @@ def main():
     parser.add_argument("--out-dir", type=Path, default=SPRITES_DIR)
     parser.add_argument("--replace", action="store_true")
     args = parser.parse_args()
-    for role in (*COSTUMES, "child"):
+    for role, (activity, facing, draw_activity, fps) in ACTIVITIES.items():
         atlas = Image.new("RGBA", (5 * CELL, 4 * CELL))
         for row, view in enumerate(DIRECTIONS):
             for col in range(5):
                 atlas.paste(frame(role, view, col), (col * CELL, row * CELL))
         validate_mirrored_poses(atlas, CELL, CELL)
-        path = write_png_checked(atlas, args.out_dir / f"{role}_32x32.png", replace=args.replace)
-        write_frames(args.out_dir / f"{role}_frames.tres", path.name, 10 if role == "child" else 7)
+        sheet = Image.new("RGBA", (atlas.width + ACTIVITY_WIDTH, atlas.height))
+        sheet.paste(atlas)
+        for i in range(4):
+            pose = Image.new("RGBA", (ACTIVITY_WIDTH, CELL))
+            pose.paste(frame(role, facing, 0), ((ACTIVITY_WIDTH - CELL) // 2, 0))
+            draw_activity(pose, i)
+            sheet.paste(pose, (atlas.width, i * CELL))
+        path = write_png_checked(sheet, args.out_dir / f"{role}_32x32.png", replace=args.replace)
+        write_frames(args.out_dir / f"{role}_frames.tres", path.name, 10 if role == "child" else 7, activity, fps)
 
 
 if __name__ == "__main__":

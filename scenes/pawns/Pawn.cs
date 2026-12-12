@@ -262,6 +262,11 @@ public partial class Pawn : CharacterBody2D, IDamageable, IKnockbackable, IHolda
         MoveAndSlide();
 
         string animation = step.AnimationName;
+        if (Controller?.IdleAnimationOverride is { } activity && animation == Simulation.CurrentIdleAnimation)
+        {
+            animation = activity;
+        }
+
         IReadOnlyList<TriggeredAttackEffect> triggeredEffects = step.AllTriggeredEffects;
         if (triggeredEffects.Count > 0)
         {
