@@ -51,7 +51,7 @@ Godot 4 pixel-art spritesheet conventions, `SpriteFrames` animation layout, and 
 
 ## Generator Pipeline (`tools/`)
 
-- `tools/` is ignored by Godot (`tools/.gdignore`) and uses Python 3 + Pillow (`PIL`). All generators output into `assets/sprites/`.
+- `tools/` is ignored by Godot (`tools/.gdignore`) and uses Python 3 + Pillow (`PIL`). Sprite textures go into `assets/sprites/`. The [Meadow generator](#meadow-terrain) also writes native resources into `scenes/terrain/`.
 - **Shared modules:** `tools/palette.py`, `tools/canvas.py`, `tools/character_parts.py`, `tools/weapons.py`, `tools/shields.py`, `tools/moveset_rig.py`, `tools/overhead_slam.py`, `tools/ground_slam_2h.py`, `tools/paired_cut.py`, `tools/swipe_throw.py`.
 - **Entry generators:**
   - `tools/generate_helmets.py` → `assets/sprites/helmet_hood_32x32.png`, `assets/sprites/helmet_cap_32x32.png`, `assets/sprites/helmet_full_32x32.png` (`128×32` 4-direction overlay strips)
@@ -74,6 +74,14 @@ Godot 4 pixel-art spritesheet conventions, `SpriteFrames` animation layout, and 
   - The cart lane in `village_yard.tscn` uses three Pillow generators. Run `python3 tools/generate_wattle.py` for the straight, corner and end of the fence and both field gate poses, `python3 tools/generate_haystack.py` for the loose straw mound, and `python3 tools/generate_handcart.py` for the empty oak cart. Each pose has a matching scene in `scenes/props/`. The open gate leaves a 20 px passage, and the cart handles extend past its footprint.
   - Run `python3 tools/generate_mage.py --replace` to build `mage_64x64.png` (`832×256`, `13×4`) and `mage_frames.tres`. Each directional row has one idle pose, five staff-casting poses, two walking poses, and five humanoid collapse `death_{dir}` poses. The crystal points toward the target on frame 2 (zero-based) of each `cast_{dir}` clip. The release time is the sum of the first two frame weights divided by 9 FPS. The staff profile stores the crystal offsets relative to the foot pivot (32, 46).
 - **Clean root rule:** Never write diagnostic zoom previews or temporary test PNGs into the Godot project root.
+
+### Meadow terrain
+
+Edit [the village grid](../tools/maps/village_yard.txt) and run `python3 -B tools/generate_meadow.py` from the project root. Each character covers 16×16 pixels. Use `.` for grass and `#` for dirt. Keep every row the same width. The village places the top-left corner of the grid at (0, 88). Buildings, animated grass tufts and other props remain in the arena scene.
+
+For another map, add `tools/maps/<name>.txt`, run the same command and instance `scenes/terrain/<name>_meadow.tscn` in the new scene. Changes to generated scenes are overwritten on regeneration. The shared [meadow.tscn](../scenes/terrain/meadow.tscn) supplies the repeating grass and a collision-free `TileMapLayer`. Empty cells reveal grass. The Godot **Terrains → Dirt → Connect** brush can preview edits on this layer.
+
+The generator builds `meadow_grass.png`, `meadow_dirt_16x16.png` and `meadow.tres`. Side connections and corners shared by four dirt cells give 47 distinct shapes. Common shapes have three variants selected by cell coordinates, so changing one path leaves distant tiles stable. The generator writes Godot 4 format 0 cell data. Run `dotnet test GdTesting.csproj --filter FullyQualifiedName~MeadowSpec` to compare the village grid and baked connections with Godot's terrain brush.
 
 ### One-handed equipment combinations
 

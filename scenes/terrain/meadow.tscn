@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="TileSet" path="res://scenes/terrain/meadow.tres" id="tiles"]
+[ext_resource type="Texture2D" path="res://assets/sprites/meadow_grass.png" id="grass"]
+
+[node name="Meadow" type="TileMapLayer"]
+z_index = -2
+texture_filter = 1
+tile_set = ExtResource("tiles")
+collision_enabled = false
+navigation_enabled = false
+
+[node name="Field" type="Parallax2D" parent="."]
+z_index = -1
+repeat_size = Vector2(512, 512)
+repeat_times = 5
+
+[node name="Grass" type="Sprite2D" parent="Field"]
+texture = ExtResource("grass")
+centered = false
