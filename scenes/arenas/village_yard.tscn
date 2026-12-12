@@ -38,6 +38,10 @@
 [ext_resource type="PackedScene" path="res://scenes/props/well_curb.tscn" id="well"]
 [ext_resource type="PackedScene" path="res://scenes/props/woodpile.tscn" id="woodpile"]
 [ext_resource type="PackedScene" path="res://scenes/props/woodshed.tscn" id="woodshed"]
+[ext_resource type="PackedScene" path="res://scenes/villagers/farmer.tscn" id="farmer"]
+[ext_resource type="PackedScene" path="res://scenes/villagers/smith.tscn" id="smith"]
+[ext_resource type="PackedScene" path="res://scenes/villagers/hooded_clerk.tscn" id="clerk"]
+[ext_resource type="PackedScene" path="res://scenes/villagers/child.tscn" id="child"]
 
 [node name="VillageYard" type="Node2D" unique_id=1755340065]
 y_sort_enabled = true
@@ -636,3 +640,15 @@ position = Vector2(738, 181)
 
 [node name="MillWheel" parent="." instance=ExtResource("mill_wheel")]
 position = Vector2(570, 264)
+
+[node name="Farmer" parent="." instance=ExtResource("farmer")]
+position = Vector2(272, 105)
+
+[node name="Smith" parent="." instance=ExtResource("smith")]
+position = Vector2(620, 210)
+
+[node name="HoodedClerk" parent="." instance=ExtResource("clerk")]
+position = Vector2(106, 174)
+
+[node name="Child" parent="." instance=ExtResource("child")]
+position = Vector2(180, 225)

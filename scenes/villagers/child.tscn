@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/villagers/villager.tscn" id="villager"]
+[ext_resource type="SpriteFrames" path="res://assets/sprites/child_frames.tres" id="frames"]
+
+[sub_resource type="RectangleShape2D" id="feet"]
+size = Vector2(6, 5)
+
+[sub_resource type="CapsuleShape2D" id="body"]
+radius = 6.0
+height = 20.0
+
+[node name="Child" instance=ExtResource("villager")]
+MoveSpeed = 42.0
+UnarmedFrames = ExtResource("frames")
+
+[node name="AnimatedSprite2D" parent="." index="0"]
+sprite_frames = ExtResource("frames")
+
+[node name="GeometryCollider" parent="." index="1"]
+position = Vector2(0, -1.5)
+shape = SubResource("feet")
+
+[node name="HurtboxCollider" parent="HurtboxArea" index="0"]
+position = Vector2(0, -9)
+shape = SubResource("body")
+
+[node name="Controller" parent="." index="5"]
+WalkOffset = Vector2(60, 0)
+PauseSeconds = 1.2

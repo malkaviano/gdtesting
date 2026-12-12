@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/villagers/villager.tscn" id="villager"]
+[ext_resource type="SpriteFrames" path="res://assets/sprites/hooded_clerk_frames.tres" id="frames"]
+
+[node name="HoodedClerk" instance=ExtResource("villager")]
+MoveSpeed = 26.0
+UnarmedFrames = ExtResource("frames")
+
+[node name="AnimatedSprite2D" parent="." index="0"]
+sprite_frames = ExtResource("frames")
+
+[node name="Controller" parent="." index="5"]
+WalkOffset = Vector2(0, -44)
+PauseSeconds = 2.4

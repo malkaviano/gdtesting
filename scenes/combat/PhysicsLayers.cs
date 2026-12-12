@@ -13,6 +13,7 @@ public static class PhysicsLayers
     public const uint EnemyBody = 1u << 3;
     public const uint AllyHurtbox = 1u << 4;
     public const uint EnemyHurtbox = 1u << 5;
+    public const uint NeutralBody = 1u << 6;
 
     public static uint AttackMaskFor(Faction attackerFaction) => attackerFaction switch
     {

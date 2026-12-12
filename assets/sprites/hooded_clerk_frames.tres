@@ -1,0 +1,93 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/hooded_clerk_32x32.png" id="atlas"]
+
+[sub_resource type="AtlasTexture" id="down_0"]
+atlas = ExtResource("atlas")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="down_1"]
+atlas = ExtResource("atlas")
+region = Rect2(32, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="down_2"]
+atlas = ExtResource("atlas")
+region = Rect2(64, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="down_3"]
+atlas = ExtResource("atlas")
+region = Rect2(96, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="down_4"]
+atlas = ExtResource("atlas")
+region = Rect2(128, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="left_0"]
+atlas = ExtResource("atlas")
+region = Rect2(0, 32, 32, 32)
+
+[sub_resource type="AtlasTexture" id="left_1"]
+atlas = ExtResource("atlas")
+region = Rect2(32, 32, 32, 32)
+
+[sub_resource type="AtlasTexture" id="left_2"]
+atlas = ExtResource("atlas")
+region = Rect2(64, 32, 32, 32)
+
+[sub_resource type="AtlasTexture" id="left_3"]
+atlas = ExtResource("atlas")
+region = Rect2(96, 32, 32, 32)
+
+[sub_resource type="AtlasTexture" id="left_4"]
+atlas = ExtResource("atlas")
+region = Rect2(128, 32, 32, 32)
+
+[sub_resource type="AtlasTexture" id="right_0"]
+atlas = ExtResource("atlas")
+region = Rect2(0, 64, 32, 32)
+
+[sub_resource type="AtlasTexture" id="right_1"]
+atlas = ExtResource("atlas")
+region = Rect2(32, 64, 32, 32)
+
+[sub_resource type="AtlasTexture" id="right_2"]
+atlas = ExtResource("atlas")
+region = Rect2(64, 64, 32, 32)
+
+[sub_resource type="AtlasTexture" id="right_3"]
+atlas = ExtResource("atlas")
+region = Rect2(96, 64, 32, 32)
+
+[sub_resource type="AtlasTexture" id="right_4"]
+atlas = ExtResource("atlas")
+region = Rect2(128, 64, 32, 32)
+
+[sub_resource type="AtlasTexture" id="up_0"]
+atlas = ExtResource("atlas")
+region = Rect2(0, 96, 32, 32)
+
+[sub_resource type="AtlasTexture" id="up_1"]
+atlas = ExtResource("atlas")
+region = Rect2(32, 96, 32, 32)
+
+[sub_resource type="AtlasTexture" id="up_2"]
+atlas = ExtResource("atlas")
+region = Rect2(64, 96, 32, 32)
+
+[sub_resource type="AtlasTexture" id="up_3"]
+atlas = ExtResource("atlas")
+region = Rect2(96, 96, 32, 32)
+
+[sub_resource type="AtlasTexture" id="up_4"]
+atlas = ExtResource("atlas")
+region = Rect2(128, 96, 32, 32)
+
+[resource]
+animations = [{"name": &"idle_down", "speed": 2.0, "loop": true, "frames": [{"duration": 1.0, "texture": SubResource("down_0")}, {"duration": 1.0, "texture": SubResource("down_4")}]},
+{"name": &"walk_down", "speed": 7.0, "loop": true, "frames": [{"duration": 1.0, "texture": SubResource("down_1")}, {"duration": 1.0, "texture": SubResource("down_2")}, {"duration": 1.0, "texture": SubResource("down_3")}, {"duration": 1.0, "texture": SubResource("down_0")}]},
+{"name": &"idle_left", "speed": 2.0, "loop": true, "frames": [{"duration": 1.0, "texture": SubResource("left_0")}, {"duration": 1.0, "texture": SubResource("left_4")}]},
+{"name": &"walk_left", "speed": 7.0, "loop": true, "frames": [{"duration": 1.0, "texture": SubResource("left_1")}, {"duration": 1.0, "texture": SubResource("left_2")}, {"duration": 1.0, "texture": SubResource("left_3")}, {"duration": 1.0, "texture": SubResource("left_0")}]},
+{"name": &"idle_right", "speed": 2.0, "loop": true, "frames": [{"duration": 1.0, "texture": SubResource("right_0")}, {"duration": 1.0, "texture": SubResource("right_4")}]},
+{"name": &"walk_right", "speed": 7.0, "loop": true, "frames": [{"duration": 1.0, "texture": SubResource("right_1")}, {"duration": 1.0, "texture": SubResource("right_2")}, {"duration": 1.0, "texture": SubResource("right_3")}, {"duration": 1.0, "texture": SubResource("right_0")}]},
+{"name": &"idle_up", "speed": 2.0, "loop": true, "frames": [{"duration": 1.0, "texture": SubResource("up_0")}, {"duration": 1.0, "texture": SubResource("up_4")}]},
+{"name": &"walk_up", "speed": 7.0, "loop": true, "frames": [{"duration": 1.0, "texture": SubResource("up_1")}, {"duration": 1.0, "texture": SubResource("up_2")}, {"duration": 1.0, "texture": SubResource("up_3")}, {"duration": 1.0, "texture": SubResource("up_0")}]}]

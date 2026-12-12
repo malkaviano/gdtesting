@@ -41,6 +41,7 @@ project/assembly_name="GdTesting"
 2d_physics/layer_4="enemy_body"
 2d_physics/layer_5="ally_hurtbox"
 2d_physics/layer_6="enemy_hurtbox"
+2d_physics/layer_7="neutral_body"
 
 [physics]
 

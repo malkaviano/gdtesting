@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/villagers/villager.tscn" id="villager"]
+[ext_resource type="SpriteFrames" path="res://assets/sprites/smith_frames.tres" id="frames"]
+
+[node name="Smith" instance=ExtResource("villager")]
+MoveSpeed = 24.0
+UnarmedFrames = ExtResource("frames")
+
+[node name="AnimatedSprite2D" parent="." index="0"]
+sprite_frames = ExtResource("frames")
+
+[node name="Controller" parent="." index="5"]
+WalkOffset = Vector2(-42, 0)
+PauseSeconds = 2.8

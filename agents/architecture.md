@@ -68,8 +68,11 @@ The editor numbers layers from 1. In scene files, `collision_layer` stores the b
 | 4            | `enemy_body`            |         8 | Physical body of an enemy pawn, used for movement collisions.                     |
 | 5            | `ally_hurtbox`          |        16 | Area on an allied pawn where an enemy attack can register a hit.                  |
 | 6            | `enemy_hurtbox`         |        32 | Area on an enemy pawn where an allied attack can register a hit.                  |
+| 7            | `neutral_body`          |        64 | Villager footprint for movement collisions in the yard.                         |
 
-Each pawn defines its movement footprint and damage-receiving shapes independently. Its direct child `GeometryCollider` is the footprint used by the `CharacterBody2D` for movement. The body mask is `13` (`static | ally_body | enemy_body`). Its direct child `HurtboxArea` is an `Area2D` with its own damage-receiving shape or directional shapes. The area's mask is `0` because the attack initiates the query. The sibling `Hurtbox` component references the shapes inside that area. Combat centers and surface distances come from this component.
+Each pawn defines its movement footprint and damage-receiving shapes independently. Its direct child `GeometryCollider` is the footprint used by the `CharacterBody2D` for movement. Enemies use body mask `13` (`static | ally_body | enemy_body`). The player and villagers also check `neutral_body` for a mask of `77`. The direct child `HurtboxArea` is an `Area2D` with its own damage-receiving shape or directional shapes. The area's mask is `0` because the attack initiates the query. The sibling `Hurtbox` component references the shapes inside that area. Combat centers and surface distances come from this component.
+
+The four neutral pawns in [the village yard](../scenes/arenas/village_yard.tscn) inherit [villager.tscn](../scenes/villagers/villager.tscn). Their hurtbox areas have no collision layer. `VillagerController` walks from the spawn position to `WalkOffset` relative to that position, pauses for `PauseSeconds` at each end and turns back when blocked.
 
 For example, the mage has a 12×8 px rectangular footprint at its feet and a 26 px tall capsule covering its body. To adjust where the mage can walk, edit `GeometryCollider`. To adjust where a Firebolt or sword can hit it, edit the capsule under `HurtboxArea`. [Mage scene](../scenes/enemies/mage.tscn)
 
